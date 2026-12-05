@@ -189,7 +189,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border:2px solid var(
   cursor:pointer;background:rgba(246,236,212,.7);transition:.16s;text-align:left;width:100%}
 .rcard:hover{border-color:rgba(166,91,51,.5);transform:translateX(2px)}
 .rcard.on{border-color:var(--accent);background:rgba(166,91,51,.10);box-shadow:0 2px 10px rgba(166,91,51,.14)}
-.rcard canvas{width:42px;height:34px;flex:0 0 42px;border-radius:5px;background:#f6ecd4;border:1px solid var(--line)}
+.rcard canvas{width:60px;height:39px;flex:0 0 60px;border-radius:5px;background:#f6ecd4;border:1px solid var(--line)}
 .rcard .rt{min-width:0}
 .rcard .rn{font-family:var(--serif);font-size:14px;display:block;line-height:1.3}
 .rcard .rd{font-size:10px;color:var(--ink-3);line-height:1.4;display:block}
@@ -445,6 +445,7 @@ input[type=range]{accent-color:var(--accent)}
               <div class="vbtns">
                 <button class="tbtn" id="btnClose" style="display:none">闭合房间</button>
                 <button class="tbtn" id="btnFit">适配视图</button>
+                <button class="tbtn on" id="btnPeople">人物</button>
                 <button class="tbtn on" id="btnAnim">动画</button>
               </div>
             </div>
@@ -1264,7 +1265,6 @@ const TEALC='#3d8f8f';
    文字与数据面板在全分辨率叠加，保持清晰
    ============================================================ */
 let MODE='scene', ANIM=true, PULSES=[], LASTPULSE=0, SCENE_GEO=null;
-const SHOW_PEOPLE=true; /* 矢量人物＋动作动画；声源接触点/脉冲/枕位标记逻辑保留 */
 const T0=performance.now();
 const now=()=>(performance.now()-T0)/1000;
 let PX=4, LW_=0, LH_=0, lo=null, lc=null;
@@ -1298,11 +1298,9 @@ const PP={
   teal:'#3d8f8f', tealD:'#2c6b6b',
   orange:'#c3a97a', orangeD:'#8d7448'
 };
-let PXSET=2;                 // 像素档位：1 极精细 / 2 高 / 3 标准 / 4 复古 / 6 8-bit
 let DT=1;                    // 细节厚度单位，随 UPM 缩放
 function pxInit(){
-  const auto=clamp(Math.round(CH/152),3,6);
-  PX=PXSET>0?PXSET:auto;
+  PX=2;
   /* 窄屏防止逻辑分辨率过低导致精灵退化 */
   if(CW/PX<118)PX=Math.max(1,Math.floor(CW/118));
   LW_=Math.ceil(CW/PX); LH_=Math.ceil(CH/PX);
@@ -1472,440 +1470,354 @@ function bubble(x,y,txt,opt){
 
 
 /* ============================================================
-   高分辨率像素角色：所有特征按尺寸比例缩放
-   s = 相对 16px 基准设计的倍率；s≥2 时启用精细细节层
+   高清 3D 底图 + 透视投影叠加层
+   底图由 Blender 渲染（Cycles + Freestyle 漫画描线），按「底图自身开间 Wp」归一化投影，
+   因此可与实际开间做 ≤±8% 的横向拉伸而叠加层仍然对齐。
+   投影（与 plates.py 严格一致）：s = DC/(y+DC)；sx = Wp/2+(x-Wp/2)·s；sz = H/2+(z-H/2)·s
    ============================================================ */
-/* ============================================================
-   高分辨率马里奥人物＋音乐房公主＋客厅库巴（仅人物替换）
-   走 / 跳 / 坐奏 / 睡呼吸；轮廓胶囊 + 圆头 + 扁平衣着
-   ============================================================ */
-/* 高分辨率马里奥 sprite（8× HD）＋音乐房=碧琪公主（Super Princess Peach 2× HD）；仅人物替换，其余保持 v1.0 */
-const MARIO_HD=new Image();MARIO_HD.src='img/sim/mario_hd.png';
-MARIO_HD.onload=()=>render();
-const PEACH_HD=new Image();PEACH_HD.src='img/sim/peach_hd.png';
-PEACH_HD.onload=()=>render();
-const BOWSER_HD=new Image();BOWSER_HD.src='img/sim/bowser_hd.png';
-BOWSER_HD.onload=()=>render();
-const PSCALE=0.65;
-function hblit(sx,sy,sw,sh,dx,dy,dw,dh,flip){
-  if(!MARIO_HD.complete||!MARIO_HD.naturalWidth)return false;
-  cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
-  if(flip){cx.translate(dx+dw,dy);cx.scale(-1,1);cx.drawImage(MARIO_HD,sx,sy,sw,sh,0,0,dw,dh);}
-  else cx.drawImage(MARIO_HD,sx,sy,sw,sh,dx,dy,dw,dh);
-  cx.restore();return true;
+const PLATE_DIR='img/sim/plates/', CHAR_DIR='img/sim/chars/';
+const PLATE_W=[3.0,3.6,4.2,4.8,5.4,6.0,7.2];
+const PLATE_META={"dn_bedroom_w300":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w300.webp"},"dn_bedroom_w360":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w360.webp"},"dn_bedroom_w420":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w420.webp"},"dn_bedroom_w480":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w480.webp"},"dn_bedroom_w540":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w540.webp"},"dn_bedroom_w600":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w600.webp"},"dn_bedroom_w720":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w720.webp"},"up_bedroom_w300":{"contacts":[[2.45,1.75,0]],"window":[0.55,1.57,0.95,2.4],"walk":{"x0":2.25,"x1":2.65,"y":1.75},"label":[1.5,2.2,2.44],"kind":"up_bedroom","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w300.webp"},"up_bedroom_w360":{"contacts":[[2.9400000000000004,1.75,0]],"window":[0.55,1.77,0.95,2.4],"walk":{"x0":2.74,"x1":3.14,"y":1.75},"label":[1.8,2.2,2.44],"kind":"up_bedroom","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w360.webp"},"up_bedroom_w420":{"contacts":[[3.0200000000000005,1.75,0]],"window":[0.55,1.98,0.95,2.4],"walk":{"x0":2.74,"x1":3.3000000000000003,"y":1.75},"label":[2.1,2.2,2.44],"kind":"up_bedroom","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w420.webp"},"up_bedroom_w480":{"contacts":[[3.29,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":3.84,"y":1.75},"label":[2.4,2.2,2.44],"kind":"up_bedroom","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w480.webp"},"up_bedroom_w540":{"contacts":[[3.5300000000000002,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":4.32,"y":1.75},"label":[2.7,2.2,2.44],"kind":"up_bedroom","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w540.webp"},"up_bedroom_w600":{"contacts":[[3.7700000000000005,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":4.800000000000001,"y":1.75},"label":[3.0,2.2,2.44],"kind":"up_bedroom","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w600.webp"},"up_bedroom_w720":{"contacts":[[4.25,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":5.760000000000001,"y":1.75},"label":[3.6,2.2,2.44],"kind":"up_bedroom","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w720.webp"},"up_kids_w300":{"contacts":[[0.6199999999999997,1.3,0],[1.6299999999999997,1.2,0]],"kids":[{"x":0.6199999999999997,"y":1.3,"h":1.12,"mode":"jump"},{"x":1.3699999999999997,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":1.6299999999999997,"y":1.2,"r":0.085},"label":[1.5,2.0,1.95],"kind":"up_kids","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w300.webp"},"up_kids_w360":{"contacts":[[1.15,1.3,0],[2.16,1.2,0]],"kids":[{"x":1.15,"y":1.3,"h":1.12,"mode":"jump"},{"x":1.9,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.16,"y":1.2,"r":0.085},"label":[1.8,2.0,1.95],"kind":"up_kids","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w360.webp"},"up_kids_w420":{"contacts":[[1.6020000000000003,1.3,0],[2.612,1.2,0]],"kids":[{"x":1.6020000000000003,"y":1.3,"h":1.12,"mode":"jump"},{"x":2.3520000000000003,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.612,"y":1.2,"r":0.085},"label":[2.1,2.0,1.95],"kind":"up_kids","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w420.webp"},"up_kids_w480":{"contacts":[[1.92,1.3,0],[2.9480000000000004,1.2,0]],"kids":[{"x":1.92,"y":1.3,"h":1.12,"mode":"jump"},{"x":2.688,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.9480000000000004,"y":1.2,"r":0.085},"label":[2.4,2.0,1.95],"kind":"up_kids","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w480.webp"},"up_kids_w540":{"contacts":[[2.16,1.3,0],[3.2840000000000007,1.2,0]],"kids":[{"x":2.16,"y":1.3,"h":1.12,"mode":"jump"},{"x":3.0240000000000005,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":3.2840000000000007,"y":1.2,"r":0.085},"label":[2.7,2.0,1.95],"kind":"up_kids","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w540.webp"},"up_kids_w600":{"contacts":[[2.4000000000000004,1.3,0],[3.62,1.2,0]],"kids":[{"x":2.4000000000000004,"y":1.3,"h":1.12,"mode":"jump"},{"x":3.3600000000000003,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":3.62,"y":1.2,"r":0.085},"label":[3.0,2.0,1.95],"kind":"up_kids","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w600.webp"},"up_kids_w720":{"contacts":[[2.8800000000000003,1.3,0],[4.292000000000001,1.2,0]],"kids":[{"x":2.8800000000000003,"y":1.3,"h":1.12,"mode":"jump"},{"x":4.032000000000001,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":4.292000000000001,"y":1.2,"r":0.085},"label":[3.6,2.0,1.95],"kind":"up_kids","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w720.webp"},"up_living_w300":{"contacts":[[1.71,1.3,0],[1.71,2.2,0]],"tv":{"x0":2.091999999999999,"x1":2.653,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":1.56,"x1":1.8599999999999999,"y":1.3},"chair":{"x":1.71,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[1.5,2.2,1.95],"kind":"up_living","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w300.webp"},"up_living_w360":{"contacts":[[2.052,1.3,0],[2.052,2.2,0]],"tv":{"x0":2.464,"x1":3.2530000000000006,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":1.872,"x1":2.232,"y":1.3},"chair":{"x":2.052,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[1.8,2.2,1.95],"kind":"up_living","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w360.webp"},"up_living_w420":{"contacts":[[2.394,1.3,0],[2.394,2.2,0]],"tv":{"x0":2.836,"x1":3.853,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.184,"x1":2.604,"y":1.3},"chair":{"x":2.394,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.1,2.2,1.95],"kind":"up_living","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w420.webp"},"up_living_w480":{"contacts":[[2.7359999999999998,1.3,0],[2.7359999999999998,2.2,0]],"tv":{"x0":3.2469999999999994,"x1":4.452999999999999,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.496,"x1":2.976,"y":1.3},"chair":{"x":2.7359999999999998,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.4,2.2,1.95],"kind":"up_living","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w480.webp"},"up_living_w540":{"contacts":[[2.9625000000000004,1.3,0],[2.9625000000000004,2.2,0]],"tv":{"x0":3.847,"x1":5.053,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":3.4000000000000004,"y":1.3},"chair":{"x":2.9625000000000004,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.7,2.2,1.95],"kind":"up_living","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w540.webp"},"up_living_w600":{"contacts":[[3.2625,1.3,0],[3.2625,2.2,0]],"tv":{"x0":4.447,"x1":5.653,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":4.0,"y":1.3},"chair":{"x":3.2625,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[3.0,2.2,1.95],"kind":"up_living","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w600.webp"},"up_living_w720":{"contacts":[[3.8625000000000003,1.3,0],[3.8625000000000003,2.2,0]],"tv":{"x0":5.647,"x1":6.853,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":5.2,"y":1.3},"chair":{"x":3.8625000000000003,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[3.6,2.2,1.95],"kind":"up_living","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w720.webp"},"up_music_amp_w300":{"contacts":[[0.8,2.8000000000000003,0],[1.54,2.8000000000000003,0]],"label":[1.12,2.8000000000000003,1.25],"speaker":[0.8,2.6,0.34],"walk":{"x0":1.8,"x1":2.1,"y":1.7},"player":{"x":2.0,"y":1.7},"kind":"up_music_amp","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w300.webp"},"up_music_amp_w360":{"contacts":[[0.8840000000000001,2.8000000000000003,0],[1.624,2.8000000000000003,0]],"label":[1.2040000000000002,2.8000000000000003,1.25],"speaker":[0.8840000000000001,2.6,0.34],"walk":{"x0":2.4000000000000004,"x1":2.7,"y":1.7},"player":{"x":2.6,"y":1.7},"kind":"up_music_amp","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w360.webp"},"up_music_amp_w420":{"contacts":[[0.9680000000000001,2.8000000000000003,0],[1.7080000000000002,2.8000000000000003,0]],"label":[1.288,2.8000000000000003,1.25],"speaker":[0.9680000000000001,2.6,0.34],"walk":{"x0":2.488,"x1":2.888,"y":1.7},"player":{"x":2.688,"y":1.7},"kind":"up_music_amp","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w420.webp"},"up_music_amp_w480":{"contacts":[[1.052,2.8000000000000003,0],[1.7920000000000003,2.8000000000000003,0]],"label":[1.3719999999999999,2.8000000000000003,1.25],"speaker":[1.052,2.6,0.34],"walk":{"x0":2.572,"x1":2.972,"y":1.7},"player":{"x":2.7720000000000002,"y":1.7},"kind":"up_music_amp","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w480.webp"},"up_music_amp_w540":{"contacts":[[1.1360000000000001,2.8000000000000003,0],[1.8760000000000003,2.8000000000000003,0]],"label":[1.456,2.8000000000000003,1.25],"speaker":[1.1360000000000001,2.6,0.34],"walk":{"x0":2.656,"x1":3.056,"y":1.7},"player":{"x":2.8560000000000003,"y":1.7},"kind":"up_music_amp","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w540.webp"},"up_music_amp_w600":{"contacts":[[1.2200000000000002,2.8000000000000003,0],[1.9600000000000002,2.8000000000000003,0]],"label":[1.54,2.8000000000000003,1.25],"speaker":[1.2200000000000002,2.6,0.34],"walk":{"x0":2.74,"x1":3.1399999999999997,"y":1.7},"player":{"x":2.9400000000000004,"y":1.7},"kind":"up_music_amp","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w600.webp"},"up_music_amp_w720":{"contacts":[[1.3880000000000003,2.8000000000000003,0],[2.128,2.8000000000000003,0]],"label":[1.7080000000000002,2.8000000000000003,1.25],"speaker":[1.3880000000000003,2.6,0.34],"walk":{"x0":2.9080000000000004,"x1":3.308,"y":1.7},"player":{"x":3.1080000000000005,"y":1.7},"kind":"up_music_amp","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w720.webp"},"up_music_drums_fg_w300":{"contacts":[[1.4180000000000001,1.6500000000000001,0],[0.885,1.6500000000000001,0],[0.5365000000000001,1.69,0],[2.4635,1.8900000000000001,0],[2.115,1.85,0]],"seat":{"x":1.4580000000000002,"y":2.47,"dir":-1},"label":[1.5,1.85,1.78],"kind":"up_music_drums_fg","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w300.webp"},"up_music_drums_fg_w360":{"contacts":[[1.718,1.6500000000000001,0],[1.185,1.6500000000000001,0],[0.8365000000000001,1.69,0],[2.7634999999999996,1.8900000000000001,0],[2.415,1.85,0]],"seat":{"x":1.758,"y":2.47,"dir":-1},"label":[1.8,1.85,1.78],"kind":"up_music_drums_fg","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w360.webp"},"up_music_drums_fg_w420":{"contacts":[[2.0180000000000002,1.6500000000000001,0],[1.485,1.6500000000000001,0],[1.1365,1.69,0],[3.0635,1.8900000000000001,0],[2.715,1.85,0]],"seat":{"x":2.0580000000000003,"y":2.47,"dir":-1},"label":[2.1,1.85,1.78],"kind":"up_music_drums_fg","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w420.webp"},"up_music_drums_fg_w480":{"contacts":[[2.318,1.6500000000000001,0],[1.785,1.6500000000000001,0],[1.4364999999999999,1.69,0],[3.3634999999999997,1.8900000000000001,0],[3.0149999999999997,1.85,0]],"seat":{"x":2.358,"y":2.47,"dir":-1},"label":[2.4,1.85,1.78],"kind":"up_music_drums_fg","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w480.webp"},"up_music_drums_fg_w540":{"contacts":[[2.6180000000000003,1.6500000000000001,0],[2.0850000000000004,1.6500000000000001,0],[1.7365000000000002,1.69,0],[3.6635,1.8900000000000001,0],[3.3150000000000004,1.85,0]],"seat":{"x":2.6580000000000004,"y":2.47,"dir":-1},"label":[2.7,1.85,1.78],"kind":"up_music_drums_fg","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w540.webp"},"up_music_drums_fg_w600":{"contacts":[[2.918,1.6500000000000001,0],[2.3850000000000002,1.6500000000000001,0],[2.0365,1.69,0],[3.9635,1.8900000000000001,0],[3.615,1.85,0]],"seat":{"x":2.958,"y":2.47,"dir":-1},"label":[3.0,1.85,1.78],"kind":"up_music_drums_fg","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w600.webp"},"up_music_drums_fg_w720":{"contacts":[[3.5180000000000002,1.6500000000000001,0],[2.9850000000000003,1.6500000000000001,0],[2.6365000000000003,1.69,0],[4.5634999999999994,1.8900000000000001,0],[4.215,1.85,0]],"seat":{"x":3.5580000000000003,"y":2.47,"dir":-1},"label":[3.6,1.85,1.78],"kind":"up_music_drums_fg","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w720.webp"},"up_music_drums_w300":{"contacts":[[1.4180000000000001,1.6500000000000001,0],[0.885,1.6500000000000001,0],[0.5365000000000001,1.69,0],[2.4635,1.8900000000000001,0],[2.115,1.85,0]],"seat":{"x":1.4580000000000002,"y":2.47,"dir":-1},"label":[1.5,1.85,1.78],"kind":"up_music_drums","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w300.webp"},"up_music_drums_w360":{"contacts":[[1.718,1.6500000000000001,0],[1.185,1.6500000000000001,0],[0.8365000000000001,1.69,0],[2.7634999999999996,1.8900000000000001,0],[2.415,1.85,0]],"seat":{"x":1.758,"y":2.47,"dir":-1},"label":[1.8,1.85,1.78],"kind":"up_music_drums","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w360.webp"},"up_music_drums_w420":{"contacts":[[2.0180000000000002,1.6500000000000001,0],[1.485,1.6500000000000001,0],[1.1365,1.69,0],[3.0635,1.8900000000000001,0],[2.715,1.85,0]],"seat":{"x":2.0580000000000003,"y":2.47,"dir":-1},"label":[2.1,1.85,1.78],"kind":"up_music_drums","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w420.webp"},"up_music_drums_w480":{"contacts":[[2.318,1.6500000000000001,0],[1.785,1.6500000000000001,0],[1.4364999999999999,1.69,0],[3.3634999999999997,1.8900000000000001,0],[3.0149999999999997,1.85,0]],"seat":{"x":2.358,"y":2.47,"dir":-1},"label":[2.4,1.85,1.78],"kind":"up_music_drums","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w480.webp"},"up_music_drums_w540":{"contacts":[[2.6180000000000003,1.6500000000000001,0],[2.0850000000000004,1.6500000000000001,0],[1.7365000000000002,1.69,0],[3.6635,1.8900000000000001,0],[3.3150000000000004,1.85,0]],"seat":{"x":2.6580000000000004,"y":2.47,"dir":-1},"label":[2.7,1.85,1.78],"kind":"up_music_drums","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w540.webp"},"up_music_drums_w600":{"contacts":[[2.918,1.6500000000000001,0],[2.3850000000000002,1.6500000000000001,0],[2.0365,1.69,0],[3.9635,1.8900000000000001,0],[3.615,1.85,0]],"seat":{"x":2.958,"y":2.47,"dir":-1},"label":[3.0,1.85,1.78],"kind":"up_music_drums","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w600.webp"},"up_music_drums_w720":{"contacts":[[3.5180000000000002,1.6500000000000001,0],[2.9850000000000003,1.6500000000000001,0],[2.6365000000000003,1.69,0],[4.5634999999999994,1.8900000000000001,0],[4.215,1.85,0]],"seat":{"x":3.5580000000000003,"y":2.47,"dir":-1},"label":[3.6,1.85,1.78],"kind":"up_music_drums","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w720.webp"},"up_music_grand_w300":{"contacts":[[0.68,1.46,0],[1.92,1.46,0],[0.99,2.7199999999999998,0]],"seat":{"x":1.29,"y":0.69,"dir":1},"label":[1.29,1.6,1.62],"kind":"up_music_grand","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w300.webp"},"up_music_grand_w360":{"contacts":[[0.788,1.46,0],[2.028,1.46,0],[1.0979999999999999,2.7199999999999998,0]],"seat":{"x":1.3980000000000001,"y":0.69,"dir":1},"label":[1.3980000000000001,1.6,1.62],"kind":"up_music_grand","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w360.webp"},"up_music_grand_w420":{"contacts":[[0.896,1.46,0],[2.136,1.46,0],[1.206,2.7199999999999998,0]],"seat":{"x":1.506,"y":0.69,"dir":1},"label":[1.506,1.6,1.62],"kind":"up_music_grand","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w420.webp"},"up_music_grand_w480":{"contacts":[[1.004,1.46,0],[2.2439999999999998,1.46,0],[1.314,2.7199999999999998,0]],"seat":{"x":1.6139999999999999,"y":0.69,"dir":1},"label":[1.6139999999999999,1.6,1.62],"kind":"up_music_grand","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w480.webp"},"up_music_grand_w540":{"contacts":[[1.112,1.46,0],[2.352,1.46,0],[1.422,2.7199999999999998,0]],"seat":{"x":1.722,"y":0.69,"dir":1},"label":[1.722,1.6,1.62],"kind":"up_music_grand","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w540.webp"},"up_music_grand_w600":{"contacts":[[1.2200000000000002,1.46,0],[2.46,1.46,0],[1.53,2.7199999999999998,0]],"seat":{"x":1.83,"y":0.69,"dir":1},"label":[1.83,1.6,1.62],"kind":"up_music_grand","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w600.webp"},"up_music_grand_w720":{"contacts":[[1.436,1.46,0],[2.676,1.46,0],[1.746,2.7199999999999998,0]],"seat":{"x":2.0460000000000003,"y":0.69,"dir":1},"label":[2.0460000000000003,1.6,1.62],"kind":"up_music_grand","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w720.webp"},"up_music_upright_w300":{"contacts":[[0.48000000000000004,3.03,0],[1.8399999999999999,3.03,0]],"seat":{"x":1.1600000000000001,"y":2.65,"dir":1},"label":[1.1600000000000001,3.18,1.42],"kind":"up_music_upright","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w300.webp"},"up_music_upright_w360":{"contacts":[[0.5640000000000001,3.03,0],[1.924,3.03,0]],"seat":{"x":1.2440000000000002,"y":2.65,"dir":1},"label":[1.2440000000000002,3.18,1.42],"kind":"up_music_upright","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w360.webp"},"up_music_upright_w420":{"contacts":[[0.6480000000000001,3.03,0],[2.008,3.03,0]],"seat":{"x":1.328,"y":2.65,"dir":1},"label":[1.328,3.18,1.42],"kind":"up_music_upright","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w420.webp"},"up_music_upright_w480":{"contacts":[[0.732,3.03,0],[2.092,3.03,0]],"seat":{"x":1.412,"y":2.65,"dir":1},"label":[1.412,3.18,1.42],"kind":"up_music_upright","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w480.webp"},"up_music_upright_w540":{"contacts":[[0.8160000000000001,3.03,0],[2.176,3.03,0]],"seat":{"x":1.496,"y":2.65,"dir":1},"label":[1.496,3.18,1.42],"kind":"up_music_upright","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w540.webp"},"up_music_upright_w600":{"contacts":[[0.9000000000000001,3.03,0],[2.2600000000000002,3.03,0]],"seat":{"x":1.58,"y":2.65,"dir":1},"label":[1.58,3.18,1.42],"kind":"up_music_upright","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w600.webp"},"up_music_upright_w720":{"contacts":[[1.0680000000000003,3.03,0],[2.4280000000000004,3.03,0]],"seat":{"x":1.7480000000000002,"y":2.65,"dir":1},"label":[1.7480000000000002,3.18,1.42],"kind":"up_music_upright","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w720.webp"},"up_music_violin_w300":{"contacts":[[1.2000000000000002,1.7,0]],"player":{"x":1.2000000000000002,"y":1.7},"label":[1.5000000000000002,1.9,1.95],"kind":"up_music_violin","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w300.webp"},"up_music_violin_w360":{"contacts":[[1.4400000000000002,1.7,0]],"player":{"x":1.4400000000000002,"y":1.7},"label":[1.7400000000000002,1.9,1.95],"kind":"up_music_violin","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w360.webp"},"up_music_violin_w420":{"contacts":[[1.6800000000000002,1.7,0]],"player":{"x":1.6800000000000002,"y":1.7},"label":[1.9800000000000002,1.9,1.95],"kind":"up_music_violin","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w420.webp"},"up_music_violin_w480":{"contacts":[[1.92,1.7,0]],"player":{"x":1.92,"y":1.7},"label":[2.2199999999999998,1.9,1.95],"kind":"up_music_violin","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w480.webp"},"up_music_violin_w540":{"contacts":[[2.16,1.7,0]],"player":{"x":2.16,"y":1.7},"label":[2.46,1.9,1.95],"kind":"up_music_violin","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w540.webp"},"up_music_violin_w600":{"contacts":[[2.4000000000000004,1.7,0]],"player":{"x":2.4000000000000004,"y":1.7},"label":[2.7,1.9,1.95],"kind":"up_music_violin","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w600.webp"},"up_music_violin_w720":{"contacts":[[2.8800000000000003,1.7,0]],"player":{"x":2.8800000000000003,"y":1.7},"label":[3.18,1.9,1.95],"kind":"up_music_violin","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w720.webp"},"up_vacant_w300":{"contacts":[],"label":[1.5,2.2,2.05],"kind":"up_vacant","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w300.webp"},"up_vacant_w360":{"contacts":[],"label":[1.8,2.2,2.05],"kind":"up_vacant","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w360.webp"},"up_vacant_w420":{"contacts":[],"label":[2.1,2.2,2.05],"kind":"up_vacant","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w420.webp"},"up_vacant_w480":{"contacts":[],"label":[2.4,2.2,2.05],"kind":"up_vacant","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w480.webp"},"up_vacant_w540":{"contacts":[],"label":[2.7,2.2,2.05],"kind":"up_vacant","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w540.webp"},"up_vacant_w600":{"contacts":[],"label":[3.0,2.2,2.05],"kind":"up_vacant","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w600.webp"},"up_vacant_w720":{"contacts":[],"label":[3.6,2.2,2.05],"kind":"up_vacant","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w720.webp"}};
+const CHAR_META={"walker_a":{"frames":2,"ppm":500.0,"fw":432,"fh":749,"base":737,"h":1.45},"walker_b":{"frames":2,"ppm":500.0,"fw":734,"fh":740,"base":728,"h":1.432},"kid_jump":{"frames":4,"ppm":500.0,"fw":248,"fh":473,"base":453,"h":0.866},"kid_ball":{"frames":2,"ppm":500.0,"fw":240,"fh":485,"base":446,"h":0.813},"pianist":{"frames":1,"ppm":500.0,"fw":415,"fh":731,"base":719,"h":1.415},"drummer":{"frames":1,"ppm":500.0,"fw":425,"fh":758,"base":746,"h":1.468},"bassist":{"frames":1,"ppm":500.0,"fw":434,"fh":758,"base":746,"h":1.468},"violinist":{"frames":1,"ppm":500.0,"fw":435,"fh":758,"base":746,"h":1.468},"ac_wall":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780},"hrv_unit":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780},"chair":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780}};   /* 每组精灵的帧数 / 画幅 / 基线，由 build_assets.py 生成 */
+let SHOW_PEOPLE=true;      /* 3D 人物精灵；隐藏后仍保留脚步/跳跃的撞击脉冲与声波 */
+let TVOC=null;             /* 电视雪花离屏画布（用于抠掉走在电视前的人物） */
+let FRAMENO=0, THUMBDIRTY=true;
+const IMGC={};
+function loadImg(key,src,plate){
+  let e=IMGC[key];
+  if(e){e.last=FRAMENO;return e;}
+  e={img:new Image(),ok:false,last:FRAMENO,plate:!!plate};
+  e.img.onload=()=>{e.ok=true;THUMBDIRTY=true;};
+  e.img.src=src;
+  IMGC[key]=e;
+  return e;
 }
-function pblit(sx,sy,sw,sh,dx,dy,dw,dh,flip){
-  if(!PEACH_HD.complete||!PEACH_HD.naturalWidth)return false;
-  cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
-  if(flip){cx.translate(dx+dw,dy);cx.scale(-1,1);cx.drawImage(PEACH_HD,sx,sy,sw,sh,0,0,dw,dh);}
-  else cx.drawImage(PEACH_HD,sx,sy,sw,sh,dx,dy,dw,dh);
-  cx.restore();return true;
+function gcImg(){
+  const ks=Object.keys(IMGC).filter(k=>IMGC[k].plate);
+  if(ks.length<=6)return;
+  ks.sort((a,b)=>IMGC[a].last-IMGC[b].last);
+  for(const k of ks.slice(0,ks.length-6))delete IMGC[k];
 }
-function bblit(sx,sy,sw,sh,dx,dy,dw,dh,flip){
-  if(!BOWSER_HD.complete||!BOWSER_HD.naturalWidth)return false;
-  cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
-  if(flip){cx.translate(dx+dw,dy);cx.scale(-1,1);cx.drawImage(BOWSER_HD,sx,sy,sw,sh,0,0,dw,dh);}
-  else cx.drawImage(BOWSER_HD,sx,sy,sw,sh,dx,dy,dw,dh);
-  cx.restore();return true;
+const INSTR_PLATE={upright:'upright',grand:'grand',drums:'drums',amp:'amp',winds:'violin'};
+function upKind(){const r=S.upRoom;return r==='music'?'up_music_'+(INSTR_PLATE[S.instr]||'upright'):'up_'+r;}
+function platePick(W){let b=PLATE_W[0],bd=1e9;for(const w of PLATE_W){const d=Math.abs(Math.log(w/W));if(d<bd){bd=d;b=w;}}return b;}
+function getPlate(kind,W){
+  const w=platePick(W),key=kind+'_w'+String(Math.round(w*100)).padStart(3,'0');
+  const e=loadImg(key,PLATE_DIR+key+'.webp',true);
+  return {key,e,m:PLATE_META[key]||null,Wp:w};
 }
-function pxShoe(x,y,w,h,c){cx.fillStyle=c||K.line;cx.fillRect(VS(x),VS(y),VS(w),VS(h));}
-function pxHead(x,y,w,h,opt){
-  opt=opt||{};const r=VS(w)/2,cx0=VS(x+w/2),cy0=VS(y+h/2);
-  cx.beginPath();cx.arc(cx0,cy0,r,0,7);cx.fillStyle=K.skin;cx.fill();
-  cx.strokeStyle=K.line;cx.lineWidth=VTHIN;cx.stroke();
-  cx.beginPath();cx.arc(cx0,cy0,r,Math.PI,0);cx.closePath();
-  cx.fillStyle=opt.hair||K.hair;cx.fill();cx.strokeStyle=K.line;cx.lineWidth=1.3;cx.stroke();
+function mkRoom(OX,OY,OW,OH,m){return {OX,OY,OW,OH,Wp:m.W,D:m.D,H:m.H,DC:m.DC};}
+/* 房间坐标（米）→ 画布像素；返回 [x, y, s] */
+function pj(rm,x,y,z){
+  const s=rm.DC/(y+rm.DC);
+  const sx=rm.Wp/2+(x-rm.Wp/2)*s, sz=rm.H/2+(z-rm.H/2)*s;
+  return [rm.OX+sx/rm.Wp*rm.OW, rm.OY+(1-sz/rm.H)*rm.OH, s];
 }
-/* 站立/走动：音乐房=公主，其余=大马里奥 */
-function pxPerson(x,gy,h,ph,opt){
-  if(!SHOW_PEOPLE)return;opt=opt||{};
-  const dh=VS(h)*PSCALE;
-  if(S.upRoom==='living'){
-    const idx=Math.floor(ph*4)%4, dw=dh*32/34;
-    if(bblit(8+idx*160,0,128,136,VS(x)-dw/2,VS(gy)-dh,dw,dh,opt.dir===-1))return;
-  }
-  if(S.upRoom==='music'){
-    const dw=dh*30/38;
-    if(pblit(4,4,60,76,VS(x)-dw/2,VS(gy)-dh-VS(1),dw,dh,opt.dir===-1))return;
-  }
-  const idx=Math.floor(ph*3)%3, dw=dh*.5;
-  if(!hblit((80+idx*16)*8,0,128,256,VS(x)-dw/2,VS(gy)-dh,dw,dh,opt.dir===-1)){
-    cx.fillStyle=opt.cloth||K.blue;cx.fillRect(VS(x)-dw/2,VS(gy)-dh*.72,dw,dh*.5);
-    pxHead(x-h*.15,gy-h*PSCALE,h*.3,h*.3,opt);
-  }
+/* 该进深处的「画布像素 / 米」 */
+function psc(rm,y){return rm.OW/rm.Wp*(rm.DC/(y+rm.DC));}
+/* 天花/地面上的圆在该进深处的竖向压缩系数 */
+function pflat(rm,y,z){const s=rm.DC/(y+rm.DC);return Math.abs(z-rm.H/2)/rm.DC*s*s*(rm.OH/rm.H);}
+
+/* ---------------- 天空 / 昼夜 ---------------- */
+const SKYKEY=[[0,'#0b1230','#1b2a52',1],[5,'#0b1230','#24325c',1],[6,'#2c3c6c','#e6a274',.45],[7,'#5f8fc4','#f2dcb6',0],
+  [9,'#4a8fd0','#c4e2f4',0],[16,'#4a8fd0','#c4e2f4',0],[17,'#5a86c0','#f2cc96',0],[18,'#3c4c84','#f09c62',.25],
+  [19,'#1e2a58','#c26c52',.7],[21,'#0b1230','#1b2a52',1],[24,'#0b1230','#1b2a52',1]];
+function hex2rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function skyCols(h){
+  h=((h%24)+24)%24;
+  let i=0;while(i<SKYKEY.length-2&&SKYKEY[i+1][0]<=h)i++;
+  const a=SKYKEY[i],b=SKYKEY[i+1],f=clamp((h-a[0])/Math.max(1e-6,b[0]-a[0]),0,1);
+  const A=hex2rgb(a[1]),B=hex2rgb(b[1]),A2=hex2rgb(a[2]),B2=hex2rgb(b[2]);
+  const mix=(p,q)=>'rgb('+Math.round(lerp(p[0],q[0],f))+','+Math.round(lerp(p[1],q[1],f))+','+Math.round(lerp(p[2],q[2],f))+')';
+  return [mix(A,B),mix(A2,B2),lerp(a[3],b[3],f)];
 }
-/* 小孩 = 小路易吉 HD 走/跳 */
-function pxKid(x,gy,h,ph,jump,opt){
-  if(!SHOW_PEOPLE)return;opt=opt||{};
-  const hop=jump?Math.abs(Math.sin(ph*Math.PI*2))*h*.3:0;
-  const sx=(jump?128:80+(Math.floor(ph*3)%3)*16)*8;
-  const dh=VS(h)*PSCALE, dw=dh*.8;
-  if(!hblit(sx,128*8,128,128,VS(x)-dw/2,VS(gy)-VS(hop)-dh,dw,dh,opt.dir===-1)){
-    cx.fillStyle=opt.cloth||K.green;cx.fillRect(VS(x)-dw/2,VS(gy)-VS(hop)-dh*.72,dw,dh*.5);
-    pxHead(x-h*.15,gy-h*PSCALE-hop,h*.3,h*.3,opt);
-  }
-}
-/* 坐姿演奏 = 碧琪公主（立于琴凳/鼓凳前） */
-function pxSeated(x,hipY,floorY,h,opt){
-  if(!SHOW_PEOPLE)return;opt=opt||{};
-  const dir=opt.dir||1, dh=VS(h)*PSCALE, dw=dh*30/38;
-  if(pblit(4,4,60,76,VS(x)-dw/2,VS(floorY)-dh-VS(1),dw,dh,dir===-1))return;
-  const dh2=VS(h)*.72*PSCALE, dw2=dh2*.5;
-  if(!hblit(160*8,0,128,256,VS(x)-dw2/2,VS(floorY)-dh2,dw2,dh2,dir===-1)){
-    cx.fillStyle=opt.cloth||K.blue;cx.fillRect(VS(x)-dw2/2,VS(hipY)-dh2*.55,dw2,dh2*.5);
-    pxHead(x-h*.15,hipY-h*.62,h*.3,h*.3,opt);
-  }
-}
-function tileFloor(x,y,w,h,c1,c2,step){
-  P(x,y,w,h,c1);
-  for(let i=0;i*step<w;i++)P(x+i*step,y,1,h,c2);
-  P(x,y,w,1,PP.ink);
-}
-function pxWindow(x,y,w,h){
-  const d=Math.max(1,R(DT));
-  PB(x-d,y-d,w+2*d,h+2*d,PP.cream,PP.creamD);
-  band(x,y,w,h,PP.skyL,PP.sky,PP.skyD);
-  /* 云（多层） */
-  P(x+R(w*.20),y+R(h*.18),R(w*.34),Math.max(2,R(h*.05)),PP.white);
-  P(x+R(w*.26),y+R(h*.13),R(w*.20),Math.max(2,R(h*.05)),PP.white);
-  if(DT>=1.6)P(x+R(w*.58),y+R(h*.30),R(w*.22),Math.max(1,R(h*.035)),'rgba(255,255,255,.75)');
-  /* 远树：干 + 双层冠 */
-  for(let i=0;i<3;i++){const tx=x+R(w*(.16+i*.30)),ty=y+R(h*.74),tr=Math.max(2,R(w*.11));
-    P(tx-Math.max(1,R(tr*.22)),ty+R(tr*.7),Math.max(1,R(tr*.44)),Math.max(2,R(tr*.9)),PP.wood2);
-    pxCircle(tx,ty,tr,PP.green,PP.greenD);
-    if(DT>=1.6){pxCircle(tx-R(tr*.3),ty-R(tr*.3),R(tr*.55),PP.greenL);
-      pxCircle(tx+R(tr*.35),ty+R(tr*.2),R(tr*.4),PP.greenD);}}
-  P(x+R(w/2),y,Math.max(1,d),h,PP.creamD);
-  P(x,y+R(h/2),w,Math.max(1,d),PP.creamD);
-  if(DT>=1.6){P(x+R(w*.25),y,1,h,'rgba(200,190,170,.5)');P(x+R(w*.75),y,1,h,'rgba(200,190,170,.5)');}
-  PB(x-2*d,y+h+d,w+4*d,Math.max(2,R(2*DT)),PP.cream,PP.creamD);
-}
-function pxPicture(x,y,w,h){
-  const d=Math.max(1,R(DT));
-  PB(x,y,w,h,PP.cream,PP.creamD);
-  P(x+2*d,y+2*d,w-4*d,h-4*d,PP.skyL);
-  P(x+2*d,y+h-R(h*.28),w-4*d,R(h*.16),PP.green);
-  if(DT>=1.6)P(x+2*d,y+h-R(h*.34),w-4*d,R(h*.07),PP.greenL);
-  pxCircle(x+R(w*.68),y+R(h*.28),Math.max(1,R(w*.10)),PP.yellow,PP.yellowD);
-}
-function furnBedroomP(g,t){
-  const {x0,uf,w,u}=g;
-  const px=m=>R(x0+m*u);
-  /* 衣柜 */
-  const wx=px(w*.76),ww=R(w*.20*u),wh=R(2.05*u);
-  PB(wx,uf-wh,ww,wh,PP.wood,PP.woodD,PP.woodL);
-  P(wx+R(ww/2),uf-wh+2,1,wh-4,PP.woodD);
-  P(wx+R(ww*.40),uf-R(wh*.5),2,2,PP.metal);
-  P(wx+R(ww*.58),uf-R(wh*.5),2,2,PP.metal);
-  /* 床 */
-  const bx=px(w*.05),bw=R(w*.44*u),bh=R(.44*u);
-  PB(bx,uf-R(bh*.5),bw,R(bh*.5),PP.wood2,PP.wood2D);
-  PB(bx,uf-bh,bw,R(bh*.55),PP.white,PP.whiteD,PP.whiteL);
-  PB(bx+2,uf-bh-R(bh*.24),R(bw*.24),R(bh*.26),PP.white,PP.whiteD);
-  P(bx+R(bw*.30),uf-bh+1,R(bw*.66),R(bh*.20),PP.blue);
-  P(bx+R(bw*.30),uf-bh+1,R(bw*.66),1,PP.blueL);
-  /* 床头柜 + 灯 */
-  const nx=bx+bw+R(w*.03*u),nw=Math.max(6,R(.36*u));
-  PB(nx,uf-R(.38*u),nw,R(.38*u),PP.wood,PP.woodD,PP.woodL);
-  P(nx+2,uf-R(.24*u),nw-4,1,PP.woodD);
-  P(nx+R(nw/2),uf-R(.52*u),1,R(.14*u),PP.grey);
-  PB(nx+R(nw*.22),uf-R(.66*u),R(nw*.56),R(.14*u),PP.yellow,PP.yellowD,PP.yellowL);
-  /* 走动声源位置（人物不显示，脚步脉冲保留） */
-  const walk=(Math.sin(t*.55)*.5+.5);
-  const pxx=px(w*(.58+walk*.10));
-  pxPerson(pxx,uf,R(1.64*u),(t*.9)%1,{cloth:PP.blueL,clothD:PP.blue,clothL:PP.white,
-    pants:'#4a5a72',hair:PP.hair2,hairL:PP.hair2L});
-  g.contacts=[pxx];
-  g.label=['卧室 · 走动 / 翻身 / 床头柜取放',px(w*.5),uf-R(2.30*u)];
-}
-function furnLivingP(g,t){
-  const {x0,uf,w,u}=g,px=m=>R(x0+m*u);
-  /* 地毯 */
-  P(px(w*.05),uf-2,R(w*.52*u),2,PP.redD);
-  P(px(w*.07),uf-1,R(w*.48*u),1,PP.red);
-  /* 沙发（侧视：左靠背 + 座框 + 右扶手 + 双座垫 + 抱枕 + 腿） */
-  const sx=px(w*.05),sw=R(w*.40*u),sh=R(.80*u);
-  const seatY=uf-R(sh*.40);
-  PB(sx+R(sw*.08),uf-R(sh*.10),R(sw*.05),R(sh*.10),PP.wood2D);
-  PB(sx+R(sw*.87),uf-R(sh*.10),R(sw*.05),R(sh*.10),PP.wood2D);
-  PB(sx+R(sw*.06),seatY,sw-R(sw*.12),R(sh*.30),PP.blue,PP.blueSh,PP.blueHi);
-  PB(sx,uf-sh,R(sw*.20),sh-R(sh*.08),PP.blue,PP.blueSh,PP.blueHi);
-  PB(sx+R(sw*.80),uf-R(sh*.62),R(sw*.20),R(sh*.54),PP.blue,PP.blueSh,PP.blueHi);
-  PB(sx+R(sw*.22),seatY-R(sh*.14),R(sw*.28),R(sh*.16),PP.blueHi,PP.blue,PP.blueHi);
-  PB(sx+R(sw*.52),seatY-R(sh*.14),R(sw*.26),R(sh*.16),PP.blueHi,PP.blue,PP.blueHi);
-  PB(sx+R(sw*.22),uf-R(sh*.78),R(sw*.16),R(sh*.26),PP.yellow,PP.yellowD,PP.yellowL);
-  /* 茶几 */
-  const tx=px(w*.50),tw=R(w*.16*u);
-  PB(tx,uf-R(.34*u),tw,3,PP.wood,PP.woodD,PP.woodL);
-  PB(tx+2,uf-R(.30*u),2,R(.30*u),PP.wood2);
-  PB(tx+tw-4,uf-R(.30*u),2,R(.30*u),PP.wood2);
-  /* 电视 */
-  const vx=px(w*.72),vw=R(w*.24*u);
-  PB(vx,uf-R(.40*u),vw,R(.40*u),PP.wood,PP.woodD,PP.woodL);
-  const tvw=R(vw*.82),tvh=R(.62*u),tvx=vx+R(vw*.09),tvy=uf-R(.40*u)-tvh;
-  PB(tvx,tvy,tvw,tvh,PP.black,PP.blackD);
-  /* 传统电视雪花噪点（动画） */
-  {const d=Math.max(1,R(2*DT));
-   P(tvx+d,tvy+d,tvw-2*d,tvh-2*d,'#1a1a1a');
-   const cell=Math.max(1,R(DT*.6));
-   for(let yy=tvy+d;yy<tvy+tvh-d;yy+=cell)for(let xx=tvx+d;xx<tvx+tvw-d;xx+=cell){
-     const r=Math.sin(xx*12.9898+yy*78.233+Math.floor(t*12)*37.719)*43758.5453;
-     const f=r-Math.floor(r);
-     P(xx,yy,cell,cell,f<.25?'#ffffff':f<.5?'#b9b9b9':f<.75?'#6f6f6f':'#2b2b2b');
-   }}
-  P(tvx+R(tvw*.3),tvy+R(tvh*.5),R(tvw*.4),2,PP.skyD);
-  /* 电视声波（像素弧） */
-  for(let i=0;i<3;i++){const rr=R((.18+i*.16)*u+((t*.5)%1)*.14*u);
-    pxRing(tvx,tvy+R(tvh/2),rr,i===0?PP.skyD:PP.sky);}
-  /* 拖动餐椅 */
-  const slide=R((Math.sin(t*.8)*.5+.5)*w*.08*u);
-  const chx=px(w*.44)+slide,cw=Math.max(6,R(.32*u));
-  PB(chx,uf-R(.42*u),cw,3,PP.wood,PP.woodD);
-  PB(chx,uf-R(.80*u),3,R(.40*u),PP.wood,PP.woodD);
-  PB(chx+1,uf-R(.37*u),2,R(.37*u),PP.wood2);
-  PB(chx+cw-3,uf-R(.37*u),2,R(.37*u),PP.wood2);
-  if(Math.abs(Math.cos(t*.8))>.72){for(let i=0;i<3;i++)P(chx-3-i*3,uf-2-i*2,2,1,PP.orange);}
-  const pxx=px(w*.34);
-  pxPerson(pxx,uf,R(1.62*u),(t*.85)%1,{cloth:'#e8a08c',clothD:'#cc8069',clothL:'#f8c8b4',
-    pants:'#5a5a68',hair:PP.hair});
-  g.contacts=[pxx,chx+R(cw/2)];
-  g.label=['客厅 · 走动 / 拖椅 / 电视音响',px(w*.5),uf-R(1.72*u)];
-}
-function furnInstrP(g,t){
-  const {x0,uf,w,u}=g,px=m=>R(x0+m*u),I=S.instr;
-  const beat=(t*(I==='drums'?3.2:I==='amp'?1.6:1.9))%1;
-  const hit=Math.max(0,1-beat*4);
-  if(I==='upright'||I==='grand'){
-    const grand=I==='grand';
-    const bw=R(Math.min((grand?1.90:1.42)*u,w*(grand?.46:.36)*u));
-    const bh=R(Math.min((grand?.96:1.22)*u,(grand?1.45:1.85)*u));
-    const bx=px(w*(grand?.16:.10));
-    if(grand){
-      PB(bx,uf-R(bh*.60),R(bw*.62),R(bh*.52),PP.black,PP.blackD,'#4a4a56');
-      PB(bx+R(bw*.55),uf-R(bh*.52),R(bw*.40),R(bh*.44),PP.black,PP.blackD);
-      /* 掀盖（平滑四边形） */
-      {
-        const hx=VS(bx+bw*.12), hy=VS(uf-bh*.60), L=VS(bh*.7);
-        cx.beginPath();
-        cx.moveTo(hx,hy);cx.lineTo(hx+L,hy-L);
-        cx.lineTo(hx+L+VS(bw*.72)-L*.4,hy-L);cx.lineTo(hx+VS(bw*.72),hy);
-        cx.closePath();
-        cx.fillStyle=PP.blackD;cx.fill();
-        cx.strokeStyle=PP.ink;cx.lineWidth=VTHIN;cx.stroke();
-      }
-      P(bx+R(bw*.14),uf-R(bh*.62),R(bw*.6),1,PP.grey);
-      [bx+R(bw*.12),bx+R(bw*.52),bx+R(bw*.84)].forEach(lx=>{
-        {const lw2=Math.max(2,R(3*DT));P(lx-R(lw2/2),uf-R(bh*.08),lw2,R(bh*.08),PP.ink);P(lx-R(lw2/2)+1,uf-R(bh*.08),lw2-2,R(bh*.08),PP.black);}});
-      g.contacts=[bx+R(bw*.12),bx+R(bw*.52),bx+R(bw*.84)];
-    }else{
-      PB(bx,uf-bh,bw,bh,'#4a3c34','#332a24','#6d5b4e');
-      PB(bx+R(bw*.07),uf-bh+R(bh*.07),R(bw*.86),R(bh*.24),'#5c4b40');
-      P(bx+R(bw*.1),uf-bh+2,R(bw*.5),1,PP.grey);
-      {const f=Math.max(2,R(3*DT));P(bx+R(bw*.10),uf-f,f,f,PP.ink);P(bx+bw-R(bw*.10)-f,uf-f,f,f,PP.ink);}
-      g.contacts=[bx+R(bw*.10),bx+bw-R(bw*.10)];
+function nightK(h){h=((h%24)+24)%24;if(h>=21||h<5)return 1;if(h>=19)return (h-19)/2;if(h<7)return 1-(h-5)/2;return 0;}
+function drawSky(x,y,w,h,hour){
+  const [c0,c1,st]=skyCols(hour);
+  const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c0);g.addColorStop(1,c1);
+  cx.fillStyle=g;cx.fillRect(x,y,w,h);
+  const day=1-st;
+  if(st>0.04){
+    for(let i=0;i<34;i++){
+      const sx=x+((i*0.6180339)%1)*w, sy=y+((i*0.3819660+0.13)%1)*h*0.62;
+      cx.globalAlpha=st*(0.35+0.65*((i*7)%5)/5);cx.fillStyle='#ffffff';
+      cx.fillRect(sx,sy,Math.max(1.2,w/900),Math.max(1.2,w/900));
     }
-    /* 键盘 */
-    const ky=grand?uf-R(bh*.64):uf-R(bh*.50), kh=Math.max(3,R(bh*.055));
-    const kx=grand?bx+R(bw*.01):bx+R(bw*.05), kw=grand?R(bw*.30):R(bw*.90);
-    PB(kx,ky,kw,kh,PP.white,PP.whiteD);
-    const nk=grand?8:15;
-    for(let i=0;i<nk;i++){
-      const kkx=kx+R(i*kw/nk);
-      const press=(Math.floor(t*3.4)%nk===i)?1:0;
-      P(kkx,ky+press,1,kh-press,PP.grey);
-      if(i%7!==2&&i%7!==6)P(kkx,ky+press,1,Math.max(1,R(kh*.6)),PP.black);
-    }
-    /* 琴凳 + 坐姿 */
-    const stw=Math.max(8,R(.44*u)),stx=grand?bx-R(stw*.6):bx+bw-R(stw*.35);
-    const seatY=uf-R(.46*u);
-    PB(stx,seatY,stw,3,'#4a3c34','#332a24');
-    P(stx+2,seatY+3,2,uf-seatY-3,PP.ink);P(stx+stw-4,seatY+3,2,uf-seatY-3,PP.ink);
-    const pxx=stx+R(stw*.5);
-    pxSeated(pxx,seatY,uf,R(1.60*u),{dir:grand?1:-1,cloth:'#c9a8d4',clothD:'#a988b6',clothL:'#e0c8e8',
-      pants:'#4a4454',hair:'#463a34',hairL:'#6d5a4a',
-      armTargets:grand?[[kx+R(kw*.30),ky+1],[kx+R(kw*.15),ky+2]]:[[kx+R(kw*.92),ky+1],[kx+R(kw*.75),ky+2]]});
-    if(hit>.2)g.contacts.forEach(cxx=>pxRays(cxx,uf-2,5,3,PP.yellow,false));
-    g.label=[(grand?'三角钢琴 · 三点支撑':'立式钢琴 · 琴脚点荷载'),bx+R(bw/2),uf-bh-R(u*.14)];
+    cx.globalAlpha=st;
+    const mx=x+w*0.70,my=y+h*0.20,mr=Math.max(5,w*0.022);
+    cx.fillStyle='#f6efd2';cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();
+    cx.fillStyle=c0;cx.beginPath();cx.arc(mx+mr*0.42,my-mr*0.18,mr*0.86,0,7);cx.fill();
+    cx.globalAlpha=1;
   }
-  else if(I==='drums'){
-    const bw=R(Math.min(2.05*u,w*.54*u)),bx=px(w*.20),at=f=>R(bx+bw*f);
-    const kr=Math.max(5,R(bw*.175)),kx=at(.46),kcy=uf-kr;
-    const kick=Math.max(0,1-((t*3.2)%1)*5),sn=Math.max(0,1-(((t*3.2)+.5)%1)*5);
-    /* 鼓凳 + 鼓手 */
-    const seatX=kx+R(bw*.02),seatY=uf-R(bw*.34);
-    PB(seatX-R(bw*.10),seatY,R(bw*.20),3,'#4a4038','#332e28');
-    PB(seatX-1,seatY+3,3,uf-seatY-3,PP.grey);
-    P(seatX-R(bw*.06),uf-2,R(bw*.12),2,PP.greyD);
-    const a1=Math.abs(Math.sin(t*3.2*Math.PI*2)),a2=Math.abs(Math.sin(t*3.2*Math.PI*2+2.1));
-    pxSeated(seatX,seatY,uf,R(bw*1.0),{dir:-1,cloth:'#7fb0a0',clothD:'#5f9080',clothL:'#a8d0c0',
-      pants:'#3f4a58',hair:PP.hair,sticks:true,
-      armTargets:[[at(.20),uf-R(bw*.40+a1*bw*.09)],[at(.62),uf-R(bw*.76+a2*bw*.08)]]});
-    /* 踩镲 */
-    const hhx=at(.02),hhy=uf-R(bw*.50);
-    P(hhx,hhy,1,uf-hhy,PP.grey);
-    {const th=Math.max(2,R(2*DT));P(hhx-R(bw*.11),hhy,R(bw*.22),th,PP.yellow);P(hhx-R(bw*.11),hhy+th,R(bw*.22),th,PP.yellowD);}
-    /* 军鼓 */
-    const snx=at(.20),sny=uf-R(bw*.36),snw=R(bw*.19);
-    P(snx,sny+R(bw*.10),1,uf-sny-R(bw*.10),PP.grey);
-    PB(snx-R(snw/2),sny,snw,R(bw*.10),PP.white,PP.whiteD);
-    if(sn>.1)pxRays(snx,sny-2,4,3,PP.yellow,true);
-    /* 底鼓 */
-    pxCircle(kx,kcy,kr,PP.cream,PP.ink);
-    pxCircle(kx,kcy,R(kr*.72),PP.creamD,PP.grey);
-    pxCircle(kx,kcy,Math.max(2,R(kr*.18)),PP.greyD);
-    {const lug=Math.max(1,R(1.4*DT));for(let i=0;i<8;i++){const a=i*Math.PI/4;
-      P(kx+Math.cos(a)*kr*.86,kcy+Math.sin(a)*kr*.86,lug,lug,PP.metalD);}
-     if(DT>=1.6)pxRing(kx,kcy,R(kr*.88),PP.grey);}
-    P(kx-R(kr*.5),kcy-R(kr*.5),Math.max(2,R(2*DT)),Math.max(2,R(2*DT)),PP.white);
-    if(kick>0)pxRays(kx,uf-2,7,4,PP.yellow,false);
-    pxLine(kx-R(kr*1.3),uf-1,kx-R(kr*.35),uf-R(bw*.06),PP.grey,2);
-    /* 嗵鼓 */
-    const t1x=at(.60),t1y=uf-R(bw*.74),t1w=R(bw*.17);
-    pxLine(t1x,t1y+R(bw*.09),kx+R(kr*.2),kcy-R(kr*.5),PP.grey,1);
-    PB(t1x-R(t1w/2),t1y,t1w,R(bw*.095),PP.wood,PP.woodD,PP.woodL);
-    const t2x=at(.80),t2y=uf-R(bw*.40),t2w=R(bw*.19);
-    P(t2x-R(t2w*.35),t2y+R(bw*.11),1,uf-t2y-R(bw*.11),PP.grey);
-    P(t2x+R(t2w*.35),t2y+R(bw*.11),1,uf-t2y-R(bw*.11),PP.grey);
-    PB(t2x-R(t2w/2),t2y,t2w,R(bw*.12),PP.wood,PP.woodD,PP.woodL);
-    /* 吊镲 */
-    const cyx=at(.99),cyy=uf-R(bw*.80);
-    P(cyx,cyy,1,uf-cyy,PP.grey);
-    {const th=Math.max(2,R(2*DT));P(cyx-R(bw*.145),cyy,R(bw*.29),th,PP.yellow);
-     P(cyx-R(bw*.06),cyy,Math.max(2,R(3*DT)),Math.max(1,R(DT)),PP.yellowL);
-     if(DT>=1.6)for(let i=1;i<5;i++)P(cyx-R(bw*.145)+R(bw*.29*i/5),cyy,1,th,PP.yellowD);}
-    g.contacts=[kx,snx,hhx,cyx,t2x];
-    g.label=['架子鼓 · 底鼓重击 63–100 Hz',bx+R(bw/2),uf-R(bw*1.06)];
+  if(day>0.5){
+    const sx=x+w*0.26,sy=y+h*0.16,sr=Math.max(6,w*0.026);
+    const g2=cx.createRadialGradient(sx,sy,0,sx,sy,sr*3.2);
+    g2.addColorStop(0,'rgba(255,246,214,.95)');g2.addColorStop(0.3,'rgba(255,240,190,.45)');g2.addColorStop(1,'rgba(255,240,190,0)');
+    cx.fillStyle=g2;cx.fillRect(sx-sr*3.2,sy-sr*3.2,sr*6.4,sr*6.4);
   }
-  else if(I==='amp'){
-    const bx=px(w*.14);
-    [[0,.50,.76],[.68,.40,.60]].forEach(([dx,ww,hh],i)=>{
-      const ax=bx+R(dx*u),aw=R(ww*u),ah=R(hh*u);
-      PB(ax,uf-ah,aw,ah,PP.black,PP.blackD,'#4a4a56');
-      const pump=R(Math.abs(Math.sin(t*(i?3.0:2.2)))*aw*.06);
-      pxCircle(ax+R(aw/2),uf-R(ah*.40),R(aw*.28)+pump,'#5a5a64',PP.ink);
-      pxCircle(ax+R(aw/2),uf-R(ah*.40),R(aw*.11),PP.blackD);
-      P(ax+R(aw*.34),uf-R(ah*.52),2,2,PP.greyL);
-      pxCircle(ax+R(aw/2),uf-R(ah*.80),R(aw*.12),'#5a5a64',PP.ink);
-      P(ax+R(aw*.14),uf-R(ah*.93),2,2,PP.yellow);
-    });
-    const mx=px(w*.66);
-    pxPerson(mx,uf,R(1.66*u),(t*.4)%1,{cloth:'#4f5a6e',clothD:'#3b4658',clothL:'#6f7a8e',
-      pants:'#2f3542',hair:PP.hair});
-    /* 贝斯 */
-    pxCircle(mx+R(.16*u),uf-R(.84*u),R(.17*u),'#b8763f',PP.ink);
-    P(mx+R(.15*u),uf-R(1.30*u),3,R(.46*u),PP.wood2);
-    for(let i=0;i<4;i++){const rr=R((.30+i*.26)*u+((t*.7)%1)*.26*u);
-      pxRing(bx+R(.25*u),uf-R(.32*u),rr,i===0?PP.orange:PP.orangeD);}
-    g.contacts=[bx+R(.25*u),bx+R(.88*u)];
-    g.label=['电声音箱 · 贝斯持续低频',bx+R(.48*u),uf-R(1.02*u)];
-  }
-  else{
-    const mx=px(w*.38);
-    pxPerson(mx,uf,R(1.66*u),(t*.3)%1,{cloth:'#e8dcc8',clothD:'#c9bda6',clothL:'#f8f0e0',
-      pants:'#3f4658',hair:'#5a4636',hairL:'#8c6238'});
-    pxCircle(mx+R(.19*u),uf-R(1.22*u),R(.11*u),'#c07f42',PP.ink);
-    P(mx+R(.18*u),uf-R(1.46*u),2,R(.24*u),PP.wood2);
-    const bow=R(Math.sin(t*2.4)*.14*u);
-    pxLine(mx+R(.04*u)+bow,uf-R(1.34*u),mx+R(.42*u)+bow,uf-R(1.10*u),PP.wood2,1);
-    const sx=px(w*.68);
-    P(sx,uf-R(1.02*u),1,R(1.02*u),PP.grey);
-    PB(sx-R(.16*u),uf-R(1.22*u),R(.32*u),R(.22*u),PP.white,PP.whiteD);
-    for(let i=0;i<4;i++)P(sx-R(.12*u),uf-R(1.18*u)+i*2,R(.24*u),1,PP.greyL);
-    for(let i=0;i<3;i++){const rr=R((.26+i*.22)*u+((t*.8)%1)*.20*u);
-      pxRing(mx+R(.19*u),uf-R(1.22*u),rr,i===0?PP.skyD:PP.sky);}
-    g.contacts=[mx];
-    g.label=['小提琴 / 管乐 · 以空气声为主',mx+R(.28*u),uf-R(1.72*u)];
-  }
+  /* 远处天际线 / 树影 */
+  const hz=y+h*0.66;
+  cx.fillStyle=st>0.5?'rgba(20,28,54,.85)':'rgba(96,128,110,.55)';
+  cx.beginPath();cx.moveTo(x,hz);
+  for(let i=0;i<=12;i++){const px=x+w*i/12;cx.lineTo(px,hz-((i*37)%5)*h*0.016);}
+  cx.lineTo(x+w,hz+h*0.02);cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath();cx.fill();
 }
-function furnKidsP(g,t){
-  const {x0,uf,w,u}=g,px=m=>R(x0+m*u);
-  /* 拼接地垫 */
-  const tile=Math.max(4,R(.34*u));
-  const mh=Math.max(3,R(3*DT));
-  for(let i=0;i*tile<R(w*u);i++)
-    P(x0+i*tile,uf-mh,Math.min(tile-1,R(w*u)-i*tile),mh,i%2?PP.yellowL:'#cfe0c2');
-  P(x0,uf-mh,R(w*u),1,PP.ink);
-  const fy=uf-mh;
-  /* 滑梯 */
-  const sx=px(w*.03),sh=R(1.16*u),lad=Math.max(5,R(.26*u));
-  P(sx,fy-sh,2,sh,PP.wood2);P(sx+lad,fy-sh,2,sh,PP.wood2);
-  for(let i=1;i<5;i++)P(sx,fy-sh+R(i*sh/5),lad,2,PP.wood);
-  PB(sx-1,fy-sh-3,lad+R(w*.09*u)+2,3,PP.blue,PP.blueD,PP.blueL);
-  const runA=sx+lad+R(w*.06*u),runB=sx+lad+R(w*.24*u);
-  const chw=Math.max(4,R(w*.055*u));
-  {
-    const ax=VS(runA), bx2=VS(runB), ay=VS(fy-sh), by3=VS(fy), cw2=VS(chw);
-    cx.beginPath();
-    cx.moveTo(ax,ay);
-    cx.quadraticCurveTo(ax,ay+(by3-ay)*.5,bx2,by3);
-    cx.lineTo(bx2+cw2,by3);
-    cx.quadraticCurveTo(ax+cw2,ay+(by3-ay)*.5,ax+cw2,ay);
-    cx.closePath();
-    cx.fillStyle=PP.yellow;cx.fill();
-    cx.strokeStyle=PP.ink;cx.lineWidth=VTHIN;cx.stroke();
-  }
-  /* 跳跃小孩 */
-  const jp=(t*1.35)%1,jump=R(Math.max(0,Math.sin(jp*Math.PI))*.36*u);
-  const kx=px(w*.42);
-  pxKid(kx,fy,R(.98*u),(t*.7)%1,jump,{cloth:PP.red,clothD:PP.redD,clothL:PP.redL,hair:'#4a3a2e',hairL:'#7a5a42'});
-  if(jump<2&&jp<.18)pxRays(kx,fy-1,6,4,PP.yellow,false);
-  const k2=px(w*.755),kh=R(.92*u),br=Math.max(3,R(.08*u));
-  const bp=(t*2.1)%1;
-  const handX=k2+R(kh*.22), handY=fy-R(kh*.42)+R(Math.sin(bp*Math.PI*2)*kh*.05);
-  const apex=handY+br, floorY=fy-br, trav=Math.max(br*1.2,floorY-apex);
-  const ph2=bp<.5?(bp/.5):((bp-.5)/.5);
-  const frac=bp<.5?ph2*ph2:1-(1-ph2)*(1-ph2);
-  const by=R(bp<.5?apex+trav*frac:floorY-trav*frac);
-  pxKid(k2,fy,kh,(t*.5)%1,0,{cloth:PP.blueL,clothD:PP.blue,clothL:PP.white,hair:PP.hair,
-    armTarget:[handX,handY]});
-  pxCircle(handX,by,br,PP.pink,PP.ink);
-  P(handX-R(br*.4),by-R(br*.4),2,2,PP.white);
-  if(Math.abs(bp-.5)<.07)pxRays(handX,fy-1,6,3,PP.yellow,false);
-  g.contacts=[kx,handX];
-  g.label=['儿童游乐区 · 跑跳 / 拍球',px(w*.5),fy-R(1.52*u)];
-}
-function furnVacantP(g,t){
-  const {x0,uf,w,u}=g,px=m=>R(x0+m*u);
-  /* 防尘布家具 */
-  const cx1=px(w*.14),cw=R(w*.30*u),chh=R(.95*u);
-  for(let i=0;i<chh;i++){
-    const f=i/chh,ww=R(cw*(0.55+0.45*Math.min(1,f*2.2)));
-    P(cx1+R((cw-ww)/2),uf-chh+i,ww,1,i<chh*.2?PP.whiteD:PP.cream);
-  }
-  P(cx1,uf-1,cw,1,PP.ink);
-  for(let i=1;i<5;i++)pxLine(cx1+R(cw*i/5),uf-R(chh*.85),cx1+R(cw*i/5)-1,uf,PP.creamD,1);
-  /* 纸箱 */
-  const bx=px(w*.60),bs=Math.max(6,R(.38*u));
-  [[0,0,1],[1.05,0,.92],[.42,1,.86]].forEach(([dx,dy,sc])=>{
-    const bw2=R(bs*sc),bh2=R(bs*sc*.82);
-    PB(bx+R(dx*bs),uf-R((dy+1)*bh2),bw2,bh2,'#d9b98a','#bd9a68','#efd3ab');
-    P(bx+R(dx*bs)+R(bw2/2),uf-R((dy+1)*bh2)+1,1,bh2-2,'#bd9a68');
+/* 夜间压暗 + 灯光暖晕 */
+function drawNight(rm,k,lamps){
+  if(k<=0.02)return;
+  cx.save();
+  cx.globalCompositeOperation='multiply';
+  cx.fillStyle='rgba(58,68,122,'+(0.50*k).toFixed(3)+')';
+  cx.fillRect(rm.OX,rm.OY,rm.OW,rm.OH);
+  cx.globalCompositeOperation='screen';
+  (lamps||[]).forEach(L=>{
+    const p=pj(rm,L[0],L[1],L[2]),r=(L[3]||0.95)*psc(rm,L[1]);
+    if(!isFinite(p[0])||!isFinite(p[1])||!isFinite(r)||r<=0)return;
+    const g=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
+    g.addColorStop(0,'rgba(255,208,132,'+(0.62*k).toFixed(3)+')');
+    g.addColorStop(0.45,'rgba(255,190,110,'+(0.22*k).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,190,110,0)');
+    cx.fillStyle=g;cx.fillRect(p[0]-r,p[1]-r,r*2,r*2);
   });
-  /* 卷起地毯 */
-  const rx=px(w*.86),rr=Math.max(3,R(.12*u)),rh=R(1.55*u);
-  PB(rx-rr,uf-rh,rr*2,rh,'#c9b79a','#ab9878');
-  P(rx-rr+1,uf-rh+1,rr*2-2,2,'#dccbb0');
-  /* 浮尘 */
-  for(let i=0;i<6;i++){
-    const dx2=px(w*(.34+.05*i))+R(Math.sin(t*.4+i)*u*.04);
-    const dy2=uf-R((.5+((t*.07+i*.13)%1)*1.5)*u);
-    P(dx2,dy2,1,1,PP.yellowL);
+  cx.restore();
+}
+function drawHeat(rm,lvl){
+  if(lvl<=0.03)return;
+  const c=heatN(clamp(lvl,0,1));
+  cx.save();
+  cx.globalCompositeOperation='multiply';
+  cx.fillStyle='rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(0.10+0.26*lvl).toFixed(3)+')';
+  cx.fillRect(rm.OX,rm.OY,rm.OW,rm.OH);
+  cx.globalCompositeOperation='screen';
+  const g=cx.createLinearGradient(0,rm.OY,0,rm.OY+rm.OH*0.55);
+  g.addColorStop(0,'rgba(214,72,40,'+(0.26*lvl).toFixed(3)+')');g.addColorStop(1,'rgba(214,72,40,0)');
+  cx.fillStyle=g;cx.fillRect(rm.OX,rm.OY,rm.OW,rm.OH*0.55);
+  cx.restore();
+}
+function drawPlate(P,rm){
+  if(P.e.ok){cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(P.e.img,rm.OX,rm.OY,rm.OW,rm.OH);}
+  else{cx.fillStyle=PP.wall;cx.fillRect(rm.OX,rm.OY,rm.OW,rm.OH);}
+}
+/* 精灵：脚底锚点 (x,y,z)，按该进深的透视比例缩放 */
+function drawSprite(name,frame,x,y,z,rm,opt){
+  const C=CHAR_META[name];if(!C)return null;
+  const e=loadImg('c_'+name,CHAR_DIR+name+'.webp');if(!e.ok)return null;
+  const c=(opt&&opt.ctx)||cx;
+  const sc=psc(rm,y)/C.ppm,p=pj(rm,x,y,z);
+  const dw=C.fw*sc,dh=C.fh*sc,fx=((Math.floor(frame)%C.frames)+C.frames)%C.frames;
+  const sw=C.fw/C.ppm*0.42;                 /* 脚下阴影按人物宽度 */
+  if(opt&&opt.shadow!==false&&!opt.ctx)softShadow(p[0],p[1],sw*psc(rm,y),sw*0.33*psc(rm,y),0.24);
+  if(opt&&opt.flip){
+    c.save();c.translate(p[0],p[1]);c.scale(-1,1);
+    c.drawImage(e.img,fx*C.fw,0,C.fw,C.fh,-dw/2,-C.base*sc,dw,dh);c.restore();
+  }else c.drawImage(e.img,fx*C.fw,0,C.fw,C.fh,p[0]-dw/2,p[1]-C.base*sc,dw,dh);
+  return p;
+}
+/* 平滑声波弧（带柔光） */
+function waveArc(ox,oy,rad,a0,a1,col,alpha,lw){
+  if(rad<2||alpha<=0.01)return;
+  cx.save();cx.lineCap='round';cx.strokeStyle=col;
+  cx.globalAlpha=alpha*0.22;cx.lineWidth=lw*3.4;cx.beginPath();cx.arc(ox,oy,rad,a0,a1);cx.stroke();
+  cx.globalAlpha=alpha;cx.lineWidth=lw;cx.beginPath();cx.arc(ox,oy,rad,a0,a1);cx.stroke();
+  cx.restore();
+}
+function waveRings(){/* 预留 */}
+/* 撞击点强调（黄色放射线 + 涟漪） */
+function impactBurst(px,py,sc,e){
+  if(e<0.08)return;
+  cx.save();cx.translate(px,py);
+  cx.strokeStyle=PP.yellow;cx.lineCap='round';cx.lineWidth=Math.max(1.6,sc*0.022);cx.globalAlpha=Math.min(1,e*1.3);
+  for(let i=0;i<5;i++){
+    const a=-Math.PI/2+(i-2)*0.42,r0=sc*(0.05+0.03*e),r1=sc*(0.12+0.13*e);
+    cx.beginPath();cx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);cx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);cx.stroke();
   }
-  g.contacts=null;
-  g.label=['楼上无人 · 无撞击 / 无空气声',px(w*.5),uf-R(1.95*u)];
+  cx.globalAlpha=Math.min(1,e)*0.55;cx.fillStyle='rgba(248,208,48,.9)';
+  cx.beginPath();cx.ellipse(0,0,sc*(0.10+0.10*e),sc*(0.035+0.03*e),0,0,7);cx.fill();
+  cx.restore();
 }
-function furnishUpP(g,t){
-  const R2=S.upRoom;
-  g.contacts=null;g.label=null;
-  if(R2==='vacant')furnVacantP(g,t);
-  else if(R2==='bedroom')furnBedroomP(g,t);
-  else if(R2==='living')furnLivingP(g,t);
-  else if(R2==='music')furnInstrP(g,t);
-  else furnKidsP(g,t);
+
+/* ---------------- 楼上：叠加层 ---------------- */
+function furnishUp(rm,M,t,ps){
+  const R2=S.upRoom,contacts=[],u=psc(rm,1.6);
+  let label=null,tvSprite=null;
+  /* 架子鼓房的鼓手（碧琪 1.8 m）较高：气泡锚点抬高，避免压住头 */
+  const LBLZ=(R2==='music'&&S.instr==='drums')?2.15:M.label[2];
+  if(M.label)label=pj(rm,M.label[0],M.label[1],LBLZ);
+  const LBL={
+    bedroom:'卧室 · 走动 / 翻身 / 床头柜取放',living:'客厅 · 走动 / 拖椅 / 电视音响',
+    music:(S.instr==='upright'?'立式钢琴 · 琴脚点荷载':S.instr==='grand'?'三角钢琴 · 三点支撑':S.instr==='drums'?'架子鼓 · 底鼓重击 63–100 Hz':S.instr==='amp'?'电声音箱 · 贝斯持续低频':'小提琴 / 管乐 · 以空气声为主'),
+    kids:'儿童游乐区 · 跑跳 / 拍球',vacant:'楼上无人 · 无撞击 / 无空气声'};
+  if(R2==='bedroom'){
+    const wk=M.walk||{x0:rm.Wp*0.55,x1:rm.Wp*0.75,y:1.75};
+    const ph=(t*0.16)%1,x=wk.x0+(wk.x1-wk.x0)*(0.5-0.5*Math.cos(ph*2*Math.PI)),dir=Math.sin(ph*2*Math.PI)>=0?1:-1;
+    if(SHOW_PEOPLE)drawSprite('walker_a',t*3.2,x,wk.y,0,rm,{flip:dir<0});   /* 两张迈步姿势交替 */
+    contacts.push(pj(rm,x,wk.y,0));
+  }else if(R2==='living'){
+    const wk=M.walk||{x0:rm.Wp*0.5,x1:rm.Wp*0.62,y:1.3};
+    const ph=(t*0.17)%1,x=wk.x0+(wk.x1-wk.x0)*(0.5-0.5*Math.cos(ph*2*Math.PI)),dir=Math.sin(ph*2*Math.PI)>=0?1:-1;
+    /* 拖动餐椅（在人物身后，先画） */
+    if(M.chair){
+      const ch=M.chair,slide=Math.sin(t*0.8)*0.22;
+      drawSprite('chair',0,ch.x+slide,ch.y,0,rm);
+      contacts.push(pj(rm,ch.x+slide,ch.y,0));
+      if(Math.abs(Math.cos(t*0.8))>0.72){const q=pj(rm,ch.x+slide-0.26,ch.y,0.02);cx.strokeStyle=PP.orange;cx.lineWidth=Math.max(1.4,u*0.014);cx.lineCap='round';for(let i=0;i<3;i++){cx.globalAlpha=0.8-i*0.22;cx.beginPath();cx.moveTo(q[0]-i*u*0.05,q[1]-i*u*0.012);cx.lineTo(q[0]-i*u*0.05-u*0.07,q[1]-i*u*0.012-u*0.02);cx.stroke();}cx.globalAlpha=1;}
+    }
+    if(SHOW_PEOPLE)drawSprite('walker_b',t*2.6,x,wk.y,0,rm,{flip:dir<0});   /* 两张迈步姿势交替 */
+    /* 电视雪花在人物之后绘制：记录一次「把人物画到指定画布」的回调，供雪花层抠掉被遮挡部分 */
+    tvSprite=o=>drawSprite('walker_b',t*2.6,x,wk.y,0,rm,{flip:dir<0,ctx:o,shadow:false});
+    contacts.push(pj(rm,x,wk.y,0));
+  }else if(R2==='music'){
+    if(SHOW_PEOPLE){
+      if(M.seat)drawSprite(S.instr==='drums'?'drummer':'pianist',t*(S.instr==='drums'?9:6),M.seat.x,M.seat.y,0,rm);
+      if(M.player)drawSprite(S.instr==='amp'?'bassist':'violinist',t*5,M.player.x,M.player.y,0,rm);
+    }
+    /* 鼓组前景层：盖住鼓手下半身（鼓手在鼓后） */
+    if(S.instr==='drums')drawPlate(getPlate('up_music_drums_fg',rm.Wp),rm);
+    (M.contacts||[]).forEach(c=>contacts.push(pj(rm,c[0],c[1],c[2])));
+  }else if(R2==='kids'){
+    (M.kids||[]).forEach((k,i)=>{
+      if(k.mode==='jump'){
+        const jp=(t*1.35)%1,jump=Math.max(0,Math.sin(jp*Math.PI))*0.34;
+        const q=pj(rm,k.x,k.y,0);softShadow(q[0],q[1],0.24*psc(rm,k.y)*(1-jump*0.8),0.08*psc(rm,k.y)*(1-jump*0.8),0.22);
+        if(SHOW_PEOPLE)drawSprite('kid_jump',jp<0.12?0:(jp>0.88?1:3),k.x,k.y,jump,rm,{shadow:false});   /* 0 下蹲 / 1 落地 / 3 腾空 */
+        contacts.push(q);
+      }else{
+        if(SHOW_PEOPLE)drawSprite('kid_ball',Math.floor(t*3)%2,k.x,k.y,0,rm);
+        const b=M.ball||{x:k.x+0.26,y:k.y,r:0.085},bp=(t*2.1)%1;
+        const trav=0.34,frac=bp<0.5?(bp/0.5)*(bp/0.5):1-(1-(bp-0.5)/0.5)*(1-(bp-0.5)/0.5);
+        const bz=b.r+(bp<0.5?trav*(1-frac):trav*frac);
+        const q=pj(rm,b.x,b.y,bz),rr=b.r*psc(rm,b.y);
+        cx.fillStyle=PP.red;cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(1.4,rr*0.14);
+        cx.beginPath();cx.arc(q[0],q[1],rr,0,7);cx.fill();cx.stroke();
+        cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(q[0]-rr*0.3,q[1]-rr*0.32,rr*0.26,0,7);cx.fill();
+        contacts.push(pj(rm,b.x,b.y,0));
+      }
+    });
+  }
+  /* 接触点冲击强调 */
+  if(ANIM&&contacts.length)for(const p of PULSES){
+    const e=pulseEnv(p,t);if(e<0.08)continue;
+    impactBurst(contacts[p.k%contacts.length][0],contacts[p.k%contacts.length][1],u,e*p.amp);
+  }
+  return {contacts,label:label?[LBL[R2]||'',label[0],label[1]]:null,tvSprite};
 }
-/* ============================================================
-   脉冲 / 主场景（像素）
-   ============================================================ */
+
+/* ---------------- 楼下：叠加层 ---------------- */
+function furnishDown(rm,M,t,ps,v,bb,slabTopPx){
+  const u=psc(rm,1.6),X=rm.Wp;
+  /* 撞击声波：从楼板顶面向下扩散的平滑弧 */
+  if(ANIM){
+    const impC=v.contribs.find(x=>x.type==='impact');
+    const strength=impC?clamp((impC.db-16)/36,0,1):0;
+    if(strength>0.02){
+      cx.save();cx.beginPath();cx.rect(rm.OX,rm.OY,rm.OW,rm.OH);cx.clip();
+      for(const p of PULSES){
+        const a=t-p.t0;if(a<0||a>1.7)continue;
+        const ox=bb.contacts&&bb.contacts.length?bb.contacts[p.k%bb.contacts.length][0]:rm.OX+rm.OW*0.5;
+        const rad=a*rm.OH*1.05;if(rad<3)continue;
+        const fade=Math.pow(1-a/1.7,1.3)*(0.35+0.65*p.amp);
+        const col=fade>0.5?PP.redD:(fade>0.25?PP.red:PP.yellowD);
+        waveArc(ox,slabTopPx,rad,Math.PI*0.06,Math.PI*0.94,col,fade,Math.max(2,u*0.026));
+      }
+      cx.restore();
+    }
+  }
+  /* 窗（右墙，矢量透视） */
+  let winC=null;
+  if(S.windows.length){
+    const w0=S.windows[0];
+    const hw=Math.min(w0.w||1.8,2.6)/2,yc=1.8,z0=w0.sill||0.9,z1=z0+Math.min(w0.h||1.5,2.2);
+    const y0=yc-hw,y1=yc+hw;
+    const q=[pj(rm,X,y0,z0),pj(rm,X,y1,z0),pj(rm,X,y1,z1),pj(rm,X,y0,z1)];
+    const path=()=>{cx.beginPath();cx.moveTo(q[0][0],q[0][1]);cx.lineTo(q[1][0],q[1][1]);cx.lineTo(q[2][0],q[2][1]);cx.lineTo(q[3][0],q[3][1]);cx.closePath();};
+    const minx=Math.min(q[0][0],q[1][0],q[2][0],q[3][0]),maxx=Math.max(q[0][0],q[1][0],q[2][0],q[3][0]);
+    const miny=Math.min(q[0][1],q[1][1],q[2][1],q[3][1]),maxy=Math.max(q[0][1],q[1][1],q[2][1],q[3][1]);
+    cx.save();path();cx.clip();
+    drawSky(minx-2,miny-2,maxx-minx+4,maxy-miny+4,S.hour);
+    cx.restore();
+    /* 窗框 + 中梃 */
+    cx.lineJoin='round';
+    path();cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(3,u*0.055);cx.stroke();
+    path();cx.strokeStyle=PP.white;cx.lineWidth=Math.max(1.6,u*0.032);cx.stroke();
+    const m0=pj(rm,X,yc,z0),m1=pj(rm,X,yc,z1);
+    cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(2.4,u*0.042);cx.beginPath();cx.moveTo(m0[0],m0[1]);cx.lineTo(m1[0],m1[1]);cx.stroke();
+    cx.strokeStyle=PP.white;cx.lineWidth=Math.max(1.2,u*0.022);cx.beginPath();cx.moveTo(m0[0],m0[1]);cx.lineTo(m1[0],m1[1]);cx.stroke();
+    /* 窗台 */
+    const s0=pj(rm,X-0.05,y0-0.05,z0),s1=pj(rm,X-0.05,y1+0.05,z0);
+    cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(3,u*0.05);cx.beginPath();cx.moveTo(s0[0],s0[1]);cx.lineTo(s1[0],s1[1]);cx.stroke();
+    cx.strokeStyle=PP.cream;cx.lineWidth=Math.max(1.6,u*0.03);cx.beginPath();cx.moveTo(s0[0],s0[1]);cx.lineTo(s1[0],s1[1]);cx.stroke();
+    /* 窗帘（靠剖切面一侧） */
+    if(S.curtain){
+      const cw=Math.min(0.42,hw*0.9),c0=pj(rm,X-0.05,y0-0.06,z0-0.12),c1=pj(rm,X-0.05,y0+cw,z0-0.12),c2=pj(rm,X-0.05,y0+cw,z1+0.10),c3=pj(rm,X-0.05,y0-0.06,z1+0.10);
+      cx.beginPath();cx.moveTo(c0[0],c0[1]);cx.lineTo(c1[0],c1[1]);cx.lineTo(c2[0],c2[1]);cx.lineTo(c3[0],c3[1]);cx.closePath();
+      cx.fillStyle=PP.cream;cx.fill();cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(1.6,u*0.02);cx.stroke();
+      cx.strokeStyle=PP.creamD;cx.lineWidth=Math.max(1,u*0.012);
+      for(let i=1;i<4;i++){const f=i/4,a=pj(rm,X-0.05,y0+cw*f,z0-0.12),b=pj(rm,X-0.05,y0+cw*f,z1+0.10);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();}
+    }
+    winC=pj(rm,X,yc,(z0+z1)/2);
+    /* 室外声波 */
+    const wc=v.contribs.filter(x=>x.type==='window').reduce((a,b)=>a+Math.pow(10,b.db/10),0);
+    const wdb=wc>0?10*Math.log10(wc):-99;
+    if(wdb>18&&ANIM){
+      cx.save();cx.beginPath();cx.rect(rm.OX,rm.OY,rm.OW,rm.OH);cx.clip();
+      for(let i=0;i<3;i++){
+        const ph=((t*0.6+i/3)%1),rad=(0.20+i*0.18+ph*0.16)*u;
+        waveArc(winC[0],winC[1],rad,Math.PI*0.62,Math.PI*1.38,PP.skyD,(1-ph)*0.9,Math.max(1.6,u*0.02));
+      }
+      cx.restore();
+    }
+  }
+  /* 空调 */
+  if(S.ac.on){
+    const isWall=AC[S.ac.model].kind==='wall';
+    const ax=X*0.58;
+    if(isWall){
+      drawSprite('ac_wall',0,ax,rm.D-0.10,2.26,rm,{shadow:false});
+      const c=pj(rm,ax,rm.D-0.12,2.24);
+      if(ANIM)for(let i=0;i<3;i++){
+        const ph=((t*0.9+i/3)%1),rad=(0.14+i*0.13+ph*0.12)*u;
+        waveArc(c[0],c[1],rad,Math.PI*0.28,Math.PI*0.72,PP.skyD,(1-ph)*0.9,Math.max(1.6,u*0.02));
+      }
+    }else{
+      const gx0=ax+0.10,gx1=ax+0.90,gy0=2.15,gy1=2.55;
+      const q=[pj(rm,gx0,gy0,rm.H),pj(rm,gx1,gy0,rm.H),pj(rm,gx1,gy1,rm.H),pj(rm,gx0,gy1,rm.H)];
+      cx.beginPath();cx.moveTo(q[0][0],q[0][1]);cx.lineTo(q[1][0],q[1][1]);cx.lineTo(q[2][0],q[2][1]);cx.lineTo(q[3][0],q[3][1]);cx.closePath();
+      cx.fillStyle=PP.metalD;cx.fill();cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(1.6,u*0.02);cx.stroke();
+      cx.strokeStyle=PP.metal;cx.lineWidth=Math.max(1,u*0.012);
+      for(let i=1;i<5;i++){const f=i/5,a=pj(rm,lerp(gx0,gx1,f),gy0,rm.H),b=pj(rm,lerp(gx0,gx1,f),gy1,rm.H);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();}
+      const c=pj(rm,(gx0+gx1)/2,(gy0+gy1)/2,rm.H);
+      if(ANIM)for(let i=0;i<3;i++){
+        const ph=((t*0.9+i/3)%1),rad=(0.16+i*0.15+ph*0.12)*u;
+        waveArc(c[0],c[1],rad,Math.PI*0.30,Math.PI*0.70,PP.skyD,(1-ph)*0.9,Math.max(1.6,u*0.02));
+      }
+    }
+  }
+  /* 新风风口 */
+  if(S.hrv.on&&RES.hrv){
+    const h=RES.hrv,isIn=h.kind.dir==='in';
+    const gross=Math.sqrt(h.size.a),r=clamp(gross*0.75,0.07,0.20);
+    h.ventX.forEach(p=>{
+      const vx=clamp((p[0]-bb.bb0)/Math.max(bb.roomW,0.1),0.06,0.94)*X,vy=2.35;
+      const c=pj(rm,vx,vy,rm.H),rx=r*psc(rm,vy),ry=Math.max(1.5,r*pflat(rm,vy,rm.H));
+      const ring=(k,fill)=>{cx.beginPath();cx.ellipse(c[0],c[1],Math.max(1,rx*k),Math.max(1,ry*k),0,0,7);cx.fillStyle=fill;cx.fill();cx.strokeStyle=PP.ink;cx.lineWidth=Math.max(1.2,u*0.014);cx.stroke();};
+      ring(1,isIn?'#dfeaee':'#e6e2d8');ring(0.64,isIn?'#c3d6dd':'#cdc8bd');ring(0.28,isIn?'#8fb4bf':'#b0aa9f');
+      if(ANIM)for(let k2=0;k2<3;k2++){
+        const ph=((t*(0.5+clamp(h.v/3,.15,1))+k2/3)%1),rad=(0.12+k2*0.11+ph*0.10)*u;
+        waveArc(c[0],c[1]+ry,rad,Math.PI*0.32,Math.PI*0.68,isIn?PP.tealD:PP.greyD,(1-ph)*0.9,Math.max(1.5,u*0.018));
+      }
+    });
+    if(h.unit.inRoom){
+      drawSprite('hrv_unit',0,0.42,rm.D-0.10,2.10,rm,{shadow:false});
+      const c=pj(rm,0.42,rm.D-0.12,2.32),rr=0.16*psc(rm,rm.D-0.12);
+      if(ANIM)for(let k2=0;k2<3;k2++){const a2=t*2.2+k2*2.094;cx.strokeStyle='#8fb4bf';cx.lineWidth=Math.max(1.2,u*0.014);cx.beginPath();cx.moveTo(c[0],c[1]);cx.lineTo(c[0]+Math.cos(a2)*rr*0.7,c[1]+Math.sin(a2)*rr*0.7);cx.stroke();}
+    }
+  }
+  /* 枕位 */
+  const pil=M.pillow?pj(rm,M.pillow[0],M.pillow[1],M.pillow[2]):[rm.OX+rm.OW*0.12,rm.OY+rm.OH*0.72];
+  return {pillow:pil,winC,lamps:[M.lamp,[X/2,rm.D/2,rm.H-0.06,1.5]].filter(Boolean)};
+}
+
+/* ---------------- 脉冲 ---------------- */
 function impactVisual(){
   if(!RES)return {amp:0,rate:0,f0:60};
   const c=RES.contribs.find(x=>x.type==='impact');
@@ -1927,8 +1839,9 @@ function pulseSum(t){let s=0;for(const p of PULSES)s+=pulseEnv(p,t)*p.amp;return
 
 function drawScene(){
   if(CW<120||CH<120||!RES)return;
+  FRAMENO++;gcImg();
   pxInit();
-  const bb=bbox(S.room),roomW=Math.max(bb[2]-bb[0],2.4);
+  const bb=bbox(S.room),roomW=clamp(bb[2]-bb[0],2.4,8.0),roomWReal=bb[2]-bb[0];
   const asm=RES.asm,c=CEIL[S.ceil];
   const floorT=asm.totalThick/1000,slabT=S.slabUp/1000;
   const cavT=c.mass>0?S.cavity/1000:0,bdT=c.mass>0?(c.mass/0.85)/1000:0;
@@ -1995,13 +1908,67 @@ function drawScene(){
   cx.beginPath();
   if(cx.roundRect)cx.roundRect(VS(x0),VS(yTop),VS(rw),VS(dnFloor-yTop),RNDr);else cx.rect(VS(x0),VS(yTop),VS(rw),VS(dnFloor-yTop));
   cx.clip();
-  band(x0,yTop,rw,ufLive-yTop,PP.wallL,PP.wall,PP.wallD);
-  P(x0,ufLive-R(2*DT),rw,R(2*DT),PP.wallD);
-  if(S.upRoom!=='bedroom'){
-    pxWindow(x0+R(rw*.74),yTop+R(rh*.16),R(rw*.20),R(rh*.50));
-    pxPicture(x0+R(rw*.10),yTop+R(rh*.18),R(rw*.13),R(rh*.13));
+  const upP=getPlate(upKind(),roomW), dnP=getPlate('dn_bedroom',roomW);
+  const upM=upP.m||{W:upP.Wp,D:3.6,H:2.75,DC:6}, dnM=dnP.m||{W:dnP.Wp,D:3.6,H:2.75,DC:6};
+  const upRm=mkRoom(VS(x0),VS(yTop),VS(rw),VS(ufLive-yTop),upM);
+  const dnRm=mkRoom(VS(x0),VS(ceilBot),VS(rw),VS(rh),dnM);
+  const nk=nightK(S.hour);
+  /* 天空（透过底图窗洞可见） */
+  drawSky(upRm.OX,upRm.OY,upRm.OW,upRm.OH,S.hour);
+  drawPlate(upP,upRm);
+  const up=furnishUp(upRm,upM,t,ps);
+  g.contacts=up.contacts.map(p=>[p[0],p[1]]);
+  g.label=up.label;
+  drawNight(upRm,nk,[upM.lamp,[upM.W/2,upM.D/2,upM.H-0.06,1.5]].filter(Boolean));
+  /* 电视雪花（自发光，夜间不压暗）；人物走在电视前时不能被雪花盖住 → 画到离屏画布并抠掉人物 */
+  if(S.upRoom==='living'&&upM.tv){
+    const tv=upM.tv,a=pj(upRm,tv.x0,tv.y,tv.z1),b=pj(upRm,tv.x1,tv.y,tv.z0);
+    const tw=b[0]-a[0],th=b[1]-a[1];
+    if(!TVOC)TVOC=document.createElement('canvas');
+    const ow=Math.max(1,Math.ceil(tw)),oh=Math.max(1,Math.ceil(th));
+    if(TVOC.width!==ow||TVOC.height!==oh){TVOC.width=ow;TVOC.height=oh;}
+    const o=TVOC.getContext('2d');
+    o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,ow,oh);o.translate(-a[0],-a[1]);
+    o.fillStyle='#1a1a1a';o.fillRect(a[0],a[1],tw,th);
+    const cell=Math.max(1.2,tw/46);
+    for(let yy=0;yy<th;yy+=cell)for(let xx=0;xx<tw;xx+=cell){
+      const r=Math.sin(xx*12.9898+yy*78.233+Math.floor(t*12)*37.719)*43758.5453,f=r-Math.floor(r);
+      o.fillStyle=f<.25?'#ffffff':f<.5?'#b9b9b9':f<.75?'#6f6f6f':'#2b2b2b';
+      o.fillRect(a[0]+xx,a[1]+yy,cell+.6,cell+.6);
+    }
+    if(up.tvSprite){
+      o.globalCompositeOperation='destination-out';
+      up.tvSprite(o);
+      o.globalCompositeOperation='source-over';
+    }
+    cx.drawImage(TVOC,a[0],a[1]);
+    if(ANIM){
+      const c=pj(upRm,(tv.x0+tv.x1)/2,tv.y,(tv.z0+tv.z1)/2);
+      for(let i=0;i<3;i++){const ph=((t*0.5+i/3)%1),rad=(0.18+i*0.16+ph*0.14)*psc(upRm,tv.y);
+        waveArc(c[0],c[1],rad,0,Math.PI*2,i===0?PP.skyD:PP.sky,(1-ph)*0.8,Math.max(1.4,psc(upRm,tv.y)*0.016));}
+    }
   }
-  furnishUpP(g,t);
+  /* 电声音箱 / 小提琴的空气声环 */
+  if(S.upRoom==='music'&&ANIM){
+    if(S.instr==='amp'&&upM.speaker){
+      const c=pj(upRm,upM.speaker[0],upM.speaker[1],upM.speaker[2]);
+      for(let i=0;i<4;i++){const ph=((t*0.7+i/4)%1),rad=(0.30+i*0.26+ph*0.26)*psc(upRm,upM.speaker[1]);
+        waveArc(c[0],c[1],rad,0,Math.PI*2,i%2?PP.orange:PP.orangeD,(1-ph)*0.8,Math.max(1.4,psc(upRm,upM.speaker[1])*0.016));}
+    }else if(S.instr==='winds'&&upM.player){
+      const c=pj(upRm,upM.player.x+0.18,upM.player.y-0.1,1.24);
+      for(let i=0;i<3;i++){const ph=((t*0.8+i/3)%1),rad=(0.26+i*0.22+ph*0.20)*psc(upRm,upM.player.y);
+        waveArc(c[0],c[1],rad,0,Math.PI*2,i===0?PP.skyD:PP.sky,(1-ph)*0.8,Math.max(1.4,psc(upRm,upM.player.y)*0.016));}
+    }
+  }
+  /* 空置房浮尘 */
+  if(S.upRoom==='vacant'&&ANIM){
+    for(let i=0;i<10;i++){
+      const dx=upRm.Wp*(0.30+0.045*i)+Math.sin(t*0.4+i)*0.05,dy=0.5+((t*0.07+i*0.13)%1)*1.5;
+      const q=pj(upRm,dx,1.6,dy);
+      cx.globalAlpha=0.55;cx.fillStyle=PP.yellowL;cx.beginPath();cx.arc(q[0],q[1],Math.max(1.2,psc(upRm,1.6)*0.012),0,7);cx.fill();
+    }
+    cx.globalAlpha=1;
+  }
 
   /* ---------- 地面构造 ---------- */
   lay.forEach(l=>{
@@ -2040,7 +2007,7 @@ function drawScene(){
   /* ---------- 楼板（砖纹 + 振动） ---------- */
   const wob=R(ps*(asm.wet?0.8:1.8)*(S.bridge?1.4:1));
   for(let i=0;i<rw;i++){
-    const src=g.contacts?g.contacts[0]-x0:rw*.5;
+    const src=g.contacts&&g.contacts.length?g.contacts[0][0]/PX-x0:rw*.5;
     const d=R(Math.sin(i*.30+t*13)*wob*Math.exp(-Math.abs(i-src)/(rw*.9)));
     P(x0+i,slabTop+d,1,slabPx-d,PP.conc);
     P(x0+i,slabTop+d,1,1,PP.concL);
@@ -2049,12 +2016,12 @@ function drawScene(){
   {const st=Math.max(3,R(5*DT));for(let i=0;i<rw/st;i++)P(x0+R(2*DT)+i*st,slabTop+R(2*DT)+((i*3)%Math.max(1,slabPx-R(4*DT))),Math.max(1,R(DT*.7)),Math.max(1,R(DT*.7)),PP.concD);}
   P(x0,slabTop-1,rw,1,PP.ink);P(x0,slabBot,rw,1,PP.ink);
   P(x0,slabBot-Math.max(2,R(slabPx*.24)),rw,1,PP.concD);
-  /* 冲击强调 */
-  if(ANIM&&g.contacts)for(const p of PULSES){
+  /* 冲击强调（楼板顶面） */
+  if(ANIM&&g.contacts&&g.contacts.length)for(const p of PULSES){
     const e=pulseEnv(p,t);if(e<.08)continue;
-    const cxx=g.contacts[p.k%g.contacts.length];
-    pxRays(cxx,slabTop-2,R(4+e*6),4,PP.yellow,false);
-    pxCircle(cxx,slabTop,R(1+e*3),'rgba(248,208,48,.55)');
+    const cxx=g.contacts[p.k%g.contacts.length][0];
+    pxRays(cxx/PX,slabTop-2,R(4+e*6),4,PP.yellow,false);
+    pxCircle(cxx/PX,slabTop,R(1+e*3),'rgba(248,208,48,.55)');
   }
   /* ---------- 吊顶 ---------- */
   if(c.mass>0){
@@ -2085,143 +2052,15 @@ function drawScene(){
     P(x0,cavBot-1,rw,1,PP.ink);
   }
   P(x0,ceilBot,rw,1,PP.ink);
-  /* ---------- 你的卧室 ---------- */
-  const lvl=clamp((v.bedA-20)/50,0,1);
-  const mix=(c,f)=>[lerp(c[0],246,f),lerp(c[1],240,f),lerp(c[2],224,f)];
-  const roomC=mix(heatN(lvl),.42),roomC2=mix(heatN(clamp(lvl-.10,0,1)),.52);
-  const c1='rgb('+(roomC[0]|0)+','+(roomC[1]|0)+','+(roomC[2]|0)+')';
-  const c2='rgb('+(roomC2[0]|0)+','+(roomC2[1]|0)+','+(roomC2[2]|0)+')';
-  P(x0,ceilBot+1,rw,rh-1,c1);
-  const bndY=ceilBot+R(rh*.62);
-  P(x0,bndY,rw,dnFloor-bndY,c2);
-  dith(x0,bndY-2,rw,4,c1,c2);
-  /* 声波 */
-  if(ANIM){
-    const impC=v.contribs.find(x=>x.type==='impact');
-    const strength=impC?clamp((impC.db-16)/36,0,1):0;
-    for(const p of PULSES){
-      const a=t-p.t0;if(a<0||a>1.6)continue;
-      const ox=g.contacts?g.contacts[p.k%g.contacts.length]:x0+R(rw*.5);
-      const rad=R(a*rh*1.1);
-      if(rad<2)continue;
-      const nA=Math.max(24,R(rad*2.2));
-      const fade=1-a/1.6;
-      const col=fade>.55?PP.redD:(fade>.3?PP.red:PP.yellowD);
-      let prev=null;
-      for(let ang=0;ang<=nA;ang++){
-        const th=Math.PI*.10+Math.PI*.80*ang/nA;
-        const pxx=R(ox+Math.cos(th)*rad),pyy=R(ceilBot+Math.sin(th)*rad);
-        if(pxx>x0+1&&pxx<wallX-1&&pyy>ceilBot+1&&pyy<dnFloor-2){
-          if(prev)pxLine(prev[0],prev[1],pxx,pyy,col,1);
-          prev=[pxx,pyy];
-        }else prev=null;
-      }
-    }
-  }
-  P(x0,ceilBot,1,rh,PP.ink);P(wallX-1,ceilBot,1,rh,PP.ink);
-  P(x0,dnFloor-R(2*DT),rw,R(2*DT),PP.wallD);P(x0,dnFloor,rw,1,PP.ink);
+  /* ---------- 你的卧室（高清 3D 底图 + 叠加层） ---------- */
+  drawPlate(dnP,dnRm);
+  const dn=furnishDown(dnRm,dnM,t,ps,v,{contacts:g.contacts,bb0:bb[0],roomW},VS(slabTop));
+  drawNight(dnRm,nk,dn.lamps);
+  drawHeat(dnRm,clamp((v.bedA-20)/50,0,1));
+  P(x0,dnFloor,rw,1,PP.ink);
   P(x0,dnFloor+1,rw,R(2*DT),PP.conc);P(x0,dnFloor+R(2*DT)+1,rw,1,PP.concD);
-  /* 地毯 */
-  P(x0+R(rw*.06),dnFloor-R(3*DT),R(rw*.52),Math.max(2,R(2*DT)),PP.redD);
-  P(x0+R(rw*.09),dnFloor-R(2*DT),R(rw*.46),Math.max(1,R(DT)),PP.red);
-  /* 窗 */
-  if(S.windows.length){
-    const w0=S.windows[0];
-    const wh=R(Math.min(w0.h,2.2)*UPM),wy=dnFloor-R((w0.sill||.9)*UPM)-wh,ww=Math.max(4,R(UPM*.18));
-    pxWindow(wallX-R(ww/2)-1,wy,ww,wh);
-    if(S.curtain){
-      P(wallX-R(ww/2)-4,wy-1,3,wh+2,PP.creamD);
-      P(wallX+R(ww/2)+1,wy-1,3,wh+2,PP.cream);
-    }
-    const wc=v.contribs.filter(x=>x.type==='window').reduce((a,b)=>a+Math.pow(10,b.db/10),0);
-    const wdb=wc>0?10*Math.log10(wc):-99;
-    if(wdb>18)for(let i=0;i<3;i++){
-      const rr=R((.18+i*.16)*UPM+((t*.6)%1)*.14*UPM);
-      let pv=null;
-      for(let ang=0;ang<=16;ang++){const th=Math.PI*.62+Math.PI*.76*ang/16;
-        const pxx=R(wallX+Math.cos(th)*rr),pyy=R(wy+wh/2+Math.sin(th)*rr);
-        if(pxx>x0+1&&pxx<wallX-1){if(pv)pxLine(pv[0],pv[1],pxx,pyy,PP.skyD,1);pv=[pxx,pyy];}else pv=null;}
-    }
-  }
-  /* 空调 */
-  if(S.ac.on){
-    const isWall=AC[S.ac.model].kind==='wall';
-    if(isWall){
-      const aw=Math.max(10,R(.90*UPM)),ah=Math.max(4,R(aw*.30)),ax=x0+R(rw*.58),ay=ceilBot+R(UPM*.18);
-      PB(ax,ay,aw,ah,PP.white,PP.whiteD,PP.whiteL);
-      P(ax+2,ay+ah-2,aw-4,1,PP.grey);
-      P(ax+aw-3,ay+1,1,1,PP.green);
-      for(let i=0;i<3;i++){const rr=R((.14+i*.13)*UPM+((t*.9)%1)*.12*UPM);
-        let pv=null;
-        for(let ang=0;ang<=14;ang++){const th=Math.PI*.30+Math.PI*.40*ang/14;
-          const pxx=R(ax+aw/2+Math.cos(th)*rr),pyy=R(ay+ah+Math.sin(th)*rr);
-          if(pv)pxLine(pv[0],pv[1],pxx,pyy,PP.skyD,1);pv=[pxx,pyy];}}
-    }else{
-      const aw=Math.max(8,R(.78*UPM)),ah=Math.max(3,R(UPM*.075)),ax=x0+R(rw*.58);
-      PB(ax,ceilBot+1,aw,ah,PP.metal,PP.metalD);
-      for(let i=1;i<5;i++)P(ax+R(aw*i/5),ceilBot+2,1,ah-2,PP.metalD);
-      for(let i=0;i<3;i++){const rr=R((.16+i*.15)*UPM+((t*.9)%1)*.12*UPM);
-        let pv=null;
-        for(let ang=0;ang<=14;ang++){const th=Math.PI*.32+Math.PI*.36*ang/14;
-          const pxx=R(ax+aw/2+Math.cos(th)*rr),pyy=R(ceilBot+ah+Math.sin(th)*rr);
-          if(pv)pxLine(pv[0],pv[1],pxx,pyy,PP.skyD,1);pv=[pxx,pyy];}}
-    }
-  }
-  /* 新风风口 */
-  if(S.hrv.on&&RES.hrv){
-    const h=RES.hrv,isIn=h.kind.dir==='in';
-    const gross=Math.sqrt(h.size.a);
-    const vw=clamp(R(gross*UPM*1.6),5,R(rw/(h.n+1)*.8)),vh=Math.max(3,R(vw*.30));
-    h.ventX.forEach((p,i)=>{
-      const vx=R(x0+(p[0]-bb[0])*UPM),vy=ceilBot+1;
-      /* 圆形散流器：同心环 + 中心锥 */
-      const rd=Math.max(3,R(vw*.30));
-      pxCircle(vx,vy+rd*.5,rd,isIn?'#dfeaee':'#e6e2d8',PP.ink);
-      pxCircle(vx,vy+rd*.5,rd*.62,isIn?'#c3d6dd':'#cdc8bd',PP.ink);
-      pxCircle(vx,vy+rd*.5,rd*.28,isIn?'#8fb4bf':'#b0aa9f',PP.ink);
-      for(let k2=0;k2<3;k2++){
-        const rr=R((.12+k2*.11)*UPM+((t*(0.5+clamp(h.v/3,.15,1)))%1)*.10*UPM);
-        let pv=null;
-        for(let ang=0;ang<=12;ang++){const th=Math.PI*.34+Math.PI*.32*ang/12;
-          const pxx=R(vx+Math.cos(th)*rr),pyy=R(vy+vh+Math.sin(th)*rr);
-          if(pv)pxLine(pv[0],pv[1],pxx,pyy,isIn?PP.tealD:PP.greyD,1);pv=[pxx,pyy];}
-      }
-      if(!isIn){pxLine(vx,vy+vh+5,vx,vy+vh+1,PP.greyD,1);
-        P(vx-1,vy+vh+3,1,1,PP.greyD);P(vx+1,vy+vh+3,1,1,PP.greyD);}
-    });
-    if(h.unit.inRoom){
-      const aw=Math.max(8,R(.60*UPM)),ah=R(aw*1.25),ax=x0+R(rw*.03),ay=ceilBot+R(UPM*.22);
-      PB(ax,ay,aw,ah,PP.white,PP.whiteD,PP.whiteL);
-      pxCircle(ax+R(aw/2),ay+R(ah*.34),R(aw*.24),'#dfeaee',PP.ink);
-      for(let k2=0;k2<3;k2++){const a2=t*2.2+k2*2.094;
-        pxLine(ax+R(aw/2),ay+R(ah*.34),ax+R(aw/2)+Math.cos(a2)*aw*.20,ay+R(ah*.34)+Math.sin(a2)*aw*.20,'#8fb4bf',1);}
-      P(ax+aw-3,ay+ah-3,1,1,PP.green);
-    }
-  }
-  /* 床（睡者不显示，枕位标记保留） */
-  {
-    const bw=R(Math.min(S.bed.h,2.05)*UPM),bh=Math.max(6,R(.44*UPM)),bx=x0+R(rw*.07),by=dnFloor-bh-2;
-    PB(bx,by+R(bh*.45),bw,R(bh*.55),PP.wood2,PP.wood2D);
-    PB(bx,by,bw,R(bh*.52),PP.white,PP.whiteD,PP.whiteL);
-    PB(bx+2,by-R(bh*.26),R(bw*.22),R(bh*.28),PP.white,PP.whiteD);
-    /* 被（平滑拱形 + 睡者呼吸起伏） */
-    {
-      const qx=VS(bx+bw*.24), qw=VS(bw*.70), qy=VS(by);
-      const breathe=ANIM?Math.sin(now()*1.6)*VS(bh)*.03:0;
-      const qh=VS(bh*.40)+breathe;
-      cx.beginPath();
-      cx.moveTo(qx,qy+2);
-      cx.bezierCurveTo(qx+qw*.25,qy-qh,qx+qw*.75,qy-qh,qx+qw,qy+2);
-      cx.closePath();
-      cx.fillStyle=PP.blue;cx.fill();
-      cx.strokeStyle=PP.ink;cx.lineWidth=VTHIN;cx.stroke();
-      cx.strokeStyle=PP.blueL;cx.lineWidth=1.2;
-      cx.beginPath();cx.moveTo(qx+qw*.15,qy-qh*.55);
-      cx.bezierCurveTo(qx+qw*.35,qy-qh*.95,qx+qw*.65,qy-qh*.95,qx+qw*.85,qy-qh*.55);cx.stroke();
-    }
-    const hr=Math.max(7,R(UPM*.20));
-    SCENE_GEO.pillow=[(bx+R(bw*.10)+hr/2)*PX,(by-R(hr*1.1))*PX];
-  }
+  SCENE_GEO.pillow=[dn.pillow[0],dn.pillow[1]];
+
   /* ---------- 圆角剖切外框（与传递链/频带框同半径）+ 构造层分隔线 ---------- */
   cx.restore();
   cx.strokeStyle=PP.ink;cx.lineJoin='round';cx.lineCap='round';
@@ -2237,12 +2076,13 @@ function drawScene(){
 
   /* ---------- 全分辨率清晰标注 ---------- */
   const S2=l=>l*PX;
-  if(g.label)bubble(S2(g.label[1]),S2(g.label[2]),g.label[0],{size:11,col:'#5b4c42'});
+  if(g.label)bubble(g.label[1],g.label[2],g.label[0],{size:11,col:'#5b4c42'});
   cx.font='600 14px "Songti SC","Noto Serif SC",serif';cx.textAlign='left';cx.textBaseline='bottom';
   cx.fillStyle=K.accent;cx.fillText('楼上 · '+v.profile.name,S2(x0),S2(yTop)-6);
   cx.fillStyle=K.navy;cx.textBaseline='top';cx.fillText('你的卧室',S2(x0),S2(dnFloor)+8);
   cx.font='10px ui-monospace,monospace';cx.fillStyle='#8b8478';
   cx.fillText('活动度 '+Math.round(v.act*100)+'% · '+String(S.hour).padStart(2,'0')+':00',S2(x0)+88,S2(dnFloor)+11);
+  if(roomWReal>8.05){cx.fillStyle='#8b8478';cx.fillText('· 剖面按 8 m 示意（实际 '+roomWReal.toFixed(1)+' m）',S2(x0)+230,S2(dnFloor)+11);}
   if(exag>1.05){
     cx.font='600 9px ui-monospace,monospace';cx.fillStyle='#8b8478';cx.textAlign='left';cx.textBaseline='bottom';
     cx.fillText('地面构造 ×'+exag.toFixed(1),S2(x0)+2,S2(ufLive)-3);
@@ -2268,35 +2108,19 @@ function drawScene(){
   if(wide){drawChain(SCENE_GEO,t,ps);drawBands(SCENE_GEO,t,ps);}
 }
 
+/* 房型卡片缩略图：直接用底图缩略图 */
 function drawThumb(cnv,key){
-  const c=cnv.getContext('2d');cnv.width=84;cnv.height=68;
-  c.imageSmoothingEnabled=false;
-  const b=document.createElement('canvas');b.width=21;b.height=17;
-  const g=b.getContext('2d');
-  const Q=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
-  Q(0,0,21,17,'#f2dfb8');Q(0,14,21,3,'#d6bd8e');Q(0,14,21,1,'#201820');
-  if(key==='bedroom'){
-    Q(2,10,10,4,'#201820');Q(3,11,8,2,'#f8f8f8');Q(3,9,3,2,'#f8f8f8');
-    Q(15,4,5,10,'#201820');Q(16,5,3,8,'#c07830');Q(17,5,1,8,'#8a5018');
-  }else if(key==='living'){
-    Q(2,10,9,4,'#201820');Q(3,11,7,2,'#9fb8cf');
-    Q(13,5,7,5,'#201820');Q(14,6,5,3,'#7ec8f0');Q(12,11,9,3,'#c07830');
-  }else if(key==='music'){
-    Q(2,4,8,10,'#201820');Q(3,5,6,8,'#4a3c34');Q(3,9,6,2,'#f8f8f8');
-    Q(14,9,6,5,'#201820');Q(15,10,4,3,'#f6f0e0');
-    Q(12,5,7,1,'#f8d030');Q(15,6,1,8,'#9a9aa4');
-  }else if(key==='kids'){
-    Q(2,4,2,10,'#8a5018');Q(4,4,1,10,'#8a5018');
-    for(let i=0;i<8;i++)Q(5+i,5+i,3,1,'#f8d030');
-    Q(14,8,4,4,'#201820');Q(15,9,2,2,'#f8789c');
-    Q(11,12,3,2,'#3a5cd0');Q(15,12,3,2,'#4cbc4c');
-  }else{
-    Q(3,7,8,7,'#201820');Q(4,8,6,5,'#f6f0e0');
-    Q(13,10,4,4,'#201820');Q(14,11,2,2,'#d9b98a');
-    Q(17,5,3,9,'#201820');Q(18,6,1,7,'#c9b79a');
-  }
-  c.drawImage(b,0,0,21,17,0,0,84,68);
+  const c=cnv.getContext('2d');cnv.width=300;cnv.height=196;
+  const kind=key==='music'?'up_music_'+(INSTR_PLATE[S.instr]||'upright'):'up_'+key;
+  const e=loadImg('th_'+kind,PLATE_DIR+'thumb_'+kind+'.webp');
+  c.fillStyle='#e3d6b8';c.fillRect(0,0,cnv.width,cnv.height);
+  if(e.ok){c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(e.img,0,0,cnv.width,cnv.height);}
 }
+function redrawThumbs(){
+  THUMBDIRTY=false;
+  document.querySelectorAll('.rcard').forEach(b=>{const cv=b.querySelector('canvas');if(cv)drawThumb(cv,b.dataset.r);});
+}
+let THUMBKEY='';
 /* ---- 左：振动传递链 ---- */
 function drawChain(g,t,ps){
   if(!RES)return;
@@ -2607,6 +2431,7 @@ function hatch(c,x,y,w,h,gap,col,lw){
    ============================================================ */
 function render(){
   cx.clearRect(0,0,CW,CH);
+  if(THUMBDIRTY||THUMBKEY!==upKind()){THUMBKEY=upKind();redrawThumbs();}
   if(MODE==='plan'){drawPlan();return;}
   spawnPulses();drawScene();
 }
@@ -3084,7 +2909,7 @@ const GROUPS=[
    {k:'bg',t:'range',n:'室内背景本底',min:15,max:32,step:1,u:' dB(A)',hint:'设备待机 / 远场经结构 / 气流。真实住宅夜间约 22–28 dB(A)，不存在 0 dB 的房间'},
    {k:'standard',t:'select',n:'评价依据',o:opts(STD)},
    {k:'_metric',t:'chips',n:'热力图物理量',o:[{v:'A',t:'dB(A)'},{v:'low',t:'低频63-125'},{v:'63',t:'63Hz'},{v:'125',t:'125Hz'},{v:'500',t:'500Hz'},{v:'1000',t:'1kHz'}],set:v=>{S.metric=v;FIELDKEY='';},hint:'切到 63Hz 看"咚咚声"：A 计权在这一带扣掉 26dB'},
-   {k:'_pxset',t:'chips',n:'像素分辨率',o:[{v:'1',t:'极精细 1×'},{v:'2',t:'高 2×'},{v:'3',t:'标准 3×'},{v:'4',t:'复古 4×'},{v:'6',t:'8-bit 6×'}],set:v=>{PXSET=+v;FIELDKEY='';},hint:'数值＝每个像素占多少屏幕像素。1× 逻辑分辨率最高、细节最多；6× 最复古。角色细节随分辨率自动增补'},
+   {k:'_people',t:'chips',n:'人物',o:[{v:'1',t:'显示'},{v:'0',t:'隐藏'}],set:v=>{setPeople(v==='1');},hint:'隐藏后仍保留脚步 / 跳跃 / 演奏的撞击脉冲与声波'},
    {k:'show.heat',t:'toggle',n:'平面声压级热力图'},
    {k:'show.autoScale',t:'toggle',n:'自动色标'},
    {k:'show.contour',t:'toggle',n:'等值线 / 达标线'},
@@ -3167,7 +2992,7 @@ function buildCtl(it){
       b.onclick=()=>{pushHist();it.set(o.v);afterState(it.k==='_metric');};c.appendChild(b);});
     wrap.appendChild(c);
     if(it.hint){const h=document.createElement('div');h.className='hint';h.textContent=it.hint;wrap.appendChild(h);}
-    wrap._sync=()=>{const cur=it.k==='_period'?String(S.hour):(it.k==='_metric'?S.metric:(it.k==='_pxset'?String(PXSET):(it.k==='ac.speed'?String(S.ac.speed):String(resolve(S,it.k)))));
+    wrap._sync=()=>{const cur=it.k==='_period'?String(S.hour):(it.k==='_metric'?S.metric:(it.k==='_people'?String(SHOW_PEOPLE?1:0):(it.k==='ac.speed'?String(S.ac.speed):String(resolve(S,it.k)))));
       [...c.children].forEach(b=>b.classList.toggle('on',b.dataset.v===cur));};
     return wrap;
   }
@@ -3852,8 +3677,8 @@ document.getElementById('btnPng').onclick=()=>{
   [0,1,2,3,4,5].forEach(i=>c.fillText(Math.round(SCALE[0]+(SCALE[1]-SCALE[0])*i/5),16+i/5*300-4,gy+13));
   c.textAlign='right';c.font='10px system-ui';
   c.fillText((RES?RES.METRICS[S.metric].label+' · ':'')+'工程估算 ±3dB · elf_D老肖的世界',W-16,gy+3);
-  o.toBlob(b=>download('老肖的室内声环境仿真V1.0_'+(RES?RES.profile.name:'')+'_'+S.hour+'时.png',b),'image/png');
-  toast('已导出 PNG');
+  try{o.toBlob(b=>{if(b)download('老肖的室内声环境仿真V1.0_'+(RES?RES.profile.name:'')+'_'+S.hour+'时.png',b);},'image/png');toast('已导出 PNG');}
+  catch(err){toast('本地双击打开时浏览器禁止导出图片，请用线上地址打开后再导出');}
 };
 document.getElementById('btnJson').onclick=()=>{
   download('老肖的室内声环境仿真V1.0参数.json',new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));toast('已导出参数');};
@@ -3961,6 +3786,8 @@ document.getElementById('btnHelp').onclick=()=>{
   m.onclick=e=>{if(e.target===m)m.remove();};document.body.appendChild(m);
 };
 
+function setPeople(v){SHOW_PEOPLE=!!v;const b=document.getElementById('btnPeople');if(b)b.classList.toggle('on',SHOW_PEOPLE);if(typeof syncControls==='function')syncControls();}
+document.getElementById('btnPeople').onclick=()=>{setPeople(!SHOW_PEOPLE);toast(SHOW_PEOPLE?'人物已显示':'人物已隐藏（撞击脉冲与声波保留）');};
 document.getElementById('btnAnim').onclick=e=>{
   ANIM=!ANIM;e.currentTarget.classList.toggle('on',ANIM);
   e.currentTarget.textContent=ANIM?'动画':'暂停';
