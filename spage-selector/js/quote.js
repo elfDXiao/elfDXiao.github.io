@@ -78,7 +78,11 @@
     // step 8
     { id: 'door', step: 8, cat: 'door', kind: 'radio',
       basic: { code: 'DOOR_BASIC', nameJa: '折り戸 800（基本仕様）', nameZh: '折叠门 800（基本）' },
-      codes: 'ALL', titleJa: 'ドア', titleZh: '门' },
+      codes: ['コ1', 'ケ2', 'ケ4', 'ケ5', 'J1', 'K1', 'L1', 'M1', 'J2', 'J4', 'L4', 'J5', 'R7', 'F1', 'FE', 'P1', 'P9', 'V1', 'V9', 'T7', 'TA'],
+      titleJa: 'ドア', titleZh: '门' },
+    { id: 'door_color', step: 8, cat: 'door', kind: 'radio', codes: ['4', '2', '3', '6', '5', '8'], titleJa: 'ドアカラー', titleZh: '门色' },
+    { id: 'door_handle', step: 8, cat: 'door', kind: 'radio', codes: ['D', 'E', 'C'], titleJa: '開き戸ハンドル', titleZh: '开门把手' },
+    { id: 'door_extra', step: 8, cat: 'door', kind: 'multi', codes: ['S51', 'A60'], titleJa: 'ドアオプション', titleZh: '门附加件' },
     { id: 'partition_unit', step: 8, cat: 'partition_unit', kind: 'radio', none: true, codes: 'ALL', titleJa: '間仕切りユニット', titleZh: '隔断单元' },
     // step 9
     { id: 'counter', step: 9, cat: 'counter', kind: 'radio',
@@ -316,6 +320,12 @@
     if (s === 'STR') return /^13/.test(sizeCode()) ? 'LidFull' : 'LidMain';
     return 'LidMain';   // GRF/REC/MULTI
   }
+  /** 当前门型 code（基本虚拟项＝ケ1） */
+  function doorCode() { var c = state.sel.door; return (!c || c === 'DOOR_BASIC') ? 'ケ1' : c; }
+  /** 把手价格键：开き戸是否强化玻璃（手册P.146 两列） */
+  function doorGlassKey() { var c = doorCode(); return (c === 'L1' || c === 'M1' || c === 'L4') ? 'DoorGlass' : 'DoorNonGlass'; }
+  /** 门外毛巾架价格键：开き戸幅 800/700（手册P.146） */
+  function doorWidthKey() { var c = doorCode(); return (c === 'J2' || c === 'J4' || c === 'L4' || c === 'J5') ? 'Door700' : 'Door800'; }
   /** 条件键 priceByType 解析（返回数字/文本或 null） */
   function contextPrice(option, dimId) {
     if (!option || !option.priceByType) return null;
@@ -338,6 +348,8 @@
     else if (dimId === 'shower_head') key = showerHeadKey();
     else if (dimId === 'bt_lid') key = lidShapeKey();
     else if (dimId === 'shower_hook') key = currentUru();
+    else if (dimId === 'door_handle') key = doorGlassKey();
+    else if (dimId === 'door_extra') key = doorWidthKey();
     if (key == null) return null;
     return Object.prototype.hasOwnProperty.call(p, key) ? p[key] : null;
   }
@@ -606,6 +618,30 @@
       }
     }
 
+    // ---- 门色 × 门型（手册P.146-148：①非钢化・②钢化平开・③钢化推拉；其余固定S白） ----
+    if (dimId === 'door_color') {
+      var dc = doorCode();
+      if (dc === 'P1' || dc === 'P9') { if (['6', '5', '8'].indexOf(code) < 0) return '钢化玻璃平开门仅可选门色②'; }
+      else if (dc === 'V1' || dc === 'V9' || dc === 'T7' || dc === 'TA') { if (['6', '5'].indexOf(code) < 0) return '钢化玻璃推拉门仅可选门色③'; }
+      else if (['ケ1', 'コ1', 'J1', 'K1', 'L1', 'M1', 'R7', 'F1', 'FE'].indexOf(dc) >= 0) { if (['4', '2', '3'].indexOf(code) < 0) return '该门型仅可选门色①'; }
+      else return '该门型颜色固定S白/WM';
+    }
+    // ---- 把手 × 门型（仅开き戸；标准推拉把手不适用强化玻璃） ----
+    if (dimId === 'door_handle') {
+      var dh = doorCode();
+      var isOpen = ['J1', 'K1', 'J2', 'J4', 'J5'].indexOf(dh) >= 0;
+      var isGlass = ['L1', 'M1', 'L4'].indexOf(dh) >= 0;
+      if (!isOpen && !isGlass) return '仅开き戸可选把手';
+      if (code === 'D' && isGlass) return '强化玻璃门不可选标准推拉把手';
+    }
+    // ---- 门附加件 × 门型 ----
+    if (dimId === 'door_extra') {
+      var de = doorCode();
+      var isTemper = ['P1', 'P9', 'V1', 'V9', 'T7', 'TA'].indexOf(de) >= 0;
+      if (code === 'S51' && isTemper) return '钢化玻璃门不可选开闭换气口';
+      if (code === 'A60' && ['J1', 'K1', 'J2', 'J4', 'J5', 'L1', 'M1', 'L4'].indexOf(de) < 0) return '门外毛巾架仅限开き戸';
+    }
+
     // ---- 浴槽カラー × 浴槽形状（グランザ色はストレートライン不可；パールクォーツはストレートライン専用） ----
     if (dimId === 'bt_material') {
       var bsh = state.sel.bt_shape;
@@ -697,6 +733,9 @@
 
   /** 选中某维度选项后的自动修复 */
   function autoFix(dimId, code) {
+    if (dimId === 'door') {   // 换门型：门色/把手/附加件适用性变化，清空重选
+      delete state.sel.door_color; delete state.sel.door_handle; delete state.multi.door_extra;
+    }
     if (dimId === 'aqua_feil' && code === 'K53') {
       if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
     }
