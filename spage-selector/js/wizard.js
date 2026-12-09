@@ -119,7 +119,12 @@
       langBar: document.querySelector('#langBar'),
       navToggle: document.querySelector('#navToggle'),
       navLinks: document.querySelector('#navLinks'),
-      year: document.querySelector('#year')
+      year: document.querySelector('#year'),
+      promoModal: document.querySelector('#promoModal'),
+      promoTitle: document.querySelector('#promoTitle'),
+      promoText: document.querySelector('#promoText'),
+      promoYes: document.querySelector('#promoYes'),
+      promoNo: document.querySelector('#promoNo')
     };
     bindDelegated();
     bindStatic();
@@ -143,6 +148,9 @@
           Q.state.sel[dimId] = code;
           if (dimId === 'wall') delete Q.state.sub.wall_pattern;   // 换クラス/張り方 清花纹
           Q.autoFix(dimId, code);
+          if (dimId === 'aqua_feil') {   // 选肩汤/腰汤→弹限时优惠询问
+            if (code === 'K53') showPromo(); else Q.state.promoAqua = false;
+          }
         } else if (tgt.hasAttribute('data-basic')) {
           var vb = Q.virtualBasicOf(Q.dim(dimId));
           if (vb) Q.state.sel[dimId] = vb.code;
@@ -193,8 +201,36 @@
   }
 
   /* ---------------- 静态事件（仅一次） ---------------- */
+  /* ---------------- 肩汤限时优惠弹窗 ---------------- */
+  function showPromo() {
+    var w = els.promoModal;
+    if (!w) return;
+    if (els.promoTitle) els.promoTitle.textContent = tp('限时优惠', '期間限定割引');
+    if (els.promoText) {
+      var zhT = '已选择 Aqua Feel（肩汤／肩颈／腰部按摩）。是否使用限时优惠 <b>−¥150,000</b>（税前）？使用后将自总价扣减。';
+      var jaT = 'アクアフィール（肩湯・肩ほぐし・腰湯）を選択しました。期間限定割引 <b>−¥150,000</b>（税抜）を適用しますか？適用すると総額から差し引きます。';
+      els.promoText.innerHTML = (LANG === 'ja') ? jaT : (LANG === 'zh') ? zhT : zhT + ' <span class="ja">' + jaT + '</span>';
+    }
+    if (els.promoYes) els.promoYes.textContent = tp('使用优惠', '割引を適用');
+    if (els.promoNo) els.promoNo.textContent = tp('不使用', '適用しない');
+    w.classList.add('show'); w.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
+  }
+  function hidePromo(apply) {
+    var w = els.promoModal;
+    Q.state.promoAqua = !!apply;
+    if (w) { w.classList.remove('show'); w.setAttribute('aria-hidden', 'true'); }
+    document.body.style.overflow = '';
+    renderStep(); renderSummary();
+  }
+
   function bindStatic() {
     var lastStep = Q.STEPS.length - 1;
+    if (els.promoYes) els.promoYes.addEventListener('click', function () { hidePromo(true); });
+    if (els.promoNo) els.promoNo.addEventListener('click', function () { hidePromo(false); });
+    if (els.promoModal) els.promoModal.addEventListener('click', function (e) { if (e.target === els.promoModal) hidePromo(false); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.keyCode === 27) && els.promoModal && els.promoModal.classList.contains('show')) hidePromo(false);
+    });
     if (els.btnPrev) els.btnPrev.addEventListener('click', function () { Q.state.step = Math.max(0, Q.state.step - 1); renderAll(); });
     if (els.btnNext) els.btnNext.addEventListener('click', function () { if (Q.state.step < lastStep) { Q.state.step += 1; renderAll(); } });
     if (els.btnFinish) els.btnFinish.addEventListener('click', function () { goTab('quote'); });

@@ -141,6 +141,7 @@
     multi: {},               // { dimId: { code: true } }  multi 维度
     sub: {},                 // { wall_pattern: 花纹 code, wall_base: ベース code }  壁パネル花纹＋四面墙板色选择
     rate: null,              // 汇率（1日元=人民币）
+    promoAqua: false,        // 肩汤/腰汤（アクアフィール）限时优惠 −150,000 是否启用
     quoteHead: { no: '', date: '', valid: '', customer: '', address: '', dealer: '', person: '', remark: '' },
     lang: 'both'
   };
@@ -518,6 +519,16 @@
         extra: desc.extra, diff: diff, base: false
       });
     });
+    var promo = 0;
+    if (state.promoAqua && selIs('aqua_feil', 'K53')) {
+      promo = -150000;
+      total += promo;
+      lines.push({
+        step: 15, stepZh: STEPS[15].titleZh, stepJa: STEPS[15].title,
+        nameZh: '限时优惠（Aqua Feel 肩汤/腰汤）', nameJa: '期間限定割引（アクアフィール）',
+        code: 'PROMO150', model: '', extra: '限时优惠 −¥150,000（税抜）', diff: promo, base: false
+      });
+    }
     var tax = Math.round(total * (DATA.meta.taxRate || 0.10));
     var totalInc = total + tax;
     // 大陆地区价格（人民币含安装费）= 日元税込 × 汇率 × rmbRate(0.75)；无有效汇率时为 null
@@ -526,7 +537,7 @@
     return {
       base: base, basePrice: basePriceValue,
       lines: lines, unknown: unknown,
-      totalEx: total, tax: tax, totalInc: totalInc,
+      totalEx: total, tax: tax, totalInc: totalInc, promo: promo,
       rmbAllIn: rmbAllIn,
       size: sizeCode(), type: typeCode(), doorPos: doorPosCode(), install: installCode()
     };
@@ -612,9 +623,10 @@
       }
     }
     if (dimId === 'install') {
+      var ic = (code === 'INSTALL_U') ? 'U' : code;   // 虚拟基本项映射回真实設置码
       var tbp2 = DATA.meta.typeBasePrices;
-      if (tbp2 && tbp2[type] && tbp2[type][size] && tbp2[type][size][code] == null) {
-        return size + ' 尺寸不提供 ' + (code === 'M' ? 'マンション用' : '戸建用');
+      if (tbp2 && tbp2[type] && tbp2[type][size] && tbp2[type][size][ic] == null) {
+        return size + ' 尺寸不提供 ' + (ic === 'M' ? 'マンション用' : '戸建用');
       }
     }
 
@@ -659,8 +671,8 @@
     // ---- アクアフィール/おそうじ → 浴槽パンあり ----
     var needPan = selIs('aqua_feil', 'K53') || multiHas('osouji', 'K55');
     if (needPan && dimId === 'bathtub_pan' && code === 'PAN_S') return 'アクアフィール/おそうじ浴槽选择时浴槽パン须あり（W）';
-    if (dimId === 'aqua_feil' && code === 'K53' && !selIs('bathtub_pan', 'W') && !state.sel.bathtub_pan) {
-      return 'アクアフィール需浴槽パンあり（W）';
+    if (dimId === 'aqua_feil' && code === 'K53' && !selIs('bathtub_pan', 'W')) {
+      return '肩汤/腰汤（アクアフィール）须先选带浴缸底盘（W）';
     }
 
     // ---- セラミックパネル × マグネットアイテム / 内組平天井 / まる洗いカウンター ----
@@ -736,6 +748,10 @@
     if (dimId === 'door') {   // 换门型：门色/把手/附加件适用性变化，清空重选
       delete state.sel.door_color; delete state.sel.door_handle; delete state.multi.door_extra;
     }
+    if (dimId === 'bathtub_pan' && (code === 'S' || code === 'PAN_S')) {   // 无底盘→肩汤不可用
+      if (state.sel.aqua_feil === 'K53') { delete state.sel.aqua_feil; state.promoAqua = false; }
+    }
+    if (dimId === 'aqua_feil' && code !== 'K53') state.promoAqua = false;
     if (dimId === 'aqua_feil' && code === 'K53') {
       if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
     }
@@ -894,7 +910,7 @@
     optionPriceSummary: optionPriceSummary, radioContribution: radioContribution,
     kanjiYen: kanjiYen, toCSV: toCSV,
     reset: function () {
-      state.sel = {}; state.multi = {}; state.sub = {};
+      state.sel = {}; state.multi = {}; state.sub = {}; state.promoAqua = false;
       state.size = '1620';
     },
     setQuoteHead: function (k, v) { state.quoteHead[k] = v; },
