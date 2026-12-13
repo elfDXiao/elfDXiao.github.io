@@ -1,7 +1,7 @@
 /* 日系产品资料库 · 产品数据（仅收录已上传产品手册 PDF 的产品） */
 window.PRODUCT_DATA = [
   { id: 'p13', cat: '卫浴系统', name: '骊住 SPAGE 整体浴室产品手册（2026.08最终版）', brand: 'LIXIL', hue: 155, cover: 'assets/img/covers/spage-cover.jpg', link: 'https://pan.baidu.com/s/1hOElUKQpTOrnL3CJ0JHp3A?pwd=nvey', linkNote: '提取码：nvey' },
-  { id: 'p14', cat: '卫浴系统', name: '骊住 Lidea 整体浴室产品手册', brand: 'LIXIL', hue: 155, cover: 'assets/img/covers/lidea-cover.jpg', link: 'https://pan.baidu.com/s/1xjvDiMvf-ufaGbBQ7I4UYw?pwd=2mgw', linkNote: '提取码：2mgw' },
+  { id: 'p14', cat: '卫浴系统', name: '骊住 Lidea 整体浴室产品手册', brand: 'LIXIL', hue: 155, cover: 'assets/img/covers/lidea-cover.jpg', link: 'https://pan.baidu.com/s/1GPqvHov4XZ6ByIZ3yulUbw?pwd=tyib', linkNote: '提取码：tyib' },
   { id: 'p15', cat: '卫浴系统', name: '骊住Renobio Fit系列浴室产品手册', brand: 'LIXIL', hue: 155, cover: 'assets/img/covers/renobio-cover.jpg', link: 'https://pan.baidu.com/s/19cQzXxfKrcx0ett7cpZ1LA?pwd=4eeh', linkNote: '提取码：4eeh' },
   { id: 'p16', cat: '卫浴系统', name: '骊住整体淋浴产品手册', brand: 'LIXIL', hue: 155, cover: 'assets/img/covers/shower-cover.jpg', link: 'https://pan.baidu.com/s/1tOPhrZLiCcqTSXDFjVLRTA?pwd=v7q6', linkNote: '提取码：v7q6' },
   { id: 'p17', cat: '卫浴系统', name: 'TOTO Synla 系列整体浴室产品手册', brand: 'TOTO', hue: 155, cover: 'assets/img/covers/synla-cover.jpg', link: 'https://pan.baidu.com/s/1VSuYRnjohSffZZvmUZN05g?pwd=8tk9', linkNote: '提取码：8tk9' },
