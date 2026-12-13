@@ -265,6 +265,7 @@
       var priceTxt = typeof price === 'number' ? P.yen(price) : tp('无该型号', '—');
       html += '<div class="size-card' + on + '" data-size="' + esc(o.code) + '">' +
         '<div class="size-code">' + esc(o.code) + '</div>' +
+        (o.img ? '<span class="size-img"><img src="' + esc(o.img) + '" alt="" loading="lazy"></span>' : '') +
         '<div class="size-name">' + esc(o.name_zh || o.name_ja) + '</div>' +
         '<div class="size-price">' + priceTxt + '</div></div>';
     });
@@ -290,6 +291,12 @@
     return html;
   }
 
+  /** 手册配图（o.img，相对 lidea-selector 根） */
+  function imgHtml(o) {
+    if (!o || !o.img) return '';
+    return '<span class="opt-img"><img src="' + esc(o.img) + '" alt="" loading="lazy"></span>';
+  }
+
   /* タイプ 选项卡（带基本配置快照） */
   function typeLabel(d, code, o) {
     var sel = Q.typeCode() === code ? ' on' : '';
@@ -300,6 +307,7 @@
     return '<label class="opt-card' + sel + disCls + '">' +
       '<input type="radio" name="dim_' + d.id + '" data-code="' + esc(code) + '"' +
       (sel ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+      imgHtml(o) +
       '<span class="opt-name">' + esc(o.name_zh || o.name_ja) + '<em>' + esc(o.name_ja || '') + '</em></span>' +
       '<span class="opt-code">' + esc(code) + 'タイプ</span>' +
       (o.snapshot ? '<span class="opt-dis" style="color:var(--ink-3);">' + esc(o.snapshot) + '</span>' : '') +
@@ -341,6 +349,7 @@
     return '<label class="opt-card' + sel + disCls + '">' +
       '<input type="radio" name="dim_' + d.id + '" data-code="' + esc(code) + '"' +
       (sel ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+      imgHtml(o) +
       '<span class="opt-name">' + esc(o.name_zh || o.name_ja) + '<em>' + esc(o.name_ja || '') + '</em></span>' +
       '<span class="opt-price' + optPriceClass(priceNum(d, code, o)) + '">' + esc(price) + '</span>' +
       note + '</label>';
@@ -458,6 +467,7 @@
       if (dis) note = '<span class="opt-dis">⛔ ' + esc(dis) + '</span>';
       html += '<label class="opt-card' + (on ? ' on' : '') + disCls + '">' +
         '<input type="checkbox" name="multi_' + d.id + '" data-code="' + esc(code) + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+        imgHtml(o) +
         '<span class="opt-name">' + esc(o.name_zh || o.name_ja) + '<em>' + esc(o.name_ja || '') + '</em></span>' +
         '<span class="opt-price' + optPriceClass(priceNum(d, code, o)) + '">' + esc(price) + '</span>' +
         note + '</label>';

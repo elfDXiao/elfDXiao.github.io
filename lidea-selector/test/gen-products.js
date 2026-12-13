@@ -59,6 +59,7 @@ const sizeOptions = d.sizes.map(s => {
   });
   const o = { code: s.code, name_ja: s.name_ja, name_zh: s.name_zh, setPrice: true, pricesByType: pricesByType };
   if (s.inner_mm) o.inner_mm = s.inner_mm;
+  if (s.img) o.img = s.img;   // ★ 手册配图（尺寸平面图）
   return o;
 });
 

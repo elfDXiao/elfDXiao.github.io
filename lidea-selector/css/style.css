@@ -119,6 +119,12 @@ img { max-width: 100%; display: block; }
 .opt-price.ok { color: #2e7d4f; }
 .opt-dis { font-size: 11.5px; color: #b03a2e; line-height: 1.5; }
 .opt-card input { position: absolute; opacity: 0; pointer-events: none; }
+/* 手册配图（spage 同款） */
+.opt-img { display: block; margin: -2px 0 2px; }
+.opt-img img { width: 100%; height: 110px; object-fit: contain; object-position: center; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
+.opt-card.on .opt-img img { border-color: var(--accent); }
+.size-img { display: block; margin: 2px 0; }
+.size-img img { width: 100%; height: 72px; object-fit: contain; object-position: center; background: #fff; }
 
 /* 子选项行 */
 .sub-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
@@ -218,12 +224,48 @@ img { max-width: 100%; display: block; }
 }
 
 /* ---------- 打印：只留报价单 ---------- */
+/* ---------- 极简 A4 文档（配置单 / 报价单） ---------- */
+.doc-clean {
+  background: #fff; border: 0; box-shadow: none;
+  max-width: 190mm; margin: 0 auto; padding: 0;
+  color: #111; font-family: var(--sans);
+  font-size: 9.5pt; line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.doc-clean .doc-header { border-bottom: .6pt solid #111; padding-bottom: 5mm; margin-bottom: 6mm; }
+.doc-clean .doc-brand { display: none; }
+.doc-clean .doc-header h1 { font-size: 16pt; font-weight: 600; letter-spacing: .04em; margin: 0; }
+.doc-clean .doc-sub { font-size: 8.5pt; color: #666; letter-spacing: 0; margin-top: 1.5mm; }
+.doc-clean .doc-meta { display: flex; flex-wrap: wrap; gap: 1mm 6mm; margin-top: 3mm; font-size: 8.5pt; color: #555; }
+.doc-clean .doc-section { margin-bottom: 5mm; }
+.doc-clean .doc-sec-title { font-size: 10pt; font-weight: 600; border-bottom: .4pt solid #bbb; padding-bottom: 1.5mm; margin-bottom: 2mm; gap: 3mm; }
+.doc-clean .doc-sec-title span { color: #777; font-size: 8pt; letter-spacing: .04em; }
+.doc-clean .quote-table { width: 100%; border-collapse: collapse; font-size: 8.8pt; table-layout: fixed; }
+.doc-clean .quote-table th, .doc-clean .quote-table td { padding: 1.6mm 2mm; border-bottom: .3pt solid #e3e3e3; vertical-align: top; }
+.doc-clean .quote-table th { font-size: 7.8pt; color: #666; font-weight: 500; border-top: .6pt solid #111; border-bottom: .4pt solid #999; }
+.doc-clean .quote-table th:nth-child(1) { width: 38%; }
+.doc-clean .quote-table th:nth-child(2) { width: 8%; }
+.doc-clean .quote-table th:nth-child(3) { width: 22%; }
+.doc-clean .quote-table th:nth-child(4) { width: 17%; }
+.doc-clean .quote-table th:nth-child(5) { width: 15%; }
+.doc-clean .quote-table .ja { font-size: 7.6pt; color: #888; }
+.doc-clean .doc-row { border-bottom: .3pt solid #eee; padding: 1.8mm 0; }
+.doc-clean .doc-q { font-size: 8.8pt; color: #666; }
+.doc-clean .doc-a { font-size: 9.5pt; }
+.doc-clean .doc-row.big .doc-q { font-size: 9pt; }
+.doc-clean .doc-row.big .doc-a { font-size: 11pt; }
+.doc-clean .doc-row.accent .doc-a { color: #111; font-size: 13pt; font-weight: 600; }
+.doc-clean .doc-footer { border-top: .4pt solid #bbb; padding-top: 3mm; margin-top: 6mm; font-size: 7.5pt; color: #777; line-height: 1.7; }
+.doc-clean .doc-footer p:first-child { color: #555; font-family: var(--sans); letter-spacing: 0; }
+
 @media print {
-  @page { size: A4; margin: 14mm 12mm; }
-  body { background: #fff !important; }
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  html, body { background: #fff !important; }
   .site-header, .site-footer, .page-hero, .app-tabs, #view-wizard, .quote-toolbar, .customer-form, .no-print { display: none !important; }
   #view-quote { display: block !important; }
-  .survey-doc { border: 0; padding: 0; }
-  .doc-section { break-inside: auto; }
-  .quote-table tr { break-inside: avoid; }
+  .doc-clean { max-width: none; margin: 0; padding: 0 !important; border: 0 !important; box-shadow: none !important; font-size: 9.5pt; }
+  .doc-clean .doc-section { break-inside: auto; }
+  .doc-clean .doc-sec-title { break-after: avoid; }
+  .doc-clean .quote-table tr { break-inside: avoid; }
+  .doc-clean .quote-table thead { display: table-header-group; }
 }
