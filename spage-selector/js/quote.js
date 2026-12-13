@@ -54,7 +54,8 @@
     // step 1
     { id: 'door_position', step: 1, cat: 'door_position', kind: 'radio', codes: 'ALL', titleJa: 'ドア位置', titleZh: '门位置' },
     { id: 'kudai', step: 1, cat: 'kudai', kind: 'radio', codes: 'ALL', titleJa: 'ボルト脚・吊架台', titleZh: '螺栓脚·吊架台' },
-    { id: 'bathtub_pan', step: 1, cat: 'bathtub_pan', kind: 'radio', codes: ['W', 'S'], titleJa: '浴槽パン', titleZh: '浴缸底盘' },
+    { id: 'bathtub_pan', step: 1, cat: 'bathtub_pan', kind: 'radio', codes: ['W', 'S'], titleJa: '浴槽パン', titleZh: '浴室防水底盘' },
+    { id: 'aqua_feil', step: 1, cat: 'aqua_feil', kind: 'radio', codes: ['K53', 'N'], titleJa: 'アクアフィール（肩湯・腰湯）', titleZh: '肩汤·腰汤（Aqua Feel）' },
     // step 2
     { id: 'wall', step: 2, cat: 'wall', kind: 'radio', codes: 'ALL', titleJa: '壁パネル', titleZh: '壁面' },
     // step 3
@@ -124,7 +125,6 @@
     // step 15
     { id: 'support_pack', step: 15, cat: 'support_pack', kind: 'radio', none: true, codes: 'ALL', titleJa: 'サポートパック', titleZh: '支援套装' },
     { id: 'bathroom_tv', step: 15, cat: 'bathroom_tv', kind: 'multi', codes: 'ALL', titleJa: '浴室テレビ', titleZh: '浴室电视' },
-    { id: 'aqua_feil', step: 4, cat: 'aqua_feil', kind: 'radio', codes: ['K53', 'N'], titleJa: 'アクアフィール（肩湯・腰湯）', titleZh: '肩汤·腰汤（Aqua Feel）' },
     { id: 'osouji', step: 15, cat: 'osouji', kind: 'multi', codes: 'ALL', titleJa: 'おそうじ浴槽・IoT', titleZh: '自动清洁浴缸·IoT' },
     { id: 'window_frame', step: 15, cat: 'window_frame', kind: 'multi', codes: 'ALL', titleJa: '大開口窓・窓額縁', titleZh: '大开口窗·窗框' },
     { id: 'water_pipe', step: 15, cat: 'water_pipe', kind: 'radio', codes: 'ALL', titleJa: '給水給湯配管', titleZh: '给水给汤配管' },
@@ -672,7 +672,7 @@
     var needPan = selIs('aqua_feil', 'K53') || multiHas('osouji', 'K55');
     if (needPan && dimId === 'bathtub_pan' && code === 'PAN_S') return 'アクアフィール/おそうじ浴槽选择时浴槽パン须あり（W）';
     if (dimId === 'aqua_feil' && code === 'K53' && !selIs('bathtub_pan', 'W')) {
-      return '须先在步骤1「浴缸底盘」选带底盘（W）';
+      return '须先选上方「浴室防水底盘」带底盘（W）';
     }
 
     // ---- セラミックパネル × マグネットアイテム / 内組平天井 / まる洗いカウンター ----
