@@ -59,7 +59,7 @@
       id: 'sound', name: '声环境', en: 'ACOUSTICS', icon: 'sound',
       talents: [
         { row: 0, col: 1, pips: [1, 3], st: 'live', n: '室内声环境仿真', ic: 'sound',
-          href: 'indoor-sound-sim-lite-v1.0.html',
+          href: 'indoor-sound-sim-lite-v1.0.html', img: 'img/wow/talent-sound.png',
           d: '楼上卧室/客厅/乐器房/儿童房四类声源，剖面动画演示撞击与空气声传递，源头与受体治理实时对比。' },
         { row: 1, col: 0, par: 0, pips: [0, 2] },
         { row: 1, col: 2, par: 0, pips: [0, 2] },
@@ -142,7 +142,7 @@
       ' style="grid-row:' + (t.row + 1) + ';grid-column:' + (t.col + 1) + '">' +
       '<div class="tw-ic" tabindex="0" role="button" aria-label="' +
         esc(lit ? t.n : '空天赋位 · 第 ' + (t.row + 1) + ' 层') + '">' +
-        (lit ? '<svg viewBox="0 0 24 24">' + ICON[t.ic] + '</svg>' : '') +
+        (lit ? (t.img ? '<img class="tw-rimg" src="' + t.img + '" alt="">' : '<svg viewBox="0 0 24 24">' + ICON[t.ic] + '</svg>') : '') +
       '</div>' +
       '<div class="tw-pips">' + pip + '</div>' +
       '<div class="tw-tip"><h4>' + esc(name) + '</h4>' +
