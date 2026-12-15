@@ -1500,7 +1500,46 @@ function drawTopCard(){
   ctx.fillStyle='#8d7448';ctx.font='9px '+getComputedStyle(document.body).getPropertyValue('--mono');ctx.textAlign='left';
   ctx.fillText('灶面俯视 · '+STOVES[CFG.stove].n,X+10,Y+14);
   const iw=W-16,ih=iw*p.h/p.w;
-  ctx.drawImage(p.cv,X+8,Y+22,iw,ih);
+  const px=X+8,py=Y+22;
+  ctx.drawImage(p.cv,px,py,iw,ih);
+  // 将共同的灶眼坐标投影到现有 800×500 俯视底图；不另存一套灶眼位置。
+  const b=curBurner(),jp=CFG.stove==='jp3';
+  const sx=jp?311/.330:419.5/.430,sz=jp?139.5/.149:sx;
+  const tx=jp?400:399.75,tz=jp?176:202,z0=jp?-1.0185:-.989;
+  const scale=iw/800;
+  drawTopPot(px+(tx+(b.x+.435)*sx)*scale,py+(tz+(b.z-z0)*sz)*ih/500,
+    (b.type==='small'?.09:GEO.potR)*sx*scale);
+  ctx.restore();
+}
+function drawTopPot(x,y,r){
+  ctx.save();
+  ctx.translate(x,y);
+  // 短环柄、锅沿、内壁及食物表面；叠加在原灶面贴图上。
+  ctx.fillStyle='rgba(0,0,0,.36)';
+  ctx.beginPath();ctx.ellipse(r*.05,r*.10,r*1.05,r*1.04,0,0,TAU);ctx.fill();
+  for(const sign of [-1,1]){
+    const hx=sign>0?r*.84:-r*1.28;
+    ctx.beginPath();ctx.roundRect(hx,-r*.22,r*.44,r*.44,r*.15);
+    ctx.strokeStyle='#231f1c';ctx.lineWidth=r*.13;ctx.stroke();
+    ctx.strokeStyle='#a39c91';ctx.lineWidth=r*.065;ctx.stroke();
+  }
+  const metal=ctx.createLinearGradient(-r,-r,r,r);
+  metal.addColorStop(0,'#f3e6cf');metal.addColorStop(.43,'#ada79e');metal.addColorStop(1,'#514b46');
+  ctx.beginPath();ctx.arc(0,0,r,0,TAU);
+  ctx.fillStyle=metal;ctx.fill();ctx.lineWidth=Math.max(.7,r*.047);ctx.strokeStyle='#27211d';ctx.stroke();
+  const wall=ctx.createRadialGradient(-r*.18,-r*.23,r*.13,0,0,r*.86);
+  wall.addColorStop(0,'#675747');wall.addColorStop(1,'#282320');
+  ctx.beginPath();ctx.arc(0,0,r*.86,0,TAU);ctx.fillStyle=wall;ctx.fill();
+  const fc=COOKS[CFG.cook].col;
+  const food=ctx.createRadialGradient(-r*.24,-r*.27,r*.06,0,0,r*.68);
+  food.addColorStop(0,`rgb(${R(fc[0]*200+40)},${R(fc[1]*180+40)},${R(fc[2]*150+30)})`);
+  food.addColorStop(1,`rgb(${R(fc[0]*125+22)},${R(fc[1]*105+19)},${R(fc[2]*82+13)})`);
+  ctx.beginPath();ctx.arc(0,0,r*.67,0,TAU);ctx.fillStyle=food;ctx.fill();
+  for(let i=0;i<15;i++){
+    const a=i*2.4,d=r*.57*Math.sqrt(i/15);
+    ctx.fillStyle=i%3===0?'rgba(255,235,179,.7)':'rgba(102,56,19,.36)';
+    ctx.beginPath();ctx.ellipse(d*Math.cos(a),d*Math.sin(a),r*.072,r*.044,a,0,TAU);ctx.fill();
+  }
   ctx.restore();
 }
 
