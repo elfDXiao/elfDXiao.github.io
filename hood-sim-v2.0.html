@@ -260,6 +260,15 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
   :root{--stageH:480px}
   .sitebar nav{display:none}
 }
+#depthRow{gap:6px;background:rgba(201,162,77,.07);border-radius:9px;padding:9px;border:1px solid var(--line)}
+#depthRow .sl{font-size:13px;font-weight:600}
+#depthNote{white-space:pre-line}
+#depthChips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#depthChips button{font:600 12px var(--mono);min-height:32px;padding:4px}
+#depthChips .on{background:#715123;color:#fff;border-color:#715123}
+#compareDepth{background:#285e59;color:white;min-height:34px;font-weight:600}
+#compareDepth:hover{background:#204944}
+@media(max-width:480px){#m_body #depthRows td{padding:5px 3px}}
 </style>
 </head>
 <body>
@@ -328,10 +337,11 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
             <div class="sl"><span>罩口高度</span><b><span id="hVal">1.55</span> <small>m</small></b></div>
             <input type="range" id="hRange" min="1.42" max="1.85" step="0.01" value="1.55">
           </div>
-          <div class="srow" id="depthRow" style="display:none">
-            <div class="sl"><span>机器深度<small>仅平板</small></span><b><span id="depthVal">500</span> <small>mm</small></b></div>
-            <div class="chips" id="depthChips" style="flex-wrap:wrap"></div>
+          <div class="srow" id="depthRow">
+            <div class="sl"><span>平板深度</span><b><span id="depthVal">500</span> <small>mm</small></b></div>
+            <div class="chips" id="depthChips" aria-label="平板油烟机深度（毫米）"></div>
             <div class="optnote" id="depthNote" style="border:0;padding:0"></div>
+            <button type="button" class="chip" id="compareDepth">对比 8 档吸烟效果</button>
           </div>
           <div class="optnote" style="border:0;padding:2px 0 0">静压不足 → <b>有效风量打折</b>（保底50%）。家装烟道约需 300Pa。</div>
         </div>
@@ -476,7 +486,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
   </div>
 </div>
 
-<script>
+<script id="simulationCore">
 /* ---------- 场景几何（米，厨房一角） ---------- */
 const GEO = {
   backZ: -1.28,     // 后墙内表面
@@ -671,6 +681,7 @@ function wokFlush(n) {
 }
 
 /* ---------- 物理步进 ---------- */
+let noiseForParticle=null,saveNoise=null;
 function simStep(dt) {
   // 1. 产烟（快进模式下无视暂停开关）
   const c = COOKS[CFG.cook];
@@ -694,11 +705,13 @@ function simStep(dt) {
     if (PAGE[i] > PLIFE[i]) { if(CUR.kind==="flat")STAT.settled++; killP(i); continue; }
     PTEMP[i] -= PTEMP[i] * dt / TAU_C;
 
+    if(noiseForParticle)noiseForParticle(i);
     // 湍流 OU 过程
     tx += (sigG * randn() - tx / TAU_O) * dt;
     ty += (sigG * randn() * 0.55 - ty / TAU_O) * dt;
     tz += (sigG * randn() - tz / TAU_O) * dt;
 
+    if(saveNoise)saveNoise(i);
     // 汇流 + 目标场（含油烟重力沉降终速 + 老烟冷凝增重）
     suckVel(x, y, z);
     const old = PAGE[i] > 8 ? 0.16 : 0;
@@ -1521,7 +1534,7 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(0.05,(now-tPrev)/1000);tPrev=now;
   if(!FAST.busy&&!CFG.paused&&!modalOpen())simStep(1/60);
-  updateWok(dt);
+  if(!document.getElementById('depthRows')||!modalOpen())updateWok(dt);
   if(now-lastSpawn>50){lastSpawn=now;}
   render(now,dt);
   histAcc+=dt;
@@ -1646,6 +1659,62 @@ function machThumb(cvs,k){
   if(m.kind==='side'){g.moveTo(16,28);g.lineTo(40,12);}else{g.moveTo(14,16);g.lineTo(44,16);}
   g.stroke();
 }
+// 同一批烟粒在不同深度下复用初始状态和湍流序列，避免捕获顺序影响对照。
+function depthExperiment(){
+  onmessage=({data})=>{
+    Object.assign(CFG,data.cfg,{mach:'eu',rateScale:1});
+    let seed=1,next=0;
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)+.5)/4294967296;
+    const streams=new Uint32Array(PN);
+    // 12 秒产烟量小于粒子池，按出生顺序分配固定编号。
+    allocP=()=>{if(next>=PN)throw Error('pool');seed=Math.imul(next+1,2654435761)>>>0;return next++};
+    noiseForParticle=i=>{seed=streams[i]||Math.imul(i+1,1597334677)>>>0};
+    saveNoise=i=>{streams[i]=seed};
+    for(const o of HOOD_DEPTHS){
+      next=0;streams.fill(0);CFG.depth=o.d;CFG.paused=false;
+      recomputeHood();resetRun();
+      for(let step=1;step<=720;step++){
+        simStep(1/60);
+        if(data.wok && step%36===0)wokFlush(Math.min(70,Math.round(COOKS[CFG.cook].rate*.30)));
+      }
+      CFG.paused=true;
+      while(aliveN>0)simStep(1/60);
+      if(STAT.caught+escTotal()!==STAT.spawned)throw Error('balance');
+      postMessage({mm:o.t,rate:capRate(),total:STAT.spawned,caught:STAT.caught,
+        speed:qEff()/60/(CUR.mouthW*CUR.mouthD)});
+    }
+  };
+}
+function compareDepths(){
+  if(FAST.busy||modalOpen()||CFG.mach!=='eu')return;
+  const cfg={...CFG};
+  const core=$('simulationCore').textContent;
+  const source=[core,'const STOVES='+JSON.stringify(STOVES)+';const HOOD_DEPTHS='+JSON.stringify(HOOD_DEPTHS)+';',
+    depthChoice.toString(),curBurner.toString(),potPos.toString(),'('+depthExperiment.toString()+')();'].join('\n');
+  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+  const worker=new Worker(url);
+  URL.revokeObjectURL(url);
+  const title=COOKS[cfg.cook].n+' · '+STOVES[cfg.stove].n+' · '+({L:'左灶',C:'中灶',R:'右灶'})[cfg.pot]+
+    ' · '+(cfg.wall?(cfg.wallR?'双墙':'左墙'):(cfg.wallR?'右墙':'无侧墙'))+(WOK.on?' · 颠锅':'');
+  showModal('平板油烟机 · 深度对比',
+    '<div id="depthContext"></div><table><thead><tr><th>深度<br>mm</th><th>面风速<br>m/s</th><th>捕获率</th><th>未捕获率</th></tr></thead><tbody id="depthRows"></tbody></table>'+
+    '<div id="depthProgress" role="status">正在计算 8 档深度…</div>'+
+    '<div class="optnote">固定风量时，深罩覆盖更大，平均面风速更低。每档产烟 12 秒，追踪至全部粒子结束。未捕获包含逃逸、沉降和超时粒子。仅供模型对照，微小差异不代表实机优劣。</div>',
+    '返回仿真',()=>worker.terminate());
+  $('depthContext').textContent=title+' · '+cfg.q+' m³/min · '+cfg.sp+' Pa · 罩口高 '+cfg.mouthY.toFixed(2)+' m';
+  let count=0;
+  worker.onmessage=({data:d})=>{
+    const row=$('depthRows').insertRow();
+    const current=+d.mm===Math.round(cfg.depth*1000);
+    if(current){row.style.background='rgba(201,162,77,.2)';row.style.fontWeight='bold'}
+    for(const v of [d.mm+(current?' ✓':''),d.speed.toFixed(2),(100*d.rate).toFixed(2)+'%',(100*(1-d.rate)).toFixed(2)+'%'])row.insertCell().textContent=v;
+    $('depthProgress').textContent=++count===HOOD_DEPTHS.length?'每档 '+d.total+' 个粒子 · ✓ 当前深度':'已完成 '+count+' / '+HOOD_DEPTHS.length+' 档';
+    if(count===HOOD_DEPTHS.length)worker.terminate();
+  };
+  worker.onerror=()=>{$('depthProgress').textContent='本次对比未完成，请关闭后重试。';worker.terminate()};
+  worker.postMessage({cfg,wok:WOK.on});
+}
+
 function buildUI(){
   const cb=$('cookBtns');
   for(const k of Object.keys(COOKS)){
@@ -1659,8 +1728,10 @@ function buildUI(){
   const dc=$('depthChips');
   for(const o of HOOD_DEPTHS){
     const b=document.createElement('button');b.className='chip';b.dataset.d=o.d;b.textContent=o.t;
-    b.style.flex='1 0 21%';
-    b.onclick=()=>{CFG.depth=o.d;recomputeHood();resetRun();HIST.length=0;histAcc=0;FX.stains=[];syncUI();toast('机器深度 '+o.t+'mm · '+o.n);};
+    b.type='button';b.setAttribute('aria-label',o.t+' 毫米');
+    b.onclick=()=>{
+      if(CFG.mach!=='eu'){const m=MACH.eu;Object.assign(CFG,{mach:'eu',q:m.q0,sp:m.sp0,mouthY:m.mouthY})}
+      CFG.depth=o.d;recomputeHood();resetRun();HIST.length=0;histAcc=0;FX.stains=[];FX.arrows=[];syncUI();refreshHUD();drawChart();toast('平板深度 '+o.t+'mm · '+o.n);};
     dc.appendChild(b);
   }
   const mb=$('machBtns');
@@ -1671,6 +1742,12 @@ function buildUI(){
     machThumb(b.querySelector('canvas'),k);
     b.onclick=()=>{CFG.mach=k;CFG.q=m.q0;CFG.sp=m.sp0;CFG.mouthY=m.kind==='side'?m.yHi:m.mouthY;recomputeHood();resetRun();syncUI();toast('机型：'+m.n);};
     mb.appendChild(b);
+    if(k==='eu'){
+      mb.appendChild($('depthRow'));
+      $('compareDepth').onclick=compareDepths;
+      const choose=b.onclick;
+      b.onclick=()=>{if(CFG.mach!=='eu'){choose();HIST.length=0;histAcc=0;FX.stains=[];FX.arrows=[];refreshHUD();drawChart()}$('depthRow').scrollIntoView({block:'nearest'})};
+    }
   }
 }
 function syncUI(){
@@ -1682,13 +1759,19 @@ function syncUI(){
   $('hRange').disabled=side;
   $('hRange').value=CFG.mouthY;$('hVal').textContent=CFG.mouthY.toFixed(2);
   const flat=MACH[CFG.mach].kind==='flat';
-  $('depthRow').style.display=flat?'':'none';
+  $('depthRow').style.display='flex';
+  $('compareDepth').hidden=!flat;
+  $('depthNote').textContent='点击深度即可切换到平板油烟机';
+  $('depthVal').textContent='—';
+  document.querySelectorAll('#depthChips .chip').forEach(b=>{
+    const on=flat&&+b.dataset.d===CFG.depth;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  });
   if(flat){
     const cur=depthChoice(CFG.depth);
     CFG.depth=cur.d;
     $('depthVal').textContent=cur.t;
-    $('depthNote').textContent=cur.n;
-    document.querySelectorAll('#depthChips .chip').forEach(b=>b.classList.toggle('on',+b.dataset.d===cur.d));
+    $('depthNote').textContent=cur.n+'\n平均面风速 '+(qEff()/60/(CUR.mouthW*CUR.mouthD)).toFixed(2)+' m/s';
   }
   $('wallSw').classList.toggle('on',CFG.wall);
   $('wallRSw').classList.toggle('on',CFG.wallR);
