@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>const filmTextures={};</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="11cm 混凝土薄板 + 300mm 轻质砖外墙条件下的室内声环境仿真（老肖V1.0）：楼上卧室／客厅／乐器房／儿童游乐区四类声源，剖面动画演示振动传递，源头与受体治理路径实时对比。">
@@ -1475,7 +1476,7 @@ function bubble(x,y,txt,opt){
    因此可与实际开间做 ≤±8% 的横向拉伸而叠加层仍然对齐。
    投影（与 plates.py 严格一致）：s = DC/(y+DC)；sx = Wp/2+(x-Wp/2)·s；sz = H/2+(z-H/2)·s
    ============================================================ */
-const PLATE_DIR='img/sim/plates/', CHAR_DIR='img/sim/chars/';
+const PLATE_DIR='film/plates/', CHAR_DIR='film/chars/';
 const PLATE_W=[3.0,3.6,4.2,4.8,5.4,6.0,7.2];
 const PLATE_META={"dn_bedroom_w300":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w300.webp"},"dn_bedroom_w360":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w360.webp"},"dn_bedroom_w420":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w420.webp"},"dn_bedroom_w480":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w480.webp"},"dn_bedroom_w540":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w540.webp"},"dn_bedroom_w600":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w600.webp"},"dn_bedroom_w720":{"contacts":[],"label":null,"pillow":[0.38,1.41,0.62],"bed":{"x0":0.06,"x1":2.06,"y0":1.0,"y1":2.5,"top":0.6},"lamp":[0.33,2.84,0.82],"kind":"dn_bedroom","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"dn_bedroom_w720.webp"},"up_bedroom_w300":{"contacts":[[2.45,1.75,0]],"window":[0.55,1.57,0.95,2.4],"walk":{"x0":2.25,"x1":2.65,"y":1.75},"label":[1.5,2.2,2.44],"kind":"up_bedroom","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w300.webp"},"up_bedroom_w360":{"contacts":[[2.9400000000000004,1.75,0]],"window":[0.55,1.77,0.95,2.4],"walk":{"x0":2.74,"x1":3.14,"y":1.75},"label":[1.8,2.2,2.44],"kind":"up_bedroom","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w360.webp"},"up_bedroom_w420":{"contacts":[[3.0200000000000005,1.75,0]],"window":[0.55,1.98,0.95,2.4],"walk":{"x0":2.74,"x1":3.3000000000000003,"y":1.75},"label":[2.1,2.2,2.44],"kind":"up_bedroom","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w420.webp"},"up_bedroom_w480":{"contacts":[[3.29,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":3.84,"y":1.75},"label":[2.4,2.2,2.44],"kind":"up_bedroom","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w480.webp"},"up_bedroom_w540":{"contacts":[[3.5300000000000002,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":4.32,"y":1.75},"label":[2.7,2.2,2.44],"kind":"up_bedroom","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w540.webp"},"up_bedroom_w600":{"contacts":[[3.7700000000000005,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":4.800000000000001,"y":1.75},"label":[3.0,2.2,2.44],"kind":"up_bedroom","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w600.webp"},"up_bedroom_w720":{"contacts":[[4.25,1.75,0]],"window":[0.55,2.05,0.95,2.4],"walk":{"x0":2.74,"x1":5.760000000000001,"y":1.75},"label":[3.6,2.2,2.44],"kind":"up_bedroom","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_bedroom_w720.webp"},"up_kids_w300":{"contacts":[[0.6199999999999997,1.3,0],[1.6299999999999997,1.2,0]],"kids":[{"x":0.6199999999999997,"y":1.3,"h":1.12,"mode":"jump"},{"x":1.3699999999999997,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":1.6299999999999997,"y":1.2,"r":0.085},"label":[1.5,2.0,1.95],"kind":"up_kids","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w300.webp"},"up_kids_w360":{"contacts":[[1.15,1.3,0],[2.16,1.2,0]],"kids":[{"x":1.15,"y":1.3,"h":1.12,"mode":"jump"},{"x":1.9,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.16,"y":1.2,"r":0.085},"label":[1.8,2.0,1.95],"kind":"up_kids","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w360.webp"},"up_kids_w420":{"contacts":[[1.6020000000000003,1.3,0],[2.612,1.2,0]],"kids":[{"x":1.6020000000000003,"y":1.3,"h":1.12,"mode":"jump"},{"x":2.3520000000000003,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.612,"y":1.2,"r":0.085},"label":[2.1,2.0,1.95],"kind":"up_kids","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w420.webp"},"up_kids_w480":{"contacts":[[1.92,1.3,0],[2.9480000000000004,1.2,0]],"kids":[{"x":1.92,"y":1.3,"h":1.12,"mode":"jump"},{"x":2.688,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":2.9480000000000004,"y":1.2,"r":0.085},"label":[2.4,2.0,1.95],"kind":"up_kids","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w480.webp"},"up_kids_w540":{"contacts":[[2.16,1.3,0],[3.2840000000000007,1.2,0]],"kids":[{"x":2.16,"y":1.3,"h":1.12,"mode":"jump"},{"x":3.0240000000000005,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":3.2840000000000007,"y":1.2,"r":0.085},"label":[2.7,2.0,1.95],"kind":"up_kids","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w540.webp"},"up_kids_w600":{"contacts":[[2.4000000000000004,1.3,0],[3.62,1.2,0]],"kids":[{"x":2.4000000000000004,"y":1.3,"h":1.12,"mode":"jump"},{"x":3.3600000000000003,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":3.62,"y":1.2,"r":0.085},"label":[3.0,2.0,1.95],"kind":"up_kids","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w600.webp"},"up_kids_w720":{"contacts":[[2.8800000000000003,1.3,0],[4.292000000000001,1.2,0]],"kids":[{"x":2.8800000000000003,"y":1.3,"h":1.12,"mode":"jump"},{"x":4.032000000000001,"y":1.2,"h":1.05,"mode":"ball"}],"ball":{"x":4.292000000000001,"y":1.2,"r":0.085},"label":[3.6,2.0,1.95],"kind":"up_kids","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_kids_w720.webp"},"up_living_w300":{"contacts":[[1.71,1.3,0],[1.71,2.2,0]],"tv":{"x0":2.091999999999999,"x1":2.653,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":1.56,"x1":1.8599999999999999,"y":1.3},"chair":{"x":1.71,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[1.5,2.2,1.95],"kind":"up_living","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w300.webp"},"up_living_w360":{"contacts":[[2.052,1.3,0],[2.052,2.2,0]],"tv":{"x0":2.464,"x1":3.2530000000000006,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":1.872,"x1":2.232,"y":1.3},"chair":{"x":2.052,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[1.8,2.2,1.95],"kind":"up_living","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w360.webp"},"up_living_w420":{"contacts":[[2.394,1.3,0],[2.394,2.2,0]],"tv":{"x0":2.836,"x1":3.853,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.184,"x1":2.604,"y":1.3},"chair":{"x":2.394,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.1,2.2,1.95],"kind":"up_living","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w420.webp"},"up_living_w480":{"contacts":[[2.7359999999999998,1.3,0],[2.7359999999999998,2.2,0]],"tv":{"x0":3.2469999999999994,"x1":4.452999999999999,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.496,"x1":2.976,"y":1.3},"chair":{"x":2.7359999999999998,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.4,2.2,1.95],"kind":"up_living","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w480.webp"},"up_living_w540":{"contacts":[[2.9625000000000004,1.3,0],[2.9625000000000004,2.2,0]],"tv":{"x0":3.847,"x1":5.053,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":3.4000000000000004,"y":1.3},"chair":{"x":2.9625000000000004,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[2.7,2.2,1.95],"kind":"up_living","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w540.webp"},"up_living_w600":{"contacts":[[3.2625,1.3,0],[3.2625,2.2,0]],"tv":{"x0":4.447,"x1":5.653,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":4.0,"y":1.3},"chair":{"x":3.2625,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[3.0,2.2,1.95],"kind":"up_living","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w600.webp"},"up_living_w720":{"contacts":[[3.8625000000000003,1.3,0],[3.8625000000000003,2.2,0]],"tv":{"x0":5.647,"x1":6.853,"y":3.432,"z0":0.5820000000000001,"z1":1.238},"walk":{"x0":2.5250000000000004,"x1":5.2,"y":1.3},"chair":{"x":3.8625000000000003,"y":2.2,"w":0.44,"d":0.46,"h":0.86},"label":[3.6,2.2,1.95],"kind":"up_living","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_living_w720.webp"},"up_music_amp_w300":{"contacts":[[0.8,2.8000000000000003,0],[1.54,2.8000000000000003,0]],"label":[1.12,2.8000000000000003,1.25],"speaker":[0.8,2.6,0.34],"walk":{"x0":1.8,"x1":2.1,"y":1.7},"player":{"x":2.0,"y":1.7},"kind":"up_music_amp","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w300.webp"},"up_music_amp_w360":{"contacts":[[0.8840000000000001,2.8000000000000003,0],[1.624,2.8000000000000003,0]],"label":[1.2040000000000002,2.8000000000000003,1.25],"speaker":[0.8840000000000001,2.6,0.34],"walk":{"x0":2.4000000000000004,"x1":2.7,"y":1.7},"player":{"x":2.6,"y":1.7},"kind":"up_music_amp","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w360.webp"},"up_music_amp_w420":{"contacts":[[0.9680000000000001,2.8000000000000003,0],[1.7080000000000002,2.8000000000000003,0]],"label":[1.288,2.8000000000000003,1.25],"speaker":[0.9680000000000001,2.6,0.34],"walk":{"x0":2.488,"x1":2.888,"y":1.7},"player":{"x":2.688,"y":1.7},"kind":"up_music_amp","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w420.webp"},"up_music_amp_w480":{"contacts":[[1.052,2.8000000000000003,0],[1.7920000000000003,2.8000000000000003,0]],"label":[1.3719999999999999,2.8000000000000003,1.25],"speaker":[1.052,2.6,0.34],"walk":{"x0":2.572,"x1":2.972,"y":1.7},"player":{"x":2.7720000000000002,"y":1.7},"kind":"up_music_amp","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w480.webp"},"up_music_amp_w540":{"contacts":[[1.1360000000000001,2.8000000000000003,0],[1.8760000000000003,2.8000000000000003,0]],"label":[1.456,2.8000000000000003,1.25],"speaker":[1.1360000000000001,2.6,0.34],"walk":{"x0":2.656,"x1":3.056,"y":1.7},"player":{"x":2.8560000000000003,"y":1.7},"kind":"up_music_amp","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w540.webp"},"up_music_amp_w600":{"contacts":[[1.2200000000000002,2.8000000000000003,0],[1.9600000000000002,2.8000000000000003,0]],"label":[1.54,2.8000000000000003,1.25],"speaker":[1.2200000000000002,2.6,0.34],"walk":{"x0":2.74,"x1":3.1399999999999997,"y":1.7},"player":{"x":2.9400000000000004,"y":1.7},"kind":"up_music_amp","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w600.webp"},"up_music_amp_w720":{"contacts":[[1.3880000000000003,2.8000000000000003,0],[2.128,2.8000000000000003,0]],"label":[1.7080000000000002,2.8000000000000003,1.25],"speaker":[1.3880000000000003,2.6,0.34],"walk":{"x0":2.9080000000000004,"x1":3.308,"y":1.7},"player":{"x":3.1080000000000005,"y":1.7},"kind":"up_music_amp","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_amp_w720.webp"},"up_music_drums_fg_w300":{"contacts":[[1.4180000000000001,1.6500000000000001,0],[0.885,1.6500000000000001,0],[0.5365000000000001,1.69,0],[2.4635,1.8900000000000001,0],[2.115,1.85,0]],"seat":{"x":1.4580000000000002,"y":2.47,"dir":-1},"label":[1.5,1.85,1.78],"kind":"up_music_drums_fg","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w300.webp"},"up_music_drums_fg_w360":{"contacts":[[1.718,1.6500000000000001,0],[1.185,1.6500000000000001,0],[0.8365000000000001,1.69,0],[2.7634999999999996,1.8900000000000001,0],[2.415,1.85,0]],"seat":{"x":1.758,"y":2.47,"dir":-1},"label":[1.8,1.85,1.78],"kind":"up_music_drums_fg","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w360.webp"},"up_music_drums_fg_w420":{"contacts":[[2.0180000000000002,1.6500000000000001,0],[1.485,1.6500000000000001,0],[1.1365,1.69,0],[3.0635,1.8900000000000001,0],[2.715,1.85,0]],"seat":{"x":2.0580000000000003,"y":2.47,"dir":-1},"label":[2.1,1.85,1.78],"kind":"up_music_drums_fg","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w420.webp"},"up_music_drums_fg_w480":{"contacts":[[2.318,1.6500000000000001,0],[1.785,1.6500000000000001,0],[1.4364999999999999,1.69,0],[3.3634999999999997,1.8900000000000001,0],[3.0149999999999997,1.85,0]],"seat":{"x":2.358,"y":2.47,"dir":-1},"label":[2.4,1.85,1.78],"kind":"up_music_drums_fg","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w480.webp"},"up_music_drums_fg_w540":{"contacts":[[2.6180000000000003,1.6500000000000001,0],[2.0850000000000004,1.6500000000000001,0],[1.7365000000000002,1.69,0],[3.6635,1.8900000000000001,0],[3.3150000000000004,1.85,0]],"seat":{"x":2.6580000000000004,"y":2.47,"dir":-1},"label":[2.7,1.85,1.78],"kind":"up_music_drums_fg","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w540.webp"},"up_music_drums_fg_w600":{"contacts":[[2.918,1.6500000000000001,0],[2.3850000000000002,1.6500000000000001,0],[2.0365,1.69,0],[3.9635,1.8900000000000001,0],[3.615,1.85,0]],"seat":{"x":2.958,"y":2.47,"dir":-1},"label":[3.0,1.85,1.78],"kind":"up_music_drums_fg","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w600.webp"},"up_music_drums_fg_w720":{"contacts":[[3.5180000000000002,1.6500000000000001,0],[2.9850000000000003,1.6500000000000001,0],[2.6365000000000003,1.69,0],[4.5634999999999994,1.8900000000000001,0],[4.215,1.85,0]],"seat":{"x":3.5580000000000003,"y":2.47,"dir":-1},"label":[3.6,1.85,1.78],"kind":"up_music_drums_fg","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_fg_w720.webp"},"up_music_drums_w300":{"contacts":[[1.4180000000000001,1.6500000000000001,0],[0.885,1.6500000000000001,0],[0.5365000000000001,1.69,0],[2.4635,1.8900000000000001,0],[2.115,1.85,0]],"seat":{"x":1.4580000000000002,"y":2.47,"dir":-1},"label":[1.5,1.85,1.78],"kind":"up_music_drums","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w300.webp"},"up_music_drums_w360":{"contacts":[[1.718,1.6500000000000001,0],[1.185,1.6500000000000001,0],[0.8365000000000001,1.69,0],[2.7634999999999996,1.8900000000000001,0],[2.415,1.85,0]],"seat":{"x":1.758,"y":2.47,"dir":-1},"label":[1.8,1.85,1.78],"kind":"up_music_drums","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w360.webp"},"up_music_drums_w420":{"contacts":[[2.0180000000000002,1.6500000000000001,0],[1.485,1.6500000000000001,0],[1.1365,1.69,0],[3.0635,1.8900000000000001,0],[2.715,1.85,0]],"seat":{"x":2.0580000000000003,"y":2.47,"dir":-1},"label":[2.1,1.85,1.78],"kind":"up_music_drums","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w420.webp"},"up_music_drums_w480":{"contacts":[[2.318,1.6500000000000001,0],[1.785,1.6500000000000001,0],[1.4364999999999999,1.69,0],[3.3634999999999997,1.8900000000000001,0],[3.0149999999999997,1.85,0]],"seat":{"x":2.358,"y":2.47,"dir":-1},"label":[2.4,1.85,1.78],"kind":"up_music_drums","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w480.webp"},"up_music_drums_w540":{"contacts":[[2.6180000000000003,1.6500000000000001,0],[2.0850000000000004,1.6500000000000001,0],[1.7365000000000002,1.69,0],[3.6635,1.8900000000000001,0],[3.3150000000000004,1.85,0]],"seat":{"x":2.6580000000000004,"y":2.47,"dir":-1},"label":[2.7,1.85,1.78],"kind":"up_music_drums","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w540.webp"},"up_music_drums_w600":{"contacts":[[2.918,1.6500000000000001,0],[2.3850000000000002,1.6500000000000001,0],[2.0365,1.69,0],[3.9635,1.8900000000000001,0],[3.615,1.85,0]],"seat":{"x":2.958,"y":2.47,"dir":-1},"label":[3.0,1.85,1.78],"kind":"up_music_drums","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w600.webp"},"up_music_drums_w720":{"contacts":[[3.5180000000000002,1.6500000000000001,0],[2.9850000000000003,1.6500000000000001,0],[2.6365000000000003,1.69,0],[4.5634999999999994,1.8900000000000001,0],[4.215,1.85,0]],"seat":{"x":3.5580000000000003,"y":2.47,"dir":-1},"label":[3.6,1.85,1.78],"kind":"up_music_drums","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_drums_w720.webp"},"up_music_grand_w300":{"contacts":[[0.68,1.46,0],[1.92,1.46,0],[0.99,2.7199999999999998,0]],"seat":{"x":1.29,"y":0.69,"dir":1},"label":[1.29,1.6,1.62],"kind":"up_music_grand","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w300.webp"},"up_music_grand_w360":{"contacts":[[0.788,1.46,0],[2.028,1.46,0],[1.0979999999999999,2.7199999999999998,0]],"seat":{"x":1.3980000000000001,"y":0.69,"dir":1},"label":[1.3980000000000001,1.6,1.62],"kind":"up_music_grand","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w360.webp"},"up_music_grand_w420":{"contacts":[[0.896,1.46,0],[2.136,1.46,0],[1.206,2.7199999999999998,0]],"seat":{"x":1.506,"y":0.69,"dir":1},"label":[1.506,1.6,1.62],"kind":"up_music_grand","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w420.webp"},"up_music_grand_w480":{"contacts":[[1.004,1.46,0],[2.2439999999999998,1.46,0],[1.314,2.7199999999999998,0]],"seat":{"x":1.6139999999999999,"y":0.69,"dir":1},"label":[1.6139999999999999,1.6,1.62],"kind":"up_music_grand","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w480.webp"},"up_music_grand_w540":{"contacts":[[1.112,1.46,0],[2.352,1.46,0],[1.422,2.7199999999999998,0]],"seat":{"x":1.722,"y":0.69,"dir":1},"label":[1.722,1.6,1.62],"kind":"up_music_grand","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w540.webp"},"up_music_grand_w600":{"contacts":[[1.2200000000000002,1.46,0],[2.46,1.46,0],[1.53,2.7199999999999998,0]],"seat":{"x":1.83,"y":0.69,"dir":1},"label":[1.83,1.6,1.62],"kind":"up_music_grand","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w600.webp"},"up_music_grand_w720":{"contacts":[[1.436,1.46,0],[2.676,1.46,0],[1.746,2.7199999999999998,0]],"seat":{"x":2.0460000000000003,"y":0.69,"dir":1},"label":[2.0460000000000003,1.6,1.62],"kind":"up_music_grand","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_grand_w720.webp"},"up_music_upright_w300":{"contacts":[[0.48000000000000004,3.03,0],[1.8399999999999999,3.03,0]],"seat":{"x":1.1600000000000001,"y":2.65,"dir":1},"label":[1.1600000000000001,3.18,1.42],"kind":"up_music_upright","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w300.webp"},"up_music_upright_w360":{"contacts":[[0.5640000000000001,3.03,0],[1.924,3.03,0]],"seat":{"x":1.2440000000000002,"y":2.65,"dir":1},"label":[1.2440000000000002,3.18,1.42],"kind":"up_music_upright","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w360.webp"},"up_music_upright_w420":{"contacts":[[0.6480000000000001,3.03,0],[2.008,3.03,0]],"seat":{"x":1.328,"y":2.65,"dir":1},"label":[1.328,3.18,1.42],"kind":"up_music_upright","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w420.webp"},"up_music_upright_w480":{"contacts":[[0.732,3.03,0],[2.092,3.03,0]],"seat":{"x":1.412,"y":2.65,"dir":1},"label":[1.412,3.18,1.42],"kind":"up_music_upright","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w480.webp"},"up_music_upright_w540":{"contacts":[[0.8160000000000001,3.03,0],[2.176,3.03,0]],"seat":{"x":1.496,"y":2.65,"dir":1},"label":[1.496,3.18,1.42],"kind":"up_music_upright","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w540.webp"},"up_music_upright_w600":{"contacts":[[0.9000000000000001,3.03,0],[2.2600000000000002,3.03,0]],"seat":{"x":1.58,"y":2.65,"dir":1},"label":[1.58,3.18,1.42],"kind":"up_music_upright","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w600.webp"},"up_music_upright_w720":{"contacts":[[1.0680000000000003,3.03,0],[2.4280000000000004,3.03,0]],"seat":{"x":1.7480000000000002,"y":2.65,"dir":1},"label":[1.7480000000000002,3.18,1.42],"kind":"up_music_upright","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_upright_w720.webp"},"up_music_violin_w300":{"contacts":[[1.2000000000000002,1.7,0]],"player":{"x":1.2000000000000002,"y":1.7},"label":[1.5000000000000002,1.9,1.95],"kind":"up_music_violin","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w300.webp"},"up_music_violin_w360":{"contacts":[[1.4400000000000002,1.7,0]],"player":{"x":1.4400000000000002,"y":1.7},"label":[1.7400000000000002,1.9,1.95],"kind":"up_music_violin","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w360.webp"},"up_music_violin_w420":{"contacts":[[1.6800000000000002,1.7,0]],"player":{"x":1.6800000000000002,"y":1.7},"label":[1.9800000000000002,1.9,1.95],"kind":"up_music_violin","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w420.webp"},"up_music_violin_w480":{"contacts":[[1.92,1.7,0]],"player":{"x":1.92,"y":1.7},"label":[2.2199999999999998,1.9,1.95],"kind":"up_music_violin","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w480.webp"},"up_music_violin_w540":{"contacts":[[2.16,1.7,0]],"player":{"x":2.16,"y":1.7},"label":[2.46,1.9,1.95],"kind":"up_music_violin","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w540.webp"},"up_music_violin_w600":{"contacts":[[2.4000000000000004,1.7,0]],"player":{"x":2.4000000000000004,"y":1.7},"label":[2.7,1.9,1.95],"kind":"up_music_violin","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w600.webp"},"up_music_violin_w720":{"contacts":[[2.8800000000000003,1.7,0]],"player":{"x":2.8800000000000003,"y":1.7},"label":[3.18,1.9,1.95],"kind":"up_music_violin","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_music_violin_w720.webp"},"up_vacant_w300":{"contacts":[],"label":[1.5,2.2,2.05],"kind":"up_vacant","W":3.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w300.webp"},"up_vacant_w360":{"contacts":[],"label":[1.8,2.2,2.05],"kind":"up_vacant","W":3.6,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w360.webp"},"up_vacant_w420":{"contacts":[],"label":[2.1,2.2,2.05],"kind":"up_vacant","W":4.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w420.webp"},"up_vacant_w480":{"contacts":[],"label":[2.4,2.2,2.05],"kind":"up_vacant","W":4.8,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w480.webp"},"up_vacant_w540":{"contacts":[],"label":[2.7,2.2,2.05],"kind":"up_vacant","W":5.4,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w540.webp"},"up_vacant_w600":{"contacts":[],"label":[3.0,2.2,2.05],"kind":"up_vacant","W":6.0,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w600.webp"},"up_vacant_w720":{"contacts":[],"label":[3.6,2.2,2.05],"kind":"up_vacant","W":7.2,"D":3.6,"H":2.75,"DC":6.0,"ppm":500.0,"file":"up_vacant_w720.webp"}};
 const CHAR_META={"walker_a":{"frames":2,"ppm":500.0,"fw":432,"fh":749,"base":737,"h":1.45},"walker_b":{"frames":2,"ppm":500.0,"fw":734,"fh":740,"base":728,"h":1.432},"kid_jump":{"frames":4,"ppm":500.0,"fw":248,"fh":473,"base":453,"h":0.866},"kid_ball":{"frames":2,"ppm":500.0,"fw":240,"fh":485,"base":446,"h":0.813},"pianist":{"frames":1,"ppm":500.0,"fw":415,"fh":731,"base":719,"h":1.415},"drummer":{"frames":1,"ppm":500.0,"fw":425,"fh":758,"base":746,"h":1.468},"bassist":{"frames":1,"ppm":500.0,"fw":434,"fh":758,"base":746,"h":1.468},"violinist":{"frames":1,"ppm":500.0,"fw":435,"fh":758,"base":746,"h":1.468},"ac_wall":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780},"hrv_unit":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780},"chair":{"frames":1,"ppm":420,"fw":440,"fh":800,"base":780}};   /* 每组精灵的帧数 / 画幅 / 基线，由 build_assets.py 生成 */
@@ -1488,7 +1489,7 @@ function loadImg(key,src,plate){
   if(e){e.last=FRAMENO;return e;}
   e={img:new Image(),ok:false,last:FRAMENO,plate:!!plate};
   e.img.onload=()=>{e.ok=true;THUMBDIRTY=true;};
-  e.img.src=src;
+  e.img.src=filmTextures[src]||src;
   IMGC[key]=e;
   return e;
 }
@@ -1595,11 +1596,151 @@ function drawHeat(rm,lvl){
   cx.restore();
 }
 function drawPlate(P,rm){
-  if(P.e.ok){cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(P.e.img,rm.OX,rm.OY,rm.OW,rm.OH);}
+  if(P.e.ok){cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(P.e.img,rm.OX,rm.OY,rm.OW,rm.OH);
+    cx.save();cx.translate(rm.OX,rm.OY);cx.scale(rm.OW,rm.OH);
+    const shade=cx.createRadialGradient(.51,.35,.16,.5,.45,.72);
+    shade.addColorStop(0,'rgba(51,33,27,0)');shade.addColorStop(.66,'rgba(60,42,35,.045)');shade.addColorStop(1,'rgba(41,26,26,.24)');
+    cx.globalCompositeOperation='multiply';cx.fillStyle=shade;cx.fillRect(0,0,1,1);
+    let falloff=cx.createLinearGradient(0,0,0,1);
+    falloff.addColorStop(0,'#321f1935');falloff.addColorStop(.12,'#45271900');falloff.addColorStop(.86,'#45271900');falloff.addColorStop(1,'#311f2426');
+    cx.fillStyle=falloff;cx.fillRect(0,0,1,1);
+    cx.globalCompositeOperation='screen';
+    const soft=cx.createRadialGradient(.5,.11,.01,.5,.12,.5);
+    soft.addColorStop(0,'#fff4c948');soft.addColorStop(.35,'#ffda9123');soft.addColorStop(1,'#ffde9900');
+    cx.fillStyle=soft;cx.fillRect(0,0,1,1);cx.restore();}
   else{cx.fillStyle=PP.wall;cx.fillRect(rm.OX,rm.OY,rm.OW,rm.OH);}
 }
 /* 精灵：脚底锚点 (x,y,z)，按该进深的透视比例缩放 */
+// Original source texture, sampled only inside each pose's local polygon.
+const refLayout={"walker_a": {"w": 150, "h": 215, "height": 1.44, "anchor": 77, "src": "film/chars/walker_a.webp"}, "walker_b": {"w": 136, "h": 202, "height": 1.45, "anchor": 69, "src": "film/chars/walker_b.webp"}, "kid_jump": {"w": 123, "h": 189, "height": 0.92, "anchor": 71, "src": "film/chars/kid_jump.webp"}, "kid_ball": {"w": 112, "h": 188, "height": 0.97, "anchor": 57, "src": "film/chars/kid_ball.webp"}, "drummer": {"w": 140, "h": 206, "height": 1.69, "anchor": 67, "src": "film/chars/drummer.webp"}, "bassist": {"w": 140, "h": 216, "height": 1.39, "anchor": 70, "src": "film/chars/bassist.webp"}, "violinist": {"w": 142, "h": 180, "height": 1.25, "anchor": 75, "src": "film/chars/violinist.webp"}, "pianist": {}};
+const poses={};
+for(const [id,r] of Object.entries(refLayout)){
+ if(!r.src)continue;
+ const tex=new Image();tex.onload=()=>poses[id]={...r,tex};tex.src=r.src;
+}
+const pianoFrames=Array.from({length:16},(_,i)=>{
+ const im=new Image();im.src='film/stable/key'+i+'.webp';return im;
+});
+function seatedPlayer(t,x,y,rm){
+ const base=pj(rm,x,y,0),key=pj(rm,x,y+.34,.835);
+ const u=(base[1]-key[1])/.844;
+ const frame=pianoFrames[Math.floor(t*16)%16];
+ const im=frame.naturalWidth?frame:pianoFrames.find(v=>v.naturalWidth);
+ if(!im)return base;
+ softShadow(base[0],base[1],u*.39,u*.092,.38);
+ cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+ cx.drawImage(im,base[0]-.60*u,base[1]-1.355*u,1.2*u,1.4*u);
+ cx.restore();return base;
+}
+function drawCast(role,t,x,y,z,rm,opt={}){
+ if(role==='pianist')return seatedPlayer(t,x,y,rm);
+ const a=poses[role],p=pj(rm,x,y,z);if(!a)return p;
+ const {tex,w,h,height,anchor}=a,c=opt.ctx||cx;
+ const k=Math.min(psc(rm,y),rm.OH/rm.H*p[2])*height/h;
+ const walk=role.startsWith('walker'),jump=role==='kid_jump',ball=role==='kid_ball',drum=role==='drummer',piano=role==='pianist',bass=role==='bassist',bow=role==='violinist';
+ const phase=t*2*Math.PI*(role==='walker_a'?1.28:1.36),step=Math.sin(phase),hit=Math.sin(t*13),sway=Math.sin(t*5);
+ if(!opt.ctx&&!jump&&!ball)softShadow(p[0],p[1],height*psc(rm,y)*.20,height*psc(rm,y)*.045,.37);
+ c.save();c.translate(p[0],p[1]);c.scale(opt.flip?-k:k,k);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.lineCap='round';c.lineJoin='round';
+ function line(x0,y0,x1,y1,col,n){c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.lineWidth=n;c.strokeStyle=col;c.stroke()}
+ function ellipse(x,y,rx,ry,col,angle=0){c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fill()}
+ function part(x0,y0,x1,y1,px,py,angle,dx=0,dy=0){
+  c.save();c.translate(px-anchor+dx,py-h+dy);c.rotate(angle);c.drawImage(tex,x0,y0,x1-x0,y1-y0,x0-px,y0-py,x1-x0,y1-y0);c.restore()
+ }
+ if(role==='walker_b'){
+  // Use the original cutout for the body and both boots. Phase follows travel,
+  // so the supporting foot doesn't slide when the actor slows at either end.
+  const span=opt.span*psc(rm,y)/k;
+  const cycles=Math.max(1,Math.round(span/103));
+  const stride=span/cycles,reach=stride/4;
+  const travel=(1-Math.cos(t*.17*2*Math.PI))*.5;
+  const q=(opt.flip?1-travel:travel)*cycles;
+  function leg(near){
+    const f=(q+(near ? .5 : 0))%1;
+    const u=Math.max(0,2*f-1);
+    const lift=Math.sin(Math.PI*u);
+    const dx=f<.5?reach*(1-4*f):reach*(6*u*u-4*u*u*u-1);
+    const hip=near?-7:6,ankle=hip+dx,ay=-18-(near?0:5)-lift*14;
+    const knee=hip+dx*.54+6+lift*10;
+    const green=near?'#52bb34':'#318628';
+    line(hip,-65,knee,-46-lift*6,green,23);
+    line(knee,-46-lift*6,ankle,ay-6,green,19);
+    c.save();c.translate(ankle+6,ay);c.rotate(.67+.19*lift*Math.cos(u*Math.PI));
+    if(!near)c.filter='brightness(86%)';
+    c.translate(-96,-145);c.beginPath();
+    c.moveTo(70,145);c.quadraticCurveTo(72,133,90,129);
+    c.bezierCurveTo(99,111,123,124,122,141);
+    c.lineTo(113,157);c.lineTo(80,170);c.lineTo(75,159);c.closePath();
+    c.clip();c.drawImage(tex,0,0);c.restore();
+  }
+  leg(false);
+  const bob=-1.6*Math.sin(q*2*Math.PI)**2;
+  c.save();c.translate(0,-196+bob);
+  const bib=c.createRadialGradient(19,110,3,6,127,29);
+  bib.addColorStop(0,'#fff');bib.addColorStop(.62,'#f2f2ef');bib.addColorStop(1,'#c8c8b8');
+  ellipse(5,128,30,27,bib);
+  ellipse(-6,132,21,22,'#449e2e');
+  c.save();c.translate(-anchor,0);c.beginPath();
+  c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,118);c.lineTo(106,118);c.lineTo(96,119);
+  c.lineTo(82,127);c.lineTo(64,141);c.lineTo(29,141);c.lineTo(0,118);c.closePath();
+  c.clip();c.drawImage(tex,0,0);c.restore();
+  c.fillStyle=bib;c.beginPath();c.moveTo(10,114);c.lineTo(32,114);
+  c.bezierCurveTo(42,140,20,154,10,154);c.closePath();c.fill();c.restore();
+  leg(true);
+  const g=c.createRadialGradient(-2,-73+bob,3,-5,-67+bob,21);
+  g.addColorStop(0,'#73d651');g.addColorStop(.72,'#4fb637');g.addColorStop(1,'#38922c');
+  ellipse(-5,-65+bob,20,19,g);
+  c.restore();return p;
+ }
+
+ if(walk){
+  const joint=role==='walker_a'?166:154,split=role==='walker_a'?69:68;
+  const bob=-3*Math.cos(phase)**2;
+  for(let j of [-1,1]){
+   let x0=j===-1?0:split,x1=j===-1?split:w;
+   part(x0,joint-4,x1,h,split+j*19,joint,j*.23*step,0,-Math.max(0,j*Math.cos(phase))*9)
+  }
+  part(0,0,w,joint+3,anchor,joint,.025*step,0,bob);
+ }else if(jump){
+  const f=Math.sin((t*1.35%1)*Math.PI);
+  part(0,153,76,h,62,153,.16*f);part(76,153,w,h,80,153,-.14*f);
+  part(0,0,w,156,anchor,151,-.054*f,0,3*(1-f))
+ }else if(ball){
+  const bp=t*2.1%1,dy=14*Math.sin(Math.PI*bp)**2;
+  part(0,153,w,h,anchor,155,0);part(0,140,79,155,anchor,144,0);
+  c.save();c.beginPath();c.rect(-anchor,-h,w,100);c.rect(-anchor,-h+100,82,47);c.clip();
+  part(0,0,w,146,anchor,142,.018*Math.sin(t*13.2),0,dy*.18);c.restore();
+  part(80,99,w,151,80,101,-1.34+.024*dy,-1,2)
+ }else{
+  const joint=Math.round(h*.72);
+  part(0,joint-4,w,h,anchor,joint,0);
+  c.save();
+  part(0,0,w,joint+2,anchor,joint,(drum?.064*hit:.03*sway),0,drum?3*hit:0);c.restore();
+  if(drum){
+   for(let j of [-1,1]){
+    const dx=j*52,dy=-h*.43+j*13*hit;
+    line(dx,dy,j*76,dy-32+29*j*hit,'#64351a',5);line(dx,dy,j*76,dy-32+29*j*hit,'#f9cb7a',2.8);
+    ellipse(dx,dy,10,9,'#5fc731')
+   }
+  }
+  if(bow||bass){
+   const yy=bow?-h*.39:-h*.35;
+   c.save();c.translate(0,yy);c.rotate(bow?-.22:-.46);
+   const r=bow?13:20;
+   line(0,0,66,0,'#3b231c',10);line(0,-1,66,-1,'#a16a36',5);
+   ellipse(-15,0,r,r*1.2,'#54251b');ellipse(-14,-2,r*.95,r*1.08,bow?'#c27432':'#b93123');ellipse(4,0,r*.73,r*.84,'#9d4727');ellipse(-6,0,5,5,'#321614');
+   line(-21,0,66,0,'#ffe1a6',1.7);ellipse(45,0,8,9,'#fbdfbe');c.restore();
+   if(bow){line(-49,yy+7,14+9*sway,yy-14+9*sway,'#512617',4);line(-49,yy+6,14+9*sway,yy-15+9*sway,'#f0c082',1.7)}
+   if(bass)line(-33,yy+hit*2,0,yy-2,'#e6af60',1.4)
+  }
+ }
+ c.restore();return p
+}
+
+
+
 function drawSprite(name,frame,x,y,z,rm,opt){
+  if(refLayout[name])return drawCast(name,frame,x,y,z,rm,opt);
   const C=CHAR_META[name];if(!C)return null;
   const e=loadImg('c_'+name,CHAR_DIR+name+'.webp');if(!e.ok)return null;
   const c=(opt&&opt.ctx)||cx;
@@ -1617,8 +1758,16 @@ function drawSprite(name,frame,x,y,z,rm,opt){
 function waveArc(ox,oy,rad,a0,a1,col,alpha,lw){
   if(rad<2||alpha<=0.01)return;
   cx.save();cx.lineCap='round';cx.strokeStyle=col;
-  cx.globalAlpha=alpha*0.22;cx.lineWidth=lw*3.4;cx.beginPath();cx.arc(ox,oy,rad,a0,a1);cx.stroke();
-  cx.globalAlpha=alpha;cx.lineWidth=lw;cx.beginPath();cx.arc(ox,oy,rad,a0,a1);cx.stroke();
+  const span=a1-a0,full=span>6.27;
+  // Feather the ends of each open wave without changing its radius or timing.
+  if(!full){
+    const colAt=cx.createLinearGradient(ox+rad*Math.cos(a0),oy+rad*Math.sin(a0),ox+rad*Math.cos(a1),oy+rad*Math.sin(a1));
+    colAt.addColorStop(0,'transparent');colAt.addColorStop(.2,col);colAt.addColorStop(.8,col);colAt.addColorStop(1,'transparent');cx.strokeStyle=colAt;
+  }
+  cx.beginPath();cx.arc(ox,oy,rad,a0,a1);
+  for(const [width,opacity] of [[4.6,.045],[2.6,.115],[1.45,.24],[.8,.93]]){
+    cx.lineWidth=lw*width;cx.globalAlpha=alpha*opacity;cx.stroke();
+  }
   cx.restore();
 }
 function waveRings(){/* 预留 */}
@@ -1631,7 +1780,8 @@ function impactBurst(px,py,sc,e){
     const a=-Math.PI/2+(i-2)*0.42,r0=sc*(0.05+0.03*e),r1=sc*(0.12+0.13*e);
     cx.beginPath();cx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);cx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);cx.stroke();
   }
-  cx.globalAlpha=Math.min(1,e)*0.55;cx.fillStyle='rgba(248,208,48,.9)';
+  cx.globalAlpha=Math.min(1,e)*0.55;const glint=cx.createRadialGradient(0,0,0,0,0,sc*(.10+.10*e));
+  glint.addColorStop(0,'#fff5bc');glint.addColorStop(.46,'#ffdb64');glint.addColorStop(1,'#ffc83200');cx.fillStyle=glint;
   cx.beginPath();cx.ellipse(0,0,sc*(0.10+0.10*e),sc*(0.035+0.03*e),0,0,7);cx.fill();
   cx.restore();
 }
@@ -1650,7 +1800,7 @@ function furnishUp(rm,M,t,ps){
   if(R2==='bedroom'){
     const wk=M.walk||{x0:rm.Wp*0.55,x1:rm.Wp*0.75,y:1.75};
     const ph=(t*0.16)%1,x=wk.x0+(wk.x1-wk.x0)*(0.5-0.5*Math.cos(ph*2*Math.PI)),dir=Math.sin(ph*2*Math.PI)>=0?1:-1;
-    if(SHOW_PEOPLE)drawSprite('walker_a',t*3.2,x,wk.y,0,rm,{flip:dir<0});   /* 两张迈步姿势交替 */
+    if(SHOW_PEOPLE)drawSprite('walker_a',t,x,wk.y,0,rm,{span:wk.x1-wk.x0,flip:dir<0});   /* 两张迈步姿势交替 */
     contacts.push(pj(rm,x,wk.y,0));
   }else if(R2==='living'){
     const wk=M.walk||{x0:rm.Wp*0.5,x1:rm.Wp*0.62,y:1.3};
@@ -1662,14 +1812,14 @@ function furnishUp(rm,M,t,ps){
       contacts.push(pj(rm,ch.x+slide,ch.y,0));
       if(Math.abs(Math.cos(t*0.8))>0.72){const q=pj(rm,ch.x+slide-0.26,ch.y,0.02);cx.strokeStyle=PP.orange;cx.lineWidth=Math.max(1.4,u*0.014);cx.lineCap='round';for(let i=0;i<3;i++){cx.globalAlpha=0.8-i*0.22;cx.beginPath();cx.moveTo(q[0]-i*u*0.05,q[1]-i*u*0.012);cx.lineTo(q[0]-i*u*0.05-u*0.07,q[1]-i*u*0.012-u*0.02);cx.stroke();}cx.globalAlpha=1;}
     }
-    if(SHOW_PEOPLE)drawSprite('walker_b',t*2.6,x,wk.y,0,rm,{flip:dir<0});   /* 两张迈步姿势交替 */
+    if(SHOW_PEOPLE)drawSprite('walker_b',t,x,wk.y,0,rm,{span:wk.x1-wk.x0,flip:dir<0});   /* 两张迈步姿势交替 */
     /* 电视雪花在人物之后绘制：记录一次「把人物画到指定画布」的回调，供雪花层抠掉被遮挡部分 */
-    tvSprite=o=>drawSprite('walker_b',t*2.6,x,wk.y,0,rm,{flip:dir<0,ctx:o,shadow:false});
+    tvSprite=o=>drawSprite('walker_b',t,x,wk.y,0,rm,{span:wk.x1-wk.x0,flip:dir<0,ctx:o,shadow:false});
     contacts.push(pj(rm,x,wk.y,0));
   }else if(R2==='music'){
     if(SHOW_PEOPLE){
-      if(M.seat)drawSprite(S.instr==='drums'?'drummer':'pianist',t*(S.instr==='drums'?9:6),M.seat.x,M.seat.y,0,rm);
-      if(M.player)drawSprite(S.instr==='amp'?'bassist':'violinist',t*5,M.player.x,M.player.y,0,rm);
+      if(M.seat)drawSprite(S.instr==='drums'?'drummer':'pianist',t,M.seat.x,M.seat.y,0,rm);
+      if(M.player)drawSprite(S.instr==='amp'?'bassist':'violinist',t,M.player.x,M.player.y,0,rm);
     }
     /* 鼓组前景层：盖住鼓手下半身（鼓手在鼓后） */
     if(S.instr==='drums')drawPlate(getPlate('up_music_drums_fg',rm.Wp),rm);
@@ -1679,10 +1829,10 @@ function furnishUp(rm,M,t,ps){
       if(k.mode==='jump'){
         const jp=(t*1.35)%1,jump=Math.max(0,Math.sin(jp*Math.PI))*0.34;
         const q=pj(rm,k.x,k.y,0);softShadow(q[0],q[1],0.24*psc(rm,k.y)*(1-jump*0.8),0.08*psc(rm,k.y)*(1-jump*0.8),0.22);
-        if(SHOW_PEOPLE)drawSprite('kid_jump',jp<0.12?0:(jp>0.88?1:3),k.x,k.y,jump,rm,{shadow:false});   /* 0 下蹲 / 1 落地 / 3 腾空 */
+        if(SHOW_PEOPLE)drawSprite('kid_jump',t,k.x,k.y,jump,rm,{shadow:false});   /* 0 下蹲 / 1 落地 / 3 腾空 */
         contacts.push(q);
       }else{
-        if(SHOW_PEOPLE)drawSprite('kid_ball',Math.floor(t*3)%2,k.x,k.y,0,rm);
+        if(SHOW_PEOPLE)drawSprite('kid_ball',t,k.x,k.y,0,rm);
         const b=M.ball||{x:k.x+0.26,y:k.y,r:0.085},bp=(t*2.1)%1;
         const trav=0.34,frac=bp<0.5?(bp/0.5)*(bp/0.5):1-(1-(bp-0.5)/0.5)*(1-(bp-0.5)/0.5);
         const bz=b.r+(bp<0.5?trav*(1-frac):trav*frac);

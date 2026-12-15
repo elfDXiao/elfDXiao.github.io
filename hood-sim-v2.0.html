@@ -3,6 +3,7 @@
 <head>
 <script>const filmTextures={}, OBJ_B64={};</script>
 <script src="img/sim/hood/plates-1.js"></script>
+<script src="img/sim/hood/depths.js"></script>
 <script src="img/sim/hood/plates-2.js"></script>
 <script src="img/sim/hood/plates-3.js"></script>
 <script src="img/sim/hood/plates-4.js"></script>
@@ -1393,7 +1394,7 @@ function cropPlate(im,full){
 function loadPlates(){
   const done=()=>{if(!platesOK)console.warn('room plate missing → 回退手绘场景');};
   const names=['room','left','right','both','stove_jp3','stove_cn2','hood_side','hood_sidetop','pot_big','pot_small','top_jp3','top_cn2']
-    .concat([35,40,45,50,60].map(cm=>'hood_flat_d'+cm));
+    .concat(HOOD_DEPTHS.map(o=>flatPlate(o.d)));
   let n=0,ok=true;
   names.forEach(k=>{
     const im=new Image();
@@ -1407,16 +1408,15 @@ function plateDraw(key,dy){
   const k=FR.w/PW;
   ctx.save();
   if(key.startsWith('hood_')){ctx.shadowColor='rgba(47,35,27,.34)';ctx.shadowBlur=9*DPR;ctx.shadowOffsetY=3*DPR;ctx.shadowOffsetX=2*DPR;}
-  if(key==='hood_flat_d50' && CUR.depth!==.5){
-    const ratio=proj(CUR.cx,CUR.mouthY,CUR.bz1).s/proj(CUR.cx,CUR.mouthY,GEO.backZ+.50).s;
-    const x=FR.x+(p.x+p.w/2)*k,y=FR.y+p.y*k+(dy||0);
-    ctx.translate(x,y);ctx.scale(ratio,ratio);ctx.translate(-x,-y);
-  }
   ctx.drawImage(p.cv,FR.x+p.x*k,FR.y+p.y*k+(dy||0),p.w*k,p.h*k);ctx.restore();
+}
+function flatPlate(depth){
+  const mm=Math.round(depth*1000);
+  return 'hood_flat_d'+([470,515,520].includes(mm)?mm:mm/10);
 }
 function hoodPlate(){
   const k=MACH[CFG.mach].kind;
-  if(k==='flat')return 'hood_flat_d'+([.47,.515,.52].includes(CUR.depth)?50:Math.round(CUR.depth*100));
+  if(k==='flat')return flatPlate(CUR.depth);
   return k==='side'?'hood_side':'hood_sidetop';
 }
 function hoodFrontZ(){const m=MACH[CFG.mach];return (m.kind==='side'||m.kind==='sideTop')?CUR.zLo:CUR.bz1;}
