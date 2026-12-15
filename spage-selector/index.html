@@ -6,7 +6,7 @@
   <meta name="description" content="LIXIL SPAGE（スパージュ）整体浴室选型与报价：按官方手册步骤选配，中日双语，输入汇率生成大陆地区含安装价格，导出报价 PDF。">
   <title>LIXIL SPAGE 整体浴室选型 · elf_D老肖的世界</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23211f1b'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f6f4ef' font-family='serif'>老</text></svg>">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=spage-campaign-20261215">
   <link rel="stylesheet" href="../css/glass.css">
   <link rel="stylesheet" href="../css/wow.css">
 </head>
@@ -78,6 +78,8 @@
                 <p class="rate-hint">大陆地区价格已含安装人工费 / 中国本土価格は据付人工費込み</p>
               </div>
 
+              <fieldset class="campaign-box" id="campaignBox"></fieldset>
+
               <div class="sum-box" id="sumBox">
                 <h4>报价合计 / 見積合計</h4>
                 <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">P</span></div>
@@ -85,6 +87,7 @@
                 <div class="sum-row"><span class="k">门位 / ドア位置</span><span class="v" id="sumDoor">RL</span></div>
                 <div class="sum-row"><span class="k">基本规格价 / 標準仕様</span><span class="v" id="sumBase">—</span></div>
                 <div class="sum-row"><span class="k">选项合计 / オプション</span><span class="v" id="sumOpt">—</span></div>
+                <div class="sum-row campaign-discount" id="sumCampaign" hidden><span class="k" id="sumCampaignLabel"></span><span class="v" id="sumCampaignValue"></span></div>
                 <div class="sum-row"><span class="k">日元合计(税抜) / 円(税抜)</span><span class="v" id="sumJPY">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税込) / 円(税込)</span><span class="v" id="sumInc">—</span></div>
                 <div class="sum-row sum-total"><span class="k">大陆地区价格(人民币·含安装) / 中国本土価格</span><span class="v" id="sumRMB">—</span></div>
@@ -152,8 +155,8 @@
   <!-- 数据（顺序：数据 → 工具 → 引擎 → UI） -->
   <script src="data/products.js"></script>
   <script src="js/price.js"></script>
-  <script src="js/quote.js"></script>
-  <script src="js/wizard.js"></script>
+  <script src="js/quote.js?v=spage-campaign-20261215"></script>
+  <script src="js/wizard.js?v=spage-campaign-20261215"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       window.SPAGE.wizard.init(window.SPAGE_DATA);
@@ -194,19 +197,6 @@
       show();
     })();
   </script>
-
-  <!-- 肩汤/腰汤（アクアフィール）限时优惠询问弹窗 -->
-  <div id="promoModal" class="uc-wrap" aria-hidden="true">
-    <div class="uc-card" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
-      <div class="uc-icon">🎁</div>
-      <h3 class="uc-title" id="promoTitle">限时优惠</h3>
-      <p class="uc-text" id="promoText"></p>
-      <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <button type="button" class="uc-btn" id="promoYes">使用优惠</button>
-        <button type="button" class="uc-btn" id="promoNo" style="background:#8a857c;">不使用</button>
-      </div>
-    </div>
-  </div>
 
   <!-- 密码门控：输入密码进入选型系统（本机记住，无需重复输入） -->
   <div id="pwGate" class="pw-wrap" aria-hidden="true">

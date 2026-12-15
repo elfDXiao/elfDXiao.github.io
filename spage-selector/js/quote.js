@@ -141,7 +141,7 @@
     multi: {},               // { dimId: { code: true } }  multi 维度
     sub: {},                 // { wall_pattern: 花纹 code, wall_base: ベース code }  壁パネル花纹＋四面墙板色选择
     rate: null,              // 汇率（1日元=人民币）
-    promoAqua: false,        // 肩汤/腰汤（アクアフィール）限时优惠 −150,000 是否启用
+    campaign: null,          // null | ceramic | aqua；仅可应用一项
     quoteHead: { no: '', date: '', valid: '', customer: '', address: '', dealer: '', person: '', remark: '' },
     lang: 'both'
   };
@@ -487,8 +487,40 @@
     }
   }
 
+  // LIXIL 日本面向客户的活动日期。右端为 4 月 1 日 00:00 JST（不含）。
+  var CAMPAIGN = {
+    start: Date.parse('2026-11-02T00:00:00+09:00'),
+    end: Date.parse('2027-04-01T00:00:00+09:00'),
+    discount: 150000,
+    ceramic: { zh: '陶瓷壁板', ja: 'セラミックパネル', code: 'PROMO150-CERAMIC' },
+    aqua: { zh: 'Aqua Feel 肩汤／腰汤', ja: 'アクアフィール', code: 'PROMO150-AQUA' }
+  };
+  function campaignStatus(now) {
+    var time = now == null ? Date.now() : Number(now);
+    var active = time >= CAMPAIGN.start && time < CAMPAIGN.end;
+    var model = (DATA.meta.typeBasePrices || {})[typeCode()];
+    var size = model && model[sizeCode()];
+    var valid = !!size && typeof size[installCode()] === 'number';
+    var wallCode = state.sel.wall;
+    var ceramic = valid && ceramicWall() && !!opt('wall', wallCode) && !disabledReason('wall', wallCode);
+    var aqua = valid && typeCode() === 'A' && selIs('aqua_feil', 'K53') &&
+      !!opt('aqua_feil', 'K53') && !disabledReason('aqua_feil', 'K53');
+    var eligible = { ceramic: active && ceramic, aqua: active && aqua };
+    var selected = (state.campaign === 'ceramic' || state.campaign === 'aqua') && eligible[state.campaign]
+      ? state.campaign : null;
+    return { active: active, notStarted: time < CAMPAIGN.start, valid: valid, type: typeCode(), eligible: eligible, selected: selected };
+  }
+  function setCampaign(key, now) {
+    var status = campaignStatus(now);
+    state.campaign = (key === 'aqua' || key === 'ceramic') && status.eligible[key] ? key : null;
+    return state.campaign;
+  }
+  function clearIneligibleCampaign(now) {
+    if (state.campaign && !campaignStatus(now).selected) state.campaign = null;
+  }
+
   /** 汇总计算 */
-  function computeQuote() {
+  function computeQuote(now) {
     var base = sizeOption();
     var basePriceValue = basePrice();
     var total = basePriceValue;
@@ -519,14 +551,16 @@
         extra: desc.extra, diff: diff, base: false
       });
     });
-    var promo = 0;
-    if (state.promoAqua && selIs('aqua_feil', 'K53')) {
-      promo = -150000;
+    var selectedCampaign = campaignStatus(now).selected;
+    var promo = selectedCampaign ? -CAMPAIGN.discount : 0;
+    if (selectedCampaign) {
+      var campaignItem = CAMPAIGN[selectedCampaign];
       total += promo;
       lines.push({
-        step: 15, stepZh: STEPS[15].titleZh, stepJa: STEPS[15].title,
-        nameZh: '限时优惠（Aqua Feel 肩汤/腰汤）', nameJa: '期間限定割引（アクアフィール）',
-        code: 'PROMO150', model: '', extra: '限时优惠 −¥150,000（税抜）', diff: promo, base: false
+        step: 16, stepZh: '官方优惠', stepJa: '公式キャンペーン',
+        nameZh: 'SPAGE 上市官方优惠（' + campaignItem.zh + '）',
+        nameJa: '新スパージュ発売記念キャンペーン（' + campaignItem.ja + '）',
+        code: campaignItem.code, model: '', extra: 'メーカー希望小売価格より −¥150,000（税抜）', diff: promo, base: false
       });
     }
     var tax = Math.round(total * (DATA.meta.taxRate || 0.10));
@@ -749,15 +783,15 @@
       delete state.sel.door_color; delete state.sel.door_handle; delete state.multi.door_extra;
     }
     if (dimId === 'bathtub_pan' && (code === 'S' || code === 'PAN_S')) {   // 无底盘→肩汤不可用
-      if (state.sel.aqua_feil === 'K53') { delete state.sel.aqua_feil; state.promoAqua = false; }
+      if (state.sel.aqua_feil === 'K53') delete state.sel.aqua_feil;
     }
-    if (dimId === 'aqua_feil' && code !== 'K53') state.promoAqua = false;
     if (dimId === 'aqua_feil' && code === 'K53') {
       if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
     }
     if (dimId === 'osouji' && code === 'K55') {
       if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
     }
+    clearIneligibleCampaign();
   }
 
   /** 尺寸卡片备用价：当前タイプ/設置无价时，返回该尺寸可用的价格（优先当前タイプ，其次最低タイプ） */
@@ -828,6 +862,7 @@
         }
       }
     }
+    clearIneligibleCampaign();
   }
 
   /* ---------------- 漢数字（合计大写） ---------------- */
@@ -905,12 +940,13 @@
     typeCode: typeCode, sizeCode: sizeCode, typeGroup: typeGroup, basePrice: basePrice,
     installCode: installCode, doorPosCode: doorPosCode,
     productNo: productNo,
+    campaign: CAMPAIGN, campaignStatus: campaignStatus, setCampaign: setCampaign, clearIneligibleCampaign: clearIneligibleCampaign,
     computeQuote: computeQuote, contributionFor: contributionFor, describe: describe,
     disabledReason: disabledReason, autoFix: autoFix, setSize: setSize, sizeAltPrice: sizeAltPrice,
     optionPriceSummary: optionPriceSummary, radioContribution: radioContribution,
     kanjiYen: kanjiYen, toCSV: toCSV,
     reset: function () {
-      state.sel = {}; state.multi = {}; state.sub = {}; state.promoAqua = false;
+      state.sel = {}; state.multi = {}; state.sub = {}; state.campaign = null;
       state.size = '1620';
     },
     setQuoteHead: function (k, v) { state.quoteHead[k] = v; },

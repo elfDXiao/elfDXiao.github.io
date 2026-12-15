@@ -158,6 +158,22 @@ img { max-width: 100%; display: block; }
 .sum-row .v { font-family: var(--serif); letter-spacing: .02em; white-space: nowrap; }
 .sum-total { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ink); border-bottom: 0; }
 .sum-total .v { color: var(--accent); font-size: 20px; font-weight: 600; }
+.campaign-box { min-inline-size: 0; margin: 0 0 14px; padding: 10px 12px 12px; border: 1px solid var(--line); background: #fff; }
+.campaign-box legend { padding: 0 4px; color: var(--ink); font-size: 14px; font-weight: 700; }
+.campaign-dates, .campaign-hint, .campaign-status { font-size: 11.5px; line-height: 1.55; color: var(--ink-2); margin: 0 0 6px; }
+.campaign-hint:last-child { margin: 6px 0 0; }
+.campaign-hint a { color: var(--accent); text-decoration: underline; }
+.campaign-status, .campaign-discount .v { color: var(--accent); font-weight: 700; }
+.campaign-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.campaign-option { display: flex; gap: 5px; align-items: flex-start; min-width: 0; padding: 8px 6px; border: 1px solid var(--line); border-radius: 5px; cursor: pointer; font-size: 12px; line-height: 1.35; }
+.campaign-option input, .campaign-none input { flex: none; margin: 1px 0 0; accent-color: var(--accent); }
+.campaign-option strong, .campaign-option b, .campaign-option small { display: block; }
+.campaign-option b { margin-top: 4px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.campaign-option small { margin-top: 4px; color: var(--ink-2); }
+.campaign-option:has(input:disabled) { background: var(--paper-2); cursor: default; }
+.campaign-option.is-selected { border-color: var(--accent); background: #fff7ec; }
+.campaign-none { display: flex; align-items: baseline; gap: 5px; margin-top: 8px; font-size: 12px; cursor: pointer; }
+.campaign-discount[hidden] { display: none; }
 .summary-actions { display: flex; flex-direction: column; gap: 10px; }
 .summary-actions .btn { justify-content: center; }
 .dl-box { background: #fff; border: 1px solid var(--line); padding: 14px 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }

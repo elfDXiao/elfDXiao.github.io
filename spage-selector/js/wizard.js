@@ -120,11 +120,10 @@
       navToggle: document.querySelector('#navToggle'),
       navLinks: document.querySelector('#navLinks'),
       year: document.querySelector('#year'),
-      promoModal: document.querySelector('#promoModal'),
-      promoTitle: document.querySelector('#promoTitle'),
-      promoText: document.querySelector('#promoText'),
-      promoYes: document.querySelector('#promoYes'),
-      promoNo: document.querySelector('#promoNo')
+      campaignBox: document.querySelector('#campaignBox'),
+      sumCampaign: document.querySelector('#sumCampaign'),
+      sumCampaignLabel: document.querySelector('#sumCampaignLabel'),
+      sumCampaignValue: document.querySelector('#sumCampaignValue')
     };
     bindDelegated();
     bindStatic();
@@ -148,9 +147,6 @@
           Q.state.sel[dimId] = code;
           if (dimId === 'wall') delete Q.state.sub.wall_pattern;   // 换クラス/張り方 清花纹
           Q.autoFix(dimId, code);
-          if (dimId === 'aqua_feil') {   // 选肩汤/腰汤→弹限时优惠询问
-            if (code === 'K53') showPromo(); else Q.state.promoAqua = false;
-          }
         } else if (tgt.hasAttribute('data-basic')) {
           var vb = Q.virtualBasicOf(Q.dim(dimId));
           if (vb) Q.state.sel[dimId] = vb.code;
@@ -201,35 +197,15 @@
   }
 
   /* ---------------- 静态事件（仅一次） ---------------- */
-  /* ---------------- 肩汤限时优惠弹窗 ---------------- */
-  function showPromo() {
-    var w = els.promoModal;
-    if (!w) return;
-    if (els.promoTitle) els.promoTitle.textContent = tp('限时优惠', '期間限定割引');
-    if (els.promoText) {
-      var zhT = '已选择 Aqua Feel（肩汤／肩颈／腰部按摩）。是否使用限时优惠 <b>−¥150,000</b>（税前）？使用后将自总价扣减。';
-      var jaT = 'アクアフィール（肩湯・肩ほぐし・腰湯）を選択しました。期間限定割引 <b>−¥150,000</b>（税抜）を適用しますか？適用すると総額から差し引きます。';
-      els.promoText.innerHTML = (LANG === 'ja') ? jaT : (LANG === 'zh') ? zhT : zhT + ' <span class="ja">' + jaT + '</span>';
-    }
-    if (els.promoYes) els.promoYes.textContent = tp('使用优惠', '割引を適用');
-    if (els.promoNo) els.promoNo.textContent = tp('不使用', '適用しない');
-    w.classList.add('show'); w.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
-  }
-  function hidePromo(apply) {
-    var w = els.promoModal;
-    Q.state.promoAqua = !!apply;
-    if (w) { w.classList.remove('show'); w.setAttribute('aria-hidden', 'true'); }
-    document.body.style.overflow = '';
-    renderStep(); renderSummary();
-  }
-
   function bindStatic() {
     var lastStep = Q.STEPS.length - 1;
-    if (els.promoYes) els.promoYes.addEventListener('click', function () { hidePromo(true); });
-    if (els.promoNo) els.promoNo.addEventListener('click', function () { hidePromo(false); });
-    if (els.promoModal) els.promoModal.addEventListener('click', function (e) { if (e.target === els.promoModal) hidePromo(false); });
-    document.addEventListener('keydown', function (e) {
-      if ((e.key === 'Escape' || e.keyCode === 27) && els.promoModal && els.promoModal.classList.contains('show')) hidePromo(false);
+    if (els.campaignBox) els.campaignBox.addEventListener('change', function (e) {
+      if (e.target.name !== 'campaign') return;
+      var value = e.target.value;
+      Q.setCampaign(value);
+      renderSummary();
+      var checked = els.campaignBox.querySelector('input:checked');
+      if (checked) checked.focus();
     });
     if (els.btnPrev) els.btnPrev.addEventListener('click', function () { Q.state.step = Math.max(0, Q.state.step - 1); renderAll(); });
     if (els.btnNext) els.btnNext.addEventListener('click', function () { if (Q.state.step < lastStep) { Q.state.step += 1; renderAll(); } });
@@ -237,7 +213,8 @@
     if (els.sumToQuote) els.sumToQuote.addEventListener('click', function () { goTab('quote'); });
     if (els.sumCopy) els.sumCopy.addEventListener('click', copyList);
     if (els.btnBack) els.btnBack.addEventListener('click', function () { goTab('wizard'); });
-    if (els.btnPrint) els.btnPrint.addEventListener('click', function () { window.print(); });
+    if (els.btnPrint) els.btnPrint.addEventListener('click', function () { renderQuote(); window.print(); });
+    window.addEventListener('beforeprint', renderQuote);
     if (els.btnCsv) els.btnCsv.addEventListener('click', exportCsv);
 
     // 横向步骤条跳转（持久元素，仅绑一次）
@@ -596,10 +573,52 @@
     return html;
   }
 
+  function renderCampaign(status) {
+    if (!els.campaignBox) return;
+    var period = t('2026/11/02 至 2027/03/31（日本时间）', '2026/11/02 ～ 2027/03/31（日本時間）');
+    var timing = status.active ? '' : '<p class="campaign-status">' + (status.notStarted
+      ? t('活动尚未开始', 'キャンペーン開始前') : t('活动已结束', 'キャンペーンは終了しました')) + '</p>';
+    var html = '<legend>' + t('LIXIL 日本官方优惠', 'LIXIL 日本公式キャンペーン') + '</legend>' +
+      '<p class="campaign-dates">' + period + '</p>' + timing +
+      '<p class="campaign-hint">' + t('税前减价，二选一，不叠加。', '税抜価格から割引。いずれか一方のみ適用。') + '</p>' +
+      '<div class="campaign-choices">';
+    ['ceramic', 'aqua'].forEach(function (key) {
+      var item = Q.campaign[key];
+      var available = status.eligible[key], checked = status.selected === key;
+      var reason = !status.active ? t('不在活动期内', '期間外')
+        : !status.valid ? t('当前型号、尺寸及安装组合无报价', 'このタイプ・サイズ・設置の組合せは見積対象外')
+        : key === 'ceramic' ? t('须在「壁面」选陶瓷壁板', '壁パネルでセラミックを選択')
+        : status.type !== 'A' ? t('优惠仅限 A 型', '割引は A タイプ限定')
+        : t('须选择 Aqua Feel 与带底盘（W）', 'アクアフィールと浴槽パンあり（W）が必要');
+      html += '<label class="campaign-option' + (checked ? ' is-selected' : '') + '">' +
+        '<input type="radio" name="campaign" value="' + key + '"' + (checked ? ' checked' : '') + (available ? '' : ' disabled') + '>' +
+        '<span><strong>' + t(item.zh, item.ja) + '</strong><b>−¥150,000</b>' +
+        (!available ? '<small>' + reason + '</small>' : '') + '</span></label>';
+    });
+    html += '</div><label class="campaign-none"><input type="radio" name="campaign" value=""' +
+      (!status.selected ? ' checked' : '') + '> ' + t('不使用优惠', '割引を適用しない') + '</label>' +
+      '<p class="campaign-hint">' + t('基于日本厂家建议零售价。大型项目、特殊订单不适用；底盘及追焚加工差价照计。', '日本のメーカー希望小売価格が基準。大型現場・特別注文は対象外。浴槽パン・追いだき加工の差額は別途。') +
+      ' <a href="https://www.lixil.co.jp/lineup/bathroom/s/spage_launch-cp/" target="_blank" rel="noopener">' +
+      t('官方条款', '公式条件') + '</a></p>';
+    els.campaignBox.innerHTML = html;
+  }
+
   /* ---------------- 合计栏 ---------------- */
   function renderSummary() {
-    var r = Q.computeQuote();
-    var optTotal = r.totalEx - r.basePrice;
+    var now = Date.now();
+    Q.clearIneligibleCampaign(now);
+    var status = Q.campaignStatus(now);
+    var r = Q.computeQuote(now);
+    renderCampaign(status);
+    if (els.sumCampaign) {
+      els.sumCampaign.hidden = !r.promo;
+      if (r.promo) {
+        var item = Q.campaign[status.selected];
+        els.sumCampaignLabel.textContent = tp('官方优惠：' + item.zh, '公式割引：' + item.ja);
+        els.sumCampaignValue.textContent = '−' + P.yen(-r.promo);
+      }
+    }
+    var optTotal = r.totalEx - r.basePrice - r.promo;
     if (els.sumType) els.sumType.textContent = r.type + tp('型', 'タイプ') + (r.install === 'M' ? tp('（公寓）', '（マンション）') : tp('（独栋）', '（戸建）'));
     if (els.sumSize) els.sumSize.textContent = r.size;
     if (els.sumDoor) els.sumDoor.textContent = r.doorPos;
@@ -641,7 +660,7 @@
       var lines = byStep[s];
       var zh = lines[0].stepZh, ja = lines[0].stepJa;
       html += '<div class="doc-section">' +
-        '<div class="doc-sec-title"><span>' + t('STEP ' + s, 'STEP ' + s) + '</span>' + (s === '0' ? t('尺寸与型号', 'サイズ・タイプ') : t(zh, ja)) + '</div>' +
+        '<div class="doc-sec-title"><span>' + (s === '16' ? 'OFF' : t('STEP ' + s, 'STEP ' + s)) + '</span>' + (s === '0' ? t('尺寸与型号', 'サイズ・タイプ') : t(zh, ja)) + '</div>' +
         '<table class="quote-table"><thead><tr>' +
         '<th>' + t('品名', '品名') + '</th><th>' + t('記号', '記号') + '</th><th>' + t('型番', '型番') + '</th><th>' + t('仕様', '仕様') + '</th><th class="num">' + t('金额(税抜)', '金額(税抜)') + '</th>' +
         '</tr></thead><tbody>';
