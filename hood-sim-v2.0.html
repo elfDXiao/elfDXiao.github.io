@@ -495,8 +495,6 @@ const GEO = {
   wallRX: 0.035,    // 右墙内表面（= 台面右缘，与左墙对称）
   counterY: 0.85,   // 橱柜台面（85cm 高）
   counterX0: -0.885, counterX1: 0.015,   // 灶台宽 90cm（贴墙）
-  burnerL: [-0.615, -0.94],  // 左灶眼 x,z（近墙；眼距 36cm 对称于台面中心 -0.435）
-  burnerR: [-0.255, -0.94],  // 右灶眼
   potR: 0.14, potH: 0.14,
   hoodCX: -0.435,   // 无墙时罩体居中位（= 灶台中心；机宽90=台面宽90，贴墙位与其重合）
   escX: 1.02, escZ: 1.02, escY: 2.70, escXL: -1.25
@@ -519,10 +517,22 @@ const MACH = {
   cn:   { n: "侧顶双吸", sub: "下斜+顶腔 7字机 · 19m³/min", q0: 19, sp0: 320, S: 0.36, w: 0.90, kind: "sideTop", yLo: 1.01, yHi: 1.35, zLo: -0.70, zHi: -1.18, depth: 0.50, h: 0.24, mouthY: 1.67, mouthW: 0.84, mouthD: 0.46 }
 };
 
+/* ---------- 灶眼坐标（米） ---------- */
+// 沿用现有灶具贴图的对齐点；手绘、锅具、火焰和出烟共用坐标。
+// 日式前灶中心距 330 mm，中式中心距 430 mm；不是同类产品的通用尺寸。
+const STOVES={
+  jp3:{n:'日式三眼灶',sub:'面板75cm · 机身60cm · 带烤箱',hobW:0.75,grill:true,
+    burners:[{x:-0.600,z:-0.8695,r:0.075,type:'big'},{x:-0.435,z:-1.0185,r:0.060,type:'small'},{x:-0.270,z:-0.8695,r:0.075,type:'big'}]},
+  cn2:{n:'中式双眼',sub:'双眼 · 眼距43cm',hobW:0.75,grill:false,
+    burners:[{x:-0.650,z:-0.989,r:0.120,type:'big'},{x:-0.220,z:-0.989,r:0.120,type:'big'}]}
+};
+function curBurner(){const b=STOVES[CFG.stove].burners;const i=CFG.pot==='L'?0:CFG.pot==='C'?(b.length>2?1:0):b.length-1;return b[i];}
+function potPos(){const b=curBurner();return [b.x,b.z];}
+
 /* ---------- 全局配置 ---------- */
 const CFG = {
   cook: "tempura", mach: "side", q: 12, sp: 300, mouthY: 1.55,
-  wall: true, wallR: false, pot: "L", paused: false, rateScale: 1,
+  wall: true, wallR: false, stove: "jp3", pot: "L", paused: false, rateScale: 1,
   depth: 0.50 // 平板整机深度，单位 m
 };
 /* 有效风量：标称 m³/min × 静压折扣。家装烟道（止逆阀+滤网+公共道）约需 300Pa；
@@ -580,7 +590,6 @@ function escTotal() { return STAT.escL + STAT.escR + STAT.escF + STAT.escT + STA
 function capRate() { const d = STAT.caught + escTotal(); return d > 40 ? STAT.caught / d : -1; }
 
 /* ---------- 产烟 ---------- */
-function potPos() { return CFG.pot === "L" ? GEO.burnerL : GEO.burnerR; }
 function spawnSmoke() {
   const idx = allocP(); if (idx < 0) return;
   const c = COOKS[CFG.cook], p = potPos();
@@ -909,21 +918,6 @@ function depthChoice(d){
 
 
 
-/* ---------- stove models (调研后的真实布局) ----------
-   日式三眼+烤箱(ドロップイン 60cm): バーナーピッチ＝左右大眼中心距 33cm(Rinnai)/30–37cm，实拍图实测 36cm；
-        五徳直径 15cm；左/右大眼靠前(距前沿 37% 深)，中央小眼靠后(66% 深)；前面板=左2旋钮|烤箱窗|右2旋钮+抽屉
-   中式双眼(750mm): 两台真机俯视实测中心距 422/445mm → 取 430mm；灶眼距前沿 58% 深；底座≈φ230mm */
-const BURNER_Z=-0.94;
-const STOVES={
-  jp3:{n:'日式三眼灶',sub:'面板75cm · 机身60cm · 带烤箱',hobW:0.75,grill:true,
-    burners:[{x:-0.615,z:-0.898,r:0.075,type:'big'},{x:-0.435,z:-1.037,r:0.060,type:'small'},{x:-0.255,z:-0.898,r:0.075,type:'big'}]},
-  cn2:{n:'中式双眼',sub:'双眼 · 眼距43cm',hobW:0.75,grill:false,
-    burners:[{x:-0.650,z:-0.982,r:0.120,type:'big'},{x:-0.220,z:-0.982,r:0.120,type:'big'}]}
-};
-CFG.stove=CFG.stove||'jp3';
-function curBurner(){const b=STOVES[CFG.stove].burners;const i=CFG.pot==='L'?0:CFG.pot==='C'?(b.length>2?1:0):b.length-1;return b[i];}
-function potPos(){const b=curBurner();return [b.x,b.z];}
-
 /* ---------- canvas & projection ---------- */
 const cv=$('view'), ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;
@@ -1158,7 +1152,7 @@ function drawStove(){
   const sh=ctx.createLinearGradient(p3.x,p3.y,p0.x,p0.y);sh.addColorStop(0,'rgba(255,255,255,.05)');sh.addColorStop(1,'rgba(255,255,255,0)');
   poly(ctx,[p0,p1,p2,p3],sh);
   // burners
-  for(const b of S.burners)drawBurner(b.x,BURNER_Z,b.r,b.type);
+  for(const b of S.burners)drawBurner(b.x,b.z,b.r,b.type);
   // control knobs along front edge
   const nk=S.burners.length;
   for(let i=0;i<nk;i++){
@@ -1287,7 +1281,6 @@ function smokeSort(){
   smokeAlpha=Math.min(0.95,Math.max(0.26,58000/Math.max(1,C)));
 }
 function drawSmokePass(now,cv2,g,zLo,zHi){
-  const v=displayBurner(),b=curBurner(),visualDX=v.x-b.x,visualDZ=v.z-b.z;
   const t=now/1000;
   g.setTransform(cv2.width/CW,0,0,cv2.height/CH,0,0);
   g.clearRect(0,0,CW,CH);
@@ -1303,8 +1296,7 @@ function drawSmokePass(now,cv2,g,zLo,zHi){
       if(far===CUR.zLo)far=plane;
     }
     if(z<near||z>=far)continue;
-    const blend=Math.max(0,Math.min(1,(1.28-PPOS[i3+1])/.28));
-    const p=proj(PPOS[i3]+visualDX*blend,PPOS[i3+1],z+visualDZ*blend);
+    const p=proj(PPOS[i3],PPOS[i3+1],z);
     if(p.x<-60||p.x>CW+60||p.y<-60||p.y>CH+60)continue;
     const age=PAGE[i],life=PLIFE[i];
     let fade=Math.min(1,age/0.10);
@@ -1438,13 +1430,8 @@ function projCircle(x,y,z,r){
   const cx=(f.x+b.x)/2,cy=(f.y+b.y)/2;
   return {x:cx,y:cy,rx:Math.abs(rt.x-cx),ry:Math.abs(f.y-b.y)/2};
 }
-function displayBurner(){
-  const b=curBurner();
-  if(CFG.stove==='cn2')return {...b,z:-.989};
-  return b.type==='small'?{...b,z:-1.0185}:{...b,x:-.435+(CFG.pot==='L'?-.165:.165),z:-.8695};
-}
 function drawFlame(now){
-  const b=displayBurner(),c=proj(b.x,GEO.counterY+0.034,b.z);
+  const b=curBurner(),c=proj(b.x,GEO.counterY+0.034,b.z);
   const t=now/1000,fl=0.78+0.22*Math.sin(t*17)+0.08*Math.sin(t*31);
   const rx=b.r*0.92*u*c.s,ry=rx*0.15;
   const g=ctx.createRadialGradient(0,0,1,0,0,rx*1.25);
@@ -1452,7 +1439,7 @@ function drawFlame(now){
   ctx.save();ctx.translate(c.x,c.y);ctx.scale(1,ry/rx);ctx.beginPath();ctx.arc(0,0,rx*1.25,0,TAU);ctx.fillStyle=g;ctx.fill();ctx.restore();
 }
 function drawPotSprite(now){
-  const b=displayBurner(),small=b.type==='small';
+  const b=curBurner(),small=b.type==='small';
   const p=PLATES[small?'pot_small':'pot_big'];if(!p)return;
   const ref=small?{x:-.435,z:-1.0185}:{x:-.60,z:-.8695};
   const ph=WOK.ph,s=Math.sin(ph*TAU);
@@ -1689,8 +1676,8 @@ function compareDepths(){
   if(FAST.busy||modalOpen()||CFG.mach!=='eu')return;
   const cfg={...CFG};
   const core=$('simulationCore').textContent;
-  const source=[core,'const STOVES='+JSON.stringify(STOVES)+';const HOOD_DEPTHS='+JSON.stringify(HOOD_DEPTHS)+';',
-    depthChoice.toString(),curBurner.toString(),potPos.toString(),'('+depthExperiment.toString()+')();'].join('\n');
+  const source=[core,'const HOOD_DEPTHS='+JSON.stringify(HOOD_DEPTHS)+';',
+    depthChoice.toString(),'('+depthExperiment.toString()+')();'].join('\n');
   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
   const worker=new Worker(url);
   URL.revokeObjectURL(url);
