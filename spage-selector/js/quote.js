@@ -910,7 +910,7 @@
       ['', ''], ['区分', '品名（日）', '品名（中）', '記号', '型番', '仕様', '差額(税抜)', '金額']];
     r.lines.forEach(function (l) {
       rows.push([l.stepZh, l.nameJa, l.nameZh, l.code, l.model, l.extra,
-        l.base ? '' : l.diff, l.base ? String(l.basePrice) : String(l.diff)]);
+        l.base ? '' : l.diff, l.base ? String(r.basePrice) : String(l.diff)]);
     });
     rows.push(['', '', '', '', '', '本体価格（税抜）', r.totalEx]);
     rows.push(['', '', '', '', '', '消費税（10%）', r.tax]);
