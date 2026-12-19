@@ -1,0 +1,581 @@
+#app .view-panel {
+  padding: 14px;
+}
+.wiz-step-head,
+.modes,
+.refs,
+.current,
+.wizard-buttons,
+.quote-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.wiz-step-head,
+.current,
+.wizard-buttons {
+  justify-content: space-between;
+}
+.wiz-step-head h3 {
+  font-size: 20px;
+}
+.wiz-stepper {
+  margin-bottom: 14px;
+}
+.wiz-step-no {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.modes,
+.refs,
+.current,
+.dim-title {
+  margin-bottom: 12px;
+}
+.chip {
+  font-size: 14px;
+  padding: 6px 13px;
+}
+.refs {
+  font-size: 13px;
+  color: var(--ink-2);
+  gap: 6px;
+}
+.refs button,
+.current button {
+  border-bottom: 1px solid #ad904d;
+  padding: 3px 6px;
+}
+.refs button:hover,
+.current button:hover {
+  background: #eddbaa;
+}
+.current {
+  overflow-wrap: anywhere;
+}
+.current .refs {
+  margin: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.choice {
+  position: relative;
+  min-width: 0;
+}
+.opt-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  overflow: hidden;
+  align-items: stretch;
+}
+.opt-card .inside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.opt-name {
+  font: 16px/1.45 var(--font-display);
+}
+.opt-note,
+.opt-code,
+.reason {
+  line-height: 1.5;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.opt-code {
+  font:
+    12px/1.5 Consolas,
+    monospace;
+}
+.opt-price {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#app .opt-card:not(.on) .opt-price,
+#app .opt-card:not(.on) .opt-code {
+  color: #825213;
+}
+#app .opt-card:not(.on) .opt-note {
+  color: #685739;
+}
+#app .opt-card.disabled {
+  opacity: 0.62;
+  filter: grayscale(0.8);
+}
+.reason,
+#warnings p {
+  color: #873812;
+}
+#warnings p {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+.opt-card.on .opt-name:before {
+  content: '✓ ';
+  color: #e4c271;
+}
+.sample {
+  width: 100%;
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  display: block;
+  background: #fff;
+}
+.block-size .sample,
+.block-pos .sample,
+.block-tub .sample,
+.block-shower .sample,
+.block-floor .sample {
+  object-fit: contain;
+}
+.block-size .sample {
+  aspect-ratio: 1.6;
+  padding: 4px;
+}
+.block-shower .sample {
+  aspect-ratio: 1.35;
+}
+.block-type .sample,
+.plans .sample {
+  aspect-ratio: 1.2;
+}
+.block-wall .sample,
+.block-surround .sample {
+  aspect-ratio: 2.65;
+}
+.block-size .choices {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.block-pos .choices,
+.block-stand .choices,
+.block-wall .choices,
+.block-surround .choices {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.block-size .inside {
+  align-items: center;
+  text-align: center;
+  padding: 6px;
+}
+.block-size .opt-name,
+.block-type .opt-name {
+  font: 600 18px/1.25 var(--serif);
+}
+.block-type .opt-price {
+  font-size: 16px;
+}
+.enlarge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 5px;
+  background: #2c1e10d9;
+  color: #ffecb2;
+  border: 1px solid #caa45a;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+}
+.enlarge:hover {
+  background: #603807;
+}
+#app .dim-title {
+  font-size: 17px;
+}
+#extra,
+.customer-form {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr auto;
+  gap: 10px;
+}
+#extra input,
+.field input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  background: #fffbed;
+  border: 1px solid #b29963;
+}
+.customer-form {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 13px;
+  margin: 18px 0;
+}
+.field input {
+  display: block;
+  margin-top: 6px;
+}
+.wizard-buttons {
+  position: sticky;
+  bottom: 8px;
+  z-index: 6;
+  padding: 9px;
+  background: #f8efd9f7;
+  border: 1px solid #b38e42;
+  box-shadow: 0 2px 14px #47331433;
+}
+.wizard-buttons button:disabled {
+  opacity: 0.5;
+}
+.wizard-summary {
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+#app .wizard-summary .sum-row .v {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#app .sum-row .k {
+  font-size: 13px;
+}
+#quoteDoc {
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+#quoteDoc header {
+  text-align: center;
+  margin: 0 0 18px;
+}
+#quoteDoc h2 {
+  margin: 10px auto;
+}
+.quote-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.quote-table th,
+.quote-table td {
+  padding: 8px;
+  border-bottom: 1px solid #a08756;
+  text-align: left;
+}
+.quote-table :last-child:is(td, th) {
+  text-align: right;
+}
+.quote-table td:last-child {
+  white-space: nowrap;
+}
+.quote-table button {
+  text-align: left;
+}
+.quote-table button:hover {
+  text-decoration: underline;
+}
+.totals {
+  max-width: 420px;
+  margin: 18px 0 18px auto;
+  break-inside: avoid;
+}
+.totals p {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.totals p:last-child {
+  border-top: 1px solid #93713f;
+  font-size: 17px;
+}
+.quote-note {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.annex {
+  break-before: page;
+  text-align: center;
+  padding: 8px;
+}
+.annex img {
+  margin: auto;
+  max-height: 245mm;
+}
+#viewer {
+  margin: auto;
+  max-width: 96vw;
+  width: 1060px;
+  background: #241a0d;
+  color: #ffdf89;
+  border: 1px solid #caa45a;
+  overflow: hidden;
+}
+#viewer::backdrop {
+  background: #140d05db;
+}
+#viewer div {
+  padding: 10px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  font-size: 14px;
+}
+#viewer strong {
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#viewer button {
+  white-space: nowrap;
+}
+#viewer section {
+  overflow: auto;
+  max-height: 78dvh;
+  background: #fff9ea;
+  overscroll-behavior: contain;
+}
+#detail {
+  object-fit: contain;
+  margin: auto;
+  max-height: 78dvh;
+  cursor: zoom-in;
+  width: 100%;
+  height: 70dvh;
+}
+#viewer.large #detail {
+  width: max(1600px, 180%);
+  max-height: none;
+  max-width: none;
+  height: auto;
+  cursor: zoom-out;
+}
+#toast {
+  position: fixed;
+  bottom: 90px;
+  background: #36220e;
+  color: #ffecae;
+  z-index: 2000;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 12px 18px;
+  border: 1px solid #d7af5e;
+}
+@media (max-width: 900px) {
+  .wizard-summary {
+    overflow: visible;
+    max-height: none;
+  }
+  .block-size .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .customer-form,
+  #extra {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 620px) {
+  #app .view-panel {
+    padding: 6px;
+  }
+  .wizard-main .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .wizard-main .block-size .choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .opt-card .inside {
+    padding: 7px;
+  }
+  .opt-name {
+    font-size: 15px;
+  }
+  .block-size .opt-note {
+    font-size: 10.5px;
+  }
+  .wiz-stepper {
+    max-height: 120px;
+    overflow: auto;
+  }
+  .wizard-buttons {
+    gap: 4px;
+    bottom: 0;
+    padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+  }
+  #app .wizard-buttons .btn,
+  .quote-toolbar .btn {
+    padding: 10px 6px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .quote-toolbar {
+    gap: 6px;
+    justify-content: center;
+  }
+  .refs {
+    gap: 5px;
+  }
+  .modes .chip {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .block-size .enlarge {
+    padding: 2px;
+  }
+  #quoteDoc {
+    padding: 5px;
+  }
+  #quoteDoc h2 {
+    font-size: 18px;
+  }
+  .quote-table {
+    font-size: 11px;
+    table-layout: fixed;
+  }
+  .quote-table th,
+  .quote-table td {
+    padding: 5px 2px;
+  }
+  .quote-table td:last-child {
+    white-space: normal;
+  }
+  .quote-table :is(td, th):nth-child(3) {
+    width: 18%;
+  }
+  .quote-table :is(td, th):nth-child(2) {
+    width: 32%;
+  }
+  .totals p,
+  .totals p:last-child {
+    font-size: 13px;
+  }
+  .customer-form {
+    font-size: 12px;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+  #app #view-quote,
+  #app #quoteDoc {
+    padding: 0;
+    border: 0;
+    border-image: none;
+    background: white;
+    box-shadow: none;
+  }
+  #app #quoteDoc * {
+    background: white !important;
+    color: #171717 !important;
+    box-shadow: none;
+    text-shadow: none;
+  }
+  #app .quote-table {
+    font-size: 10px;
+  }
+  #app .quote-table :is(td, th) {
+    padding: 4px;
+  }
+  .quote-table tr {
+    break-inside: avoid;
+  }
+  #toast,
+  #viewer,
+  .wizard-buttons {
+    display: none !important;
+  }
+}
+.totals b {
+  white-space: nowrap;
+}
+#app .block-door .sample {
+  aspect-ratio: 1.3;
+  object-fit: contain;
+}
+#app .block-type .sample {
+  aspect-ratio: 1.2;
+}
+#app .block-wall .opt-name,
+#app .block-surround .opt-name {
+  font-size: 14px;
+}
+#app .opt-code,
+#app .inside .opt-note,
+#app .dl-box div:last-child,
+#app .wiz-step-no,
+#app .quote-table {
+  font-family: 'Microsoft YaHei', system-ui, sans-serif;
+}
+@media (max-width: 620px) {
+  #app .wiz-stepper {
+    max-height: none;
+    gap: 4px;
+  }
+  #app .wstep {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #app .modes {
+    gap: 5px;
+  }
+  #app .modes button {
+    padding: 6px 7px;
+  }
+  .sample {
+    aspect-ratio: 1.6;
+  }
+  .wiz-step-head {
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  #app .wizard-buttons .btn {
+    padding: 9px 4px;
+    font-size: 11px;
+  }
+  .wizard-main .block-size .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  #app #quoteDoc * {
+    font-family: 'Microsoft YaHei', sans-serif;
+  }
+  #app #quoteDoc .quote-table {
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  #app #quoteDoc .quote-table :is(td, th) {
+    padding: 3px;
+  }
+  #app #quoteDoc header {
+    margin-bottom: 9px;
+  }
+  #app #quoteDoc .totals {
+    margin: 8px 0 8px auto;
+  }
+  #app #quoteDoc .totals p {
+    font-size: 12px;
+    padding: 2px 0;
+  }
+  #app #quoteDoc .quote-note {
+    font-size: 10px;
+  }
+}
+
+@media print {
+  #app #quoteDoc .quote-table th:last-child,
+  #app #quoteDoc .quote-table tbody tr:first-child td:nth-child(3) {
+    white-space: nowrap;
+  }
+}

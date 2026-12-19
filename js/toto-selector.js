@@ -1,0 +1,571 @@
+;(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const a = document.currentScript.dataset.series === 'Sazana'
+  const plans = window.totoPlans,
+    catalog = totoCatalog(a, plans)
+  const { series, steps, build, base } = catalog
+  const escape = (x) =>
+    String(x ?? '').replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    )
+  const yen = (n) => '¥' + n.toLocaleString('en-US')
+  const diff = (n) => (n ? (n < 0 ? '−' : '+') + yen(Math.abs(n)) : '±¥0')
+  let state = {},
+    planPosition = {},
+    extras = [],
+    step = 0,
+    lang = 'both',
+    quote = false,
+    mode = 'free',
+    planId = '',
+    cold = false,
+    q,
+    timer
+  const tr = (s, l = lang) => {
+    const [zh, ja] = s.split('|')
+    return !ja || ja === zh || l === 'zh' ? zh : l === 'ja' ? ja : zh + ' / ' + ja
+  }
+  const word = (s) => tr(s, lang === 'ja' ? 'ja' : 'zh')
+  function tell(message) {
+    $('toast').textContent = message
+    $('toast').hidden = false
+    clearTimeout(timer)
+    timer = setTimeout(() => ($('toast').hidden = true), 4200)
+  }
+  function update() {
+    q = build(planId ? { plan: planId, cold, ...planPosition } : state, extras, Number($('rate').value))
+    if (!planId) state = q.sel
+    const values = {
+      Type: q.sel.type,
+      Size: q.sel.size,
+      Door: q.sel.pos + ' · ' + q.sel.stand,
+      Base: yen(q.basic),
+      Opt: yen(q.opt),
+      JPY: yen(q.total),
+      Inc: yen(q.inc),
+      RMB: q.rmb === null ? '—' : '￥' + q.rmb.toLocaleString('en-US'),
+    }
+    Object.entries(values).forEach(([k, v]) => ($('sum' + k).textContent = v))
+    $('warnings').innerHTML = q.issues.map((x) => '<p>' + escape(tr(x)) + '</p>').join('')
+    $('quickQuote').textContent =
+      word('报价|見積') + ' ' + (q.rmb === null ? yen(q.total) : 'RMB ' + q.rmb.toLocaleString('en-US'))
+  }
+  const pages = (nums) =>
+    '<div class="refs"><span>' +
+    word('手册原页|カタログ') +
+    '</span>' +
+    nums.map((n) => '<button data-img="' + n + '">P.' + n + '</button>').join('') +
+    '</div>'
+  function card(key, id, name, desc, price, img, on, reason, tag = '') {
+    return (
+      '<div class="choice"><button class="opt-card' +
+      (on ? ' on' : '') +
+      (reason ? ' disabled' : '') +
+      '" data-key="' +
+      key +
+      '" data-value="' +
+      id +
+      '" aria-pressed="' +
+      on +
+      '" ' +
+      (reason ? 'disabled' : '') +
+      '>' +
+      (img ? '<img class="sample" src="img/' + img + '.webp" alt="' + escape(name) + '">' : '') +
+      '<span class="inside"><b class="opt-name">' +
+      escape(name) +
+      '</b>' +
+      (desc ? '<small class="opt-note">' + escape(desc) + '</small>' : '') +
+      (tag ? '<small class="opt-code">' + escape(tag) + '</small>' : '') +
+      (reason
+        ? '<small class="reason">' + escape(tr(reason)) + '</small>'
+        : price
+          ? '<strong class="opt-price">' + price + '</strong>'
+          : '') +
+      '</span></button>' +
+      (img
+        ? '<button class="enlarge" data-img="' +
+          img +
+          '" data-title="' +
+          escape(name) +
+          '" aria-label="' +
+          escape(word('放大|拡大') + ' ' + name) +
+          '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22M6 10H14M10 6V14"/></svg></button>'
+        : '') +
+      '</div>'
+    )
+  }
+  function block(g) {
+    const k = g.key
+    return (
+      '<section class="opt-block block-' +
+      k +
+      '"><h4 class="dim-title">' +
+      escape(tr(g.title)) +
+      '</h4>' +
+      (g.note ? '<p class="step-note">' + escape(tr(g.note)) + '</p>' : '') +
+      '<div class="choices">' +
+      g.options
+        .map((o) => {
+          const size = k === 'size',
+            type = k === 'type',
+            showCode = !['size', 'type', 'pos', 'stand', 'layout'].includes(k)
+          const title = size || type || k === 'pos' ? o.id : word(o.label)
+          const sub =
+            size || type || k === 'pos'
+              ? tr(o.label)
+              : lang === 'both' && o.label.includes('|') && tr(o.label, 'ja') !== title
+                ? tr(o.label, 'ja')
+                : ''
+          const price = type
+            ? yen(base(o.id, q.sel.size))
+            : k === 'size' || !showCode || (!o.price && (!o.code || k === 'color'))
+              ? ''
+              : diff(o.price)
+          return card(
+            k,
+            o.id,
+            title,
+            sub,
+            price,
+            o.img,
+            g.pick.id === o.id,
+            o.reason,
+            showCode ? o.code : '',
+          )
+        })
+        .join('') +
+      '</div></section>'
+    )
+  }
+  function planView() {
+    const pick = q.plan
+    return (
+      '<div class="opt-block"><h4 class="dim-title">' +
+      tr('手册实景方案|セットプラン') +
+      '</h4><p class="step-note">' +
+      tr(
+        '整套按手册合计计价，点击页码核对明细。切回自由选配可恢复此前选择。|カタログのセット価格です。自由選択の内容は保持されます。',
+      ) +
+      '</p>' +
+      '<div class="modes">' +
+      [false, true]
+        .map(
+          (v) =>
+            '<button data-cold="' +
+            Number(v) +
+            '" class="chip ' +
+            (v === cold ? 'on' : '') +
+            '">' +
+            tr(v ? '寒冷地区|寒冷地' : '一般地区|一般地') +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      (pick
+        ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
+        : '') +
+      '<div class="choices plans">' +
+      plans
+        .map((p) =>
+          card(
+            'plan',
+            p.id,
+            p.id + ' · ' + p.type + ' ' + p.size,
+            'P.' + p.page,
+            yen(cold ? p.cold : p.total),
+            p.id,
+            pick?.id === p.id,
+          ),
+        )
+        .join('') +
+      '</div></div>' +
+      q.groups
+        .filter((g) => ['pos', 'stand'].includes(g.key))
+        .map(block)
+        .join('')
+    )
+  }
+  function custom() {
+    return (
+      '<section class="opt-block"><h4 class="dim-title">' +
+      tr('补充手册项目|追加明細') +
+      '</h4><p class="step-note">' +
+      tr(
+        '窗框、管件、特殊安装等未列项目，可对照原页填写未税差价。手填项需另行核对适配及重复计费。|窓枠・配管等は税抜差額を入力し、重複と取付条件を確認してください。',
+      ) +
+      '</p>' +
+      extras
+        .map(
+          (x, i) =>
+            '<p class="current">' +
+            escape(x.code + ' · ' + x.label) +
+            ' ' +
+            diff(x.price) +
+            ' <button data-del="' +
+            i +
+            '">' +
+            word('移除|削除') +
+            '</button></p>',
+        )
+        .join('') +
+      '<form id="extra"><input required name="part" maxlength="32" placeholder="' +
+      word('品番或页码|品番・ページ') +
+      '"><input required name="label" maxlength="60" placeholder="' +
+      word('项目名称|品名') +
+      '"><input required name="cost" min="-999999" max="9999999" type="number" placeholder="' +
+      word('未税差价|税抜差額') +
+      ' JPY"><button class="btn btn-line">' +
+      word('加入|追加') +
+      '</button></form></section>'
+    )
+  }
+  function render() {
+    update()
+    const set = mode === 'plans'
+    $('wizStepper').innerHTML = steps
+      .map(
+        (s, i) =>
+          '<button class="wstep ' +
+          (step === i ? 'on' : '') +
+          '" data-step="' +
+          i +
+          '">' +
+          (i + 1) +
+          ' ' +
+          word(s.name) +
+          '</button>',
+      )
+      .join('')
+    const header =
+      '<div class="wiz-step-head"><div class="wiz-step-no">STEP ' +
+      String(step + 1).padStart(2, '0') +
+      ' / ' +
+      steps.length +
+      '　·　' +
+      q.model +
+      '</div><h3>' +
+      tr(steps[step].name) +
+      '</h3></div>'
+    const modes = step
+      ? ''
+      : '<div class="modes"><button data-mode="free" class="chip ' +
+        (!set ? 'on' : '') +
+        '">' +
+        tr('自由选配|自由選択') +
+        '</button><button class="chip ' +
+        (set ? 'on' : '') +
+        '" data-mode="plans">' +
+        tr('实景方案|セットプラン') +
+        ' · 18</button></div>'
+    let content = header + modes
+    if (set) content += planView()
+    else {
+      content += pages(steps[step].pages)
+      if (!step)
+        content +=
+          '<p class="step-note">' +
+          tr(
+            '切换型号或尺寸会恢复对应标配。图片右上角可放大。|サイズ・タイプ変更で基本仕様に戻ります。写真右上で拡大。',
+          ) +
+          '</p>'
+      if (step === 2)
+        content +=
+          '<p class="step-note">' +
+          tr('跳色方案由主墙和周边墙板共同计价。|アクセントは周辺パネルと合わせて計算します。') +
+          '</p>'
+      if (step === 6)
+        content +=
+          '<p class="step-note">' +
+          tr(
+            '选择全室清洁时会匹配暖房换气设备，合计包含联动差价。|浴室クリアキープ選択時は対応する換気設備に変更します。',
+          ) +
+          '</p>'
+      if (step === 13) content += custom()
+      content += q.groups
+        .filter((g) => g.step === step)
+        .map(block)
+        .join('')
+    }
+    $('wizBody').innerHTML = content
+    $('btnPrev').disabled = step === 0 && !set
+    $('btnNext').hidden = set || step === steps.length - 1
+    $('btnFinish').hidden = !$('btnNext').hidden
+    $('btnPrev').textContent = word('← 上一步|← 前へ')
+    $('btnNext').textContent = word('下一步 →|次へ →')
+    $('btnFinish').textContent = $('sumToQuote').textContent = word('生成报价单|見積書作成')
+    $('sumCopy').textContent = word('复制选型清单|仕様をコピー')
+    $('btnBack').textContent = word('← 返回选型|← 選択へ')
+    $('reset').textContent = word('重置|リセット')
+    if (quote) renderQuote()
+  }
+  function scrollApp() {
+    $('app').scrollIntoView({ behavior: 'instant', block: 'start' })
+  }
+  function go(n) {
+    if (planId) {
+      if (!confirm(word('返回自由选配并恢复原来的选择？|自由選択に戻りますか？'))) return
+      mode = 'free'
+      planId = ''
+    }
+    step = n
+    render()
+    scrollApp()
+  }
+  function tab(value) {
+    quote = value === 'quote'
+    document
+      .querySelectorAll('[data-view]')
+      .forEach((b) => b.classList.toggle('active', value === b.dataset.view))
+    $('view-wizard').classList.toggle('active', !quote)
+    $('view-quote').classList.toggle('active', quote)
+    render()
+    scrollApp()
+  }
+  function choose(key, id) {
+    const old = q
+    if (key === 'plan') {
+      planId = id
+    } else if (planId) {
+      planPosition[key] = id
+    } else if (key === 'size' || key === 'type') {
+      if (state[key] === id) return
+      const next = { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
+      if (
+        (q.opt || extras.length) &&
+        !confirm(
+          word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'),
+        )
+      )
+        return
+      state = next
+      extras = []
+    } else {
+      state = { ...state, [key]: id }
+      if (key === 'layout' && id !== '0' && old.sel.layout === '0') delete state.surround
+      if (key === 'door') delete state.finish
+      if (key === 'color' && !a) delete state.head
+      if (key === 'clean' && old.sel.clean === 'JLH11') delete state.drain
+    }
+    render()
+    const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && old.sel[g.key] !== g.pick.id)
+    if (changed.length && !['size', 'type', 'plan'].includes(key))
+      tell(word('已联动调整 |連動変更 ') + changed.map((g) => word(g.title)).join('、'))
+    if (key === 'plan') scrollApp()
+  }
+  function show(img, title) {
+    $('caption').textContent = title || 'TOTO ' + series + ' · P.' + img
+    $('detail').src = 'img/' + img + '.webp'
+    $('detail').alt = $('caption').textContent
+    $('viewer').classList.remove('large')
+    $('viewer').showModal()
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    const { img, title, view, lang: l, key, value, step: s, mode: m, cold: c, del } = b.dataset
+    if (img) show(img, title)
+    else if (view) tab(view)
+    else if (l) {
+      lang = l
+      document.querySelectorAll('[data-lang]').forEach((x) => x.classList.toggle('active', x === b))
+      render()
+    } else if (s != null) go(+s)
+    else if (key) choose(key, value)
+    else if (m) {
+      mode = m
+      planId = m === 'plans' ? planId || plans[0].id : ''
+      render()
+    } else if (c != null) {
+      cold = c === '1'
+      render()
+    } else if (del != null) {
+      extras.splice(+del, 1)
+      render()
+    }
+  })
+  $('wizBody').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const f = new FormData(e.target),
+      code = f.get('part').trim(),
+      label = f.get('label').trim(),
+      price = Number(f.get('cost'))
+    if (!code || !label || !Number.isInteger(price) || q.total + price <= 0)
+      return tell(word('请核对品番、名称和金额|入力内容を確認'))
+    if (q.lines.some((x) => x.code?.toUpperCase() === code.toUpperCase()))
+      return tell(word('已存在相同品番|品番が重複しています'))
+    extras.push({ code, label, price, title: '手填项目|追加明細', step: 13, manual: true })
+    render()
+  })
+  $('btnPrev').onclick = () => go(Math.max(0, step - 1))
+  $('btnNext').onclick = () => go(Math.min(steps.length - 1, step + 1))
+  for (const id of ['btnFinish', 'sumToQuote', 'quickQuote']) $(id).onclick = () => tab('quote')
+  $('btnBack').onclick = () => tab('wizard')
+  $('reset').onclick = () => {
+    if (!confirm(word('清空当前选配和手填项？|選択をリセットしますか？'))) return
+    step = 0
+    mode = 'free'
+    planId = ''
+    planPosition = {}
+    cold = false
+    state = {}
+    extras = []
+    tab('wizard')
+  }
+  $('zoom').onclick = $('detail').onclick = () => $('viewer').classList.toggle('large')
+  $('close').onclick = () => $('viewer').close()
+  $('viewer').onclick = (e) => {
+    if (e.target === $('viewer')) $('viewer').close()
+  }
+  $('navToggle').onclick = () =>
+    $('navToggle').setAttribute('aria-expanded', $('navLinks').classList.toggle('open'))
+  $('year').textContent = new Date().getFullYear()
+  for (const id of ['rate', 'quoteRate'])
+    $(id).oninput = (e) => {
+      $(id === 'rate' ? 'quoteRate' : 'rate').value = e.target.value
+      update()
+      if (quote) renderQuote()
+    }
+  const customer = () => ['customerName', 'customerPhone', 'customerNote'].map((id) => $(id).value)
+  const stamp = () => new Date().toLocaleDateString('sv-SE')
+  const heading = () => ['项目|項目', '规格|仕様', '品番|品番', '未税日元|税抜円'].map((x) => tr(x))
+  function rows() {
+    const d = catalog.dims[q.sel.size]
+    return [
+      [
+        tr('基本规格|基本仕様'),
+        q.sel.type + ' ' + q.sel.size + ' · ' + d[0] + ' × ' + d[1] + ' mm',
+        q.model,
+        q.basic,
+      ],
+      ...q.lines.map((l) => [tr(l.title), l.manual ? l.label : tr(l.label), l.code, l.price]),
+    ]
+  }
+  function totals() {
+    return [
+      [tr('选项合计|オプション'), q.opt],
+      [tr('未税日元|税抜円'), q.total],
+      [tr('含税日元|税込円') + ' (10%)', q.inc],
+      ...(q.rmb === null
+        ? []
+        : [
+            [tr('汇率|為替') + ' JPY → CNY', $('rate').value],
+            [tr('大陆含安装参考价|中国本土・据付人工費込') + ' CNY', q.rmb],
+          ]),
+    ]
+  }
+  const notes = () => [
+    tr(
+      '2026.12 版 · 日元标价另计组装费。金额仅供参考，订购前请核对安装条件、配套件与供货时间。|2026.12 版・組立費別途。発注前に取付条件、部材と納期をご確認ください。',
+    ),
+    ...q.issues.map((x) => tr(x)),
+    ...(!planId && extras.length ? [tr('手填项目未经自动适配核对。|追加明細は要確認。')] : []),
+  ]
+  function exportRows() {
+    return [
+      ['TOTO ' + series, stamp(), q.model],
+      ['客户 / お名前', '电话 / 電話', '备注 / 備考'],
+      customer(),
+      heading(),
+      ...rows(),
+      ...totals().map(([label, n]) => [label, '', '', n]),
+      ...notes().map((x) => [x]),
+    ]
+  }
+  function renderQuote() {
+    const fields = customer().map(escape)
+    $('quoteDoc').innerHTML =
+      '<header><small>TOTO　/　' +
+      series.toUpperCase() +
+      '　·　' +
+      stamp() +
+      '</small><h2>' +
+      tr('整体浴室报价单|システムバス見積書') +
+      '</h2><p>' +
+      fields.filter(Boolean).join('　·　') +
+      '</p></header>' +
+      '<table class="quote-table"><thead><tr>' +
+      heading()
+        .map((x) => '<th>' + x + '</th>')
+        .join('') +
+      '</tr></thead><tbody>' +
+      rows()
+        .map(
+          (r, i) =>
+            '<tr><td><button data-edit="' +
+            (q.lines[i - 1]?.step ?? 0) +
+            '">' +
+            escape(r[0]) +
+            '</button></td><td>' +
+            escape(r[1]) +
+            '</td><td>' +
+            escape(r[2] || '—') +
+            '</td><td>' +
+            yen(r[3]) +
+            '</td></tr>',
+        )
+        .join('') +
+      '</tbody></table><div class="totals">' +
+      totals()
+        .map(([label, n]) => '<p><span>' + label + '</span><b>' + n.toLocaleString('en-US') + '</b></p>')
+        .join('') +
+      '</div>' +
+      notes()
+        .map((x) => '<p class="quote-note">' + escape(x) + '</p>')
+        .join('') +
+      (q.plan
+        ? '<section class="annex"><h3>' +
+          q.plan.id +
+          ' · P.' +
+          q.plan.page +
+          '</h3><img src="img/' +
+          q.plan.page +
+          '.webp" alt="' +
+          q.plan.id +
+          '"></section>'
+        : '')
+  }
+  $('quoteDoc').onclick = (e) => {
+    const b = e.target.closest('[data-edit]')
+    if (b) {
+      step = +b.dataset.edit
+      tab('wizard')
+    }
+  }
+  for (const id of ['customerName', 'customerPhone', 'customerNote']) $(id).oninput = renderQuote
+  $('btnPrint').onclick = () => window.print()
+  $('btnCsv').onclick = () => {
+    const cell = (x) => {
+      let v = String(x ?? '')
+      if (typeof x === 'string' && /^\s*[=+@\-]/.test(v)) v = "'" + v
+      return '"' + v.replace(/"/g, '""') + '"'
+    }
+    const csv = exportRows()
+      .map((r) => r.map(cell).join(','))
+      .join('\r\n')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
+    link.download = series + '-' + q.model + '-' + stamp() + '.csv'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1500)
+  }
+  $('sumCopy').onclick = async () => {
+    const text = exportRows()
+      .map((r) => r.join('\t'))
+      .join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const box = document.createElement('textarea')
+      box.value = text
+      document.body.append(box)
+      box.select()
+      const ok = document.execCommand('copy')
+      box.remove()
+      if (!ok) return tell(word('请使用 CSV 导出|CSV をご利用ください'))
+    }
+    tell(word('选型清单已复制|コピーしました'))
+  }
+  render()
+})()

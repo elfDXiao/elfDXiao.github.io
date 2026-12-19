@@ -1,5 +1,16 @@
 # TOTO Sazana（サザナ）选型报价系统
 
+## 2026.12 版
+
+当前入口使用 `../js/toto-catalog.js` 处理适配和日元差价，`../js/toto-selector.js` 渲染选项和导出报价，`../css/toto-selector.css` 叠加在公共主题上。案例价格在 `data/plans.js`，门型和门位移动矩阵在 `data/doors.js`。页面图与选项实图来自本期手册。
+
+在仓库根目录运行 `node js/toto-catalog.test.cjs`，检查两个系列的标配、案例复算、单选差价和联动状态。案例模式采用手册一般地或寒冷地的整套总额。自由选配采用一般地标价，未列的工程部件可在最后一步补录。网盘入口沿用资料库存档，价格核对使用当前页面的手册原页。
+
+## 旧版归档
+
+下文及本目录旧的 `js/`、`test/`、`data/products.js` 仅供历史追溯，已退出线上计价流程。
+
+
 > 部署目标：`elfDXiao.github.io/sazana-selector/`
 > 基准范例：toto-synla（同为 TOTO 体系：タイプ×サイズ本体价矩阵 + セレクト記号选项），遵循《选型系统构建规范》
 > 数据源：TOTO サザナ（Sazana）システムバスルーム 2025.12 価格掲載版（176 页）；`data/sazana-data.json`（data-analyst，pdfplumber 无乱码）+ `研究文档-Sazana选型流程.md`（t18）
