@@ -1,5 +1,15 @@
 # TOTO シャワールーム（Shower Room）选型报价系统
 
+## 2026.12 版
+
+线上入口使用 js/catalog.js 与公共 js/toto-selector.js。按 P.15–20、23–24 组合 JSV 品番、门位、排水及差价。P.9–14、22 的十套方案按明细计价，可载入后继续修改。K 型仅含淋浴房。尺寸为室内净尺寸，安装空间以 P.32–37 为准。外接设备、额外工程费及未列配件需单独核对。人民币沿用本站淋浴房估算规则。
+
+从站点根目录运行 `node shower-selector/test/catalog.test.cjs` 校验当前版本。
+
+## 旧版归档
+
+下文及旧 products.js、price.js、quote.js、wizard.js 和对应测试仅供历史追溯。
+
 > 部署目标：`elfDXiao.github.io/shower-selector/`
 > 基准范例：toto-synla（同为 TOTO 品牌，JSV 品番体系、タイプ×サイズ矩阵），遵循《选型系统构建规范》
 > 数据源：TOTO シャワールーム／押入れシャワールーム（2026.6・2026.8 発売予定，7 页）；`data/shower-data.json`（data-analyst）+ `研究文档-Shower选型流程.md`（t6）

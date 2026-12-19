@@ -2,8 +2,9 @@
   'use strict'
   const $ = (id) => document.getElementById(id)
   const a = document.currentScript.dataset.series === 'Sazana'
-  const plans = window.totoPlans,
-    catalog = totoCatalog(a, plans)
+  const shower = document.currentScript.dataset.series === 'Shower Room'
+  const catalog = shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  const plans = catalog.plans || window.totoPlans
   const { series, steps, build, base } = catalog
   const escape = (x) =>
     String(x ?? '').replace(
@@ -118,22 +119,14 @@
               : lang === 'both' && o.label.includes('|') && tr(o.label, 'ja') !== title
                 ? tr(o.label, 'ja')
                 : ''
-          const price = type
-            ? yen(base(o.id, q.sel.size))
-            : k === 'size' || !showCode || (!o.price && (!o.code || k === 'color'))
-              ? ''
-              : diff(o.price)
-          return card(
-            k,
-            o.id,
-            title,
-            sub,
-            price,
-            o.img,
-            g.pick.id === o.id,
-            o.reason,
-            showCode ? o.code : '',
-          )
+          const price = o.reason
+            ? ''
+            : type
+              ? yen(base(o.id, q.sel.size))
+              : k === 'size' || !showCode || (!o.price && (!o.code || k === 'color'))
+                ? ''
+                : diff(o.price)
+          return card(k, o.id, title, sub, price, o.img, g.pick.id === o.id, o.reason, showCode ? o.code : '')
         })
         .join('') +
       '</div></section>'
@@ -149,20 +142,24 @@
         '整套按手册合计计价，点击页码核对明细。切回自由选配可恢复此前选择。|カタログのセット価格です。自由選択の内容は保持されます。',
       ) +
       '</p>' +
-      '<div class="modes">' +
-      [false, true]
-        .map(
-          (v) =>
-            '<button data-cold="' +
-            Number(v) +
-            '" class="chip ' +
-            (v === cold ? 'on' : '') +
-            '">' +
-            tr(v ? '寒冷地区|寒冷地' : '一般地区|一般地') +
-            '</button>',
-        )
-        .join('') +
-      '</div>' +
+      (shower
+        ? '<div class="modes"><button class="chip" data-mode="edit">' +
+          tr('以此方案继续选配|このプランを編集') +
+          '</button></div>'
+        : '<div class="modes">' +
+          [false, true]
+            .map(
+              (v) =>
+                '<button data-cold="' +
+                Number(v) +
+                '" class="chip ' +
+                (v === cold ? 'on' : '') +
+                '">' +
+                tr(v ? '寒冷地区|寒冷地' : '一般地区|一般地') +
+                '</button>',
+            )
+            .join('') +
+          '</div>') +
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
         : '') +
@@ -258,11 +255,14 @@
         (set ? 'on' : '') +
         '" data-mode="plans">' +
         tr('实景方案|セットプラン') +
-        ' · 18</button></div>'
+        ' · ' +
+        plans.length +
+        '</button></div>'
     let content = header + modes
     if (set) content += planView()
     else {
-      content += pages(steps[step].pages)
+      const current = steps[step]
+      content += pages(q.sel.type === 'K' && current.closet ? current.closet : current.pages)
       if (!step)
         content +=
           '<p class="step-note">' +
@@ -270,23 +270,24 @@
             '切换型号或尺寸会恢复对应标配。图片右上角可放大。|サイズ・タイプ変更で基本仕様に戻ります。写真右上で拡大。',
           ) +
           '</p>'
-      if (step === 2)
+      if (!shower && step === 2)
         content +=
           '<p class="step-note">' +
           tr('跳色方案由主墙和周边墙板共同计价。|アクセントは周辺パネルと合わせて計算します。') +
           '</p>'
-      if (step === 6)
+      if (!shower && step === 6)
         content +=
           '<p class="step-note">' +
           tr(
             '选择全室清洁时会匹配暖房换气设备，合计包含联动差价。|浴室クリアキープ選択時は対応する換気設備に変更します。',
           ) +
           '</p>'
-      if (step === 13) content += custom()
+      if (!shower && step === steps.length - 1) content += custom()
       content += q.groups
         .filter((g) => g.step === step)
         .map(block)
         .join('')
+      if (shower && step === steps.length - 1) content += custom()
     }
     $('wizBody').innerHTML = content
     $('btnPrev').disabled = step === 0 && !set
@@ -333,10 +334,10 @@
       if (state[key] === id) return
       const next = { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
       if (
-        (q.opt || extras.length) &&
-        !confirm(
-          word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'),
-        )
+        (q.opt ||
+          extras.length ||
+          (shower && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
+        !confirm(word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'))
       )
         return
       state = next
@@ -344,6 +345,8 @@
     } else {
       state = { ...state, [key]: id }
       if (key === 'layout' && id !== '0' && old.sel.layout === '0') delete state.surround
+      if (shower && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
+        delete state.faucet
       if (key === 'door') delete state.finish
       if (key === 'color' && !a) delete state.head
       if (key === 'clean' && old.sel.clean === 'JLH11') delete state.drain
@@ -373,7 +376,15 @@
       render()
     } else if (s != null) go(+s)
     else if (key) choose(key, value)
-    else if (m) {
+    else if (m === 'edit' && shower && planId) {
+      if (extras.length && !confirm(word('使用该方案会清除此前手填项，继续吗？|追加明細を消去しますか？')))
+        return
+      state = { ...q.sel }
+      extras = []
+      planId = ''
+      mode = 'free'
+      go(1)
+    } else if (m) {
       mode = m
       planId = m === 'plans' ? planId || plans[0].id : ''
       render()
@@ -395,7 +406,7 @@
       return tell(word('请核对品番、名称和金额|入力内容を確認'))
     if (q.lines.some((x) => x.code?.toUpperCase() === code.toUpperCase()))
       return tell(word('已存在相同品番|品番が重複しています'))
-    extras.push({ code, label, price, title: '手填项目|追加明細', step: 13, manual: true })
+    extras.push({ code, label, price, title: '手填项目|追加明細', step: steps.length - 1, manual: true })
     render()
   })
   $('btnPrev').onclick = () => go(Math.max(0, step - 1))
@@ -431,11 +442,11 @@
   const stamp = () => new Date().toLocaleDateString('sv-SE')
   const heading = () => ['项目|項目', '规格|仕様', '品番|品番', '未税日元|税抜円'].map((x) => tr(x))
   function rows() {
-    const d = catalog.dims[q.sel.size]
+    const d = q.dimensions || catalog.dims[q.sel.size]
     return [
       [
         tr('基本规格|基本仕様'),
-        q.sel.type + ' ' + q.sel.size + ' · ' + d[0] + ' × ' + d[1] + ' mm',
+        q.sel.type + ' ' + q.sel.size + ' · ' + (shower ? d.join(' × ') : d[0] + ' × ' + d[1]) + ' mm',
         q.model,
         q.basic,
       ],
@@ -481,7 +492,7 @@
       '　·　' +
       stamp() +
       '</small><h2>' +
-      tr('整体浴室报价单|システムバス見積書') +
+      tr(catalog.quoteTitle || '整体浴室报价单|システムバス見積書') +
       '</h2><p>' +
       fields.filter(Boolean).join('　·　') +
       '</p></header>' +
