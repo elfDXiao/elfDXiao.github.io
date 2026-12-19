@@ -142,10 +142,68 @@
  <select class="mini-select" aria-label="${esc(label)}" data-pref="${idx}">${items.map((v, i) => `<option value="${i}" ${o === v ? 'selected' : ''}>${name(v)}</option>`).join('')}</select>
  <div class="pair"><span class="amount">${delta(o.value)}</span><button class="btn btn-solid add" data-add="${key}" data-index="${m.custom[key].indexOf(o)}">＋ ${t('加入|追加', true)}</button></div></div></div>`;
   }
-  function lists(key, header, hint, filter = () => true) {
+  const areaNames = {
+    floor: '地柜|下台',
+    upper: '吊柜|吊戸棚',
+    storage: '周边收纳|周辺収納',
+    accessory: '配件|小物',
+  };
+  function measurements(area) {
+    const input = (key, label) =>
+      `<label class="measure">${t(label, true)} (mm)<input type="text" inputmode="numeric" maxlength="6" data-measure="${key}" placeholder="${t('填写净尺寸|寸法を入力', true)}" value="${esc(s.measures[key])}"></label>`;
+    if (area === 'storage' && m.spans.some((b) => b.area === area))
+      return input('storage', '本排可用净宽|有効間口');
+    if (area !== 'upper') return '';
+    const on = (side) => m.chosen.upper.some((o) => o.place === side);
+    return (
+      (on('other') ? input('other', '另墙可用净宽|別壁の有効幅') : '') +
+      (s.hood === 'none' && (on('main') || on('hot')) ? input('hood', '自备烟机占宽|支給フード幅') : '')
+    );
+  }
+  function meter(b) {
+    const over = b.diff !== null && b.diff < 0;
+    const incomplete = b.uncertain && !over;
+    const fix = page === 9 ? null : window.StediaChecks.correction(m, b);
+    const offer = fix
+      ? `<button class="btn btn-line fix-width" data-fix="${m.spans.indexOf(b)}">${t('改用同款|同仕様に変更', true)} · ${t(fix.original.title, true)} #${fix.index + 1}　${fix.original.width * 10} → ${fix.option.width * 10} mm</button>`
+      : '';
+    return `<div class="measure-row ${over ? 'over' : ''}">
+    <div class="pair"><b>${t(b.label, true)}</b><span>${b.used}${b.limit === null ? '' : ' / ' + b.limit} mm</span>
+    <strong>${incomplete ? t('仅计已知部分|一部のみ', true) : t(b.status, true)}</strong></div>
+    ${b.limit === null ? '' : `<div class="measure-track"><div style="width:${Math.min(100, (100 * b.used) / b.limit)}%"></div></div>`}
+    ${b.extra ? `<small>${t(b.extra)}</small>` : ''}${offer}</div>`;
+  }
+  function fit(area) {
+    const hints = m.notes
+      .filter((n) => n.area === area)
+      .sort((a, b) => Number(b.level === 'error') - Number(a.level === 'error'));
+    return (
+      m.spans
+        .filter((b) => b.area === area)
+        .map(meter)
+        .join('') + hints.map(note).join('')
+    );
+  }
+  function jumpBar() {
+    const flags = m.notes.filter((n) => n.area);
+    if (!flags.length) return '';
+    const bad = m.conflicts.length;
+    const links = [...new Set([...m.conflicts, ...flags].map((n) => n.area))];
+    return `<div class="fit-links no-print ${bad ? 'over' : ''}"><strong>${bad ? t('选型冲突|要修正', true) + ' × ' + bad : t('请复核|要確認', true)}</strong>
+    ${links.map((k) => `<button data-jump="${k}">${t(areaNames[k], true)} ↗</button>`).join('')}
+    ${bad ? `<div>${t(m.conflicts[0].msg, true)}</div>` : ''}</div>`;
+  }
+  function position(key, o, i) {
+    if (!o.location) return '';
+    const opts = m.custom[key].filter((x) => x.family === o.family);
+    if (opts.length === 1) return ' · ' + t(o.location, true);
+    return `<select class="position" data-locate="${key}" data-index="${i}" aria-label="${t('摆放位置|設置位置', true)} ${i + 1}">${opts.map((x) => `<option value="${m.custom[key].indexOf(x)}" ${x === o ? 'selected' : ''}>${t(x.location, true)}</option>`).join('')}</select>`;
+  }
+  function lists(key, header, hint, filter = () => true, area = key) {
     const arr = m.custom[key].filter(filter),
       sets = new Map();
     for (const o of arr) {
+      if (o.family && o.family !== o.id) continue;
       if (!sets.has(o.img)) sets.set(o.img, []);
       sets.get(o.img).push(o);
     }
@@ -153,11 +211,11 @@
       .map((id, i) => {
         const o = arr.find((x) => x.id === id);
         return o
-          ? `<div class="saved"><span>${t(o.name)} ${o.detail}</span><b>${delta(o.value)}</b><button data-remove="${key}" data-index="${i}">× ${t('移除|削除', true)}</button></div>`
+          ? `<div class="saved"><span>${key === 'extras' ? '' : '#' + (i + 1) + '　'}${key === 'floor' ? t(o.title, true) + ' · ' : ''}${t(o.name)} ${o.detail}${position(key, o, i)}</span><b>${delta(o.value)}</b><button data-remove="${key}" data-index="${i}">× ${t('移除|削除', true)}</button></div>`
           : '';
       })
       .join('');
-    return `<section class="opt-block field"><h3>${t(header)}</h3><p>${t(hint)}</p>${saved}<div class="pickers">${[...sets].map(([img, items]) => picker(key, items[0].page >= 177 ? t(items[0].name) : t(items[0].title), items, img)).join('')}</div></section>`;
+    return `<section class="opt-block field fit-section" id="fit-${area}"><h3>${t(header)}</h3><p>${t(hint)}</p>${measurements(area)}<div data-fit="${area}" aria-live="polite">${fit(area)}</div>${saved}<div class="pickers">${[...sets].map(([img, items]) => picker(key, items[0].page >= 177 ? t(items[0].name) : t(items[0].title), items, img)).join('')}</div></section>`;
   }
   function supplementary() {
     if (page === 7)
@@ -165,12 +223,12 @@
         lists(
           'floor',
           '自定义地柜拆分|下台割付',
-          '选填，每次添加一个柜体。型号变更需另核差价，按套餐购买可跳过。|任意追加。基本仕様のままなら不要です。',
+          '沿用套餐可跳过。自定义时请列全地柜，洗碗机自动计宽。L 型或双排可在已选清单调整位置。|標準なら不要。割付時は下台をすべて追加。食洗機は自動加算。L型・2列は追加後に位置を選択。',
         ) +
         lists(
           'upper',
           '单独增购吊柜|吊戸棚の追加',
-          '仅在套餐之外需要增设吊柜时添加，单价按厨房侧等级。|別途追加する場合のみ。キッチン側グレードで計算。',
+          '套餐外增购，按厨房侧等级计价。加入后可调整安装位置，烟机只占灶侧。|追加分はキッチン側グレードで計算。位置は追加後に変更できます。フードはコンロ側のみ。',
         )
       );
     if (page === 8)
@@ -180,12 +238,14 @@
           '周边收纳|周辺収納',
           '尺寸为宽 × 深。按厨房侧门板等级计价，组合图以手册示例为准。|間口×奥行。キッチン側のグレードで計算。',
           (o) => o.page >= 177,
+          'storage',
         ) +
         lists(
           'extras',
           '小配件与照明|小物・照明',
           '抽屉配件按柜体自身宽度选择，米箱需柜宽至少 45 cm。|小物はキャビネット間口を確認。ライザーは幅45 cm以上。',
           (o) => o.page < 177,
+          'accessory',
         )
       );
     return '';
@@ -207,7 +267,7 @@
     `<div class="pair sum-row ${cls}"><span>${key}</span><b>${val}</b></div>`;
   function stats() {
     const q = K.total(m, form.rate),
-      partial = q.unknown.length > 0;
+      partial = q.unknown.length > 0 || m.conflicts.length;
     if (q.base === null && !q.ex)
       return '<div class="pending">' + t('浅进深套餐需单独询价。|奥行60 cmは別途見積です。') + '</div>';
     return `${pair(t('套餐基础价|基本価格', true), money(q.base))}${pair(t('调整与增购|変更・追加', true), q.extra ? delta(q.extra) : '¥0')}
@@ -216,11 +276,24 @@
  ${q.cny !== null ? pair('CNY ≈', '￥' + q.cny.toLocaleString('en-US'), 'rmb') : ''}
  ${partial ? `<div class="pending">${q.unknown.length} ${t('项待核，未计入小计|件は見積対象外')}<br>${[...new Set(q.unknown.map((l) => t(l.title, true)))].join(' · ')}</div>` : ''}`;
   }
+  function note(n) {
+    return `<p class="alert ${n.level === 'error' ? 'over' : ''}">${t(n.msg)}</p>`;
+  }
   function noteBox() {
-    return m.notes.map((n) => `<p class="alert">${t(n.msg)}</p>`).join('');
+    const audit = page === 9 ? m.spans.map(meter).join('') : '';
+    return (
+      audit +
+      m.notes
+        .filter((n) => page === 9 || !n.area)
+        .map(note)
+        .join('')
+    );
+  }
+  function dock() {
+    const q = K.total(m, form.rate);
+    return `${go(9, q.base === null && !q.ex ? t('待核 · 查看清单 ↗|要見積 ↗', true) : (q.unknown.length || m.conflicts.length ? t('小计|小計', true) : t('未税|税抜', true)) + ' ' + money(q.ex) + ' ↗')}${go(page + 1, (page === 8 ? t('报价单|見積書', true) : t('下一步|次へ', true)) + ' →', 'btn btn-solid')}`;
   }
   function summary() {
-    const q = K.total(m, form.rate);
     const label = t(K.layouts[s.layout][0], true),
       two = m.r.hot;
     return `<aside class="summary wizard-summary">
@@ -250,7 +323,7 @@
         <button class="btn btn-line" data-act="copy">${t('复制选型清单|選定内容をコピー', true)}</button>
       </div>
     </aside>
-    <div class="dock">${go(9, q.base === null && !q.ex ? t('待核 · 查看清单 ↗|要見積 ↗', true) : (q.unknown.length ? t('小计|小計', true) : t('未税|税抜', true)) + ' ' + money(q.ex) + ' ↗')}${go(page + 1, (page === 8 ? t('报价单|見積書', true) : t('下一步|次へ', true)) + ' →', 'btn btn-solid')}</div>`;
+    <div class="dock">${dock()}</div>`;
   }
   function report() {
     const rows = K.report(m, form, t);
@@ -258,7 +331,7 @@
  <button class="btn btn-line" data-act="copy">${t('复制清单|コピー')}</button><button class="btn btn-line" data-act="csv">CSV ↓</button>
  <button class="btn btn-solid" data-act="print">${t('打印|印刷')} / PDF</button></div>
  <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" type="${id === 'rate' ? 'number' : 'text'}" value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
- <div class="paper survey-doc"><div class="pair"><h2>STEDIA · ${t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
+ <div class="paper survey-doc"><div class="pair"><h2>STEDIA · ${m.conflicts.length ? t('选型草案 · 存在冲突|仮見積・要修正') : t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
  <p>Cleanup 2026.10 · ${rows[4].join('　')}</p><div id="contact"></div>
  <table class="quote-table"><thead><tr>${rows[5].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
  ${m.lines.map((l, i) => `<tr><td>${go(l.step, t(l.title))}</td><td>${t(l.name)}</td><td>${t(l.detail)}</td><td>${i === 0 ? money(l.amount) : l.amount === 0 ? '—' : delta(l.amount)}</td><td>${l.source || ''}</td></tr>`).join('')}
@@ -285,6 +358,7 @@
     );
     app.innerHTML =
       heading() +
+      `<div id="fit-links" aria-live="polite">${jumpBar()}</div>` +
       (page === 9
         ? report()
         : `<section class="view-panel active"><div class="workspace wizard-layout"><div class="editor wizard-main">${stepper()}
@@ -336,6 +410,25 @@
     if (a.act === 'print') return window.print();
     if (['copy', 'csv'].includes(a.act)) return exportData(a.act);
     let scroll = false;
+    const previous = m;
+    if (a.fix !== undefined) {
+      const run = m.spans[+a.fix];
+      const fix = window.StediaChecks.correction(m, run);
+      if (!fix) return;
+      s[run.area][fix.index] = fix.option.id;
+      m = K.configure(s);
+      render();
+      $('fit-' + run.area).scrollIntoView({ block: 'start', behavior: 'instant' });
+      toast(t('已替换，当前段宽度已对齐|変更しました。間口に一致しました。', true));
+      return;
+    }
+    if (a.jump) {
+      $('toast').hidden = true;
+      page = m.notes.find((n) => n.area === a.jump).step;
+      render();
+      $('fit-' + a.jump).scrollIntoView({ block: 'start', behavior: 'instant' });
+      return;
+    }
     const anchor = b.closest('.picker')?.querySelector('select');
     const anchorY = anchor?.getBoundingClientRect().top;
     if (a.act === 'reset') {
@@ -345,16 +438,34 @@
       scroll = true;
     } else if (a.key) {
       if (s[a.key] === a.value) return;
-      if (
-        a.key === 'layout' &&
-        (s.floor.length || s.upper.length || s.extras.length) &&
-        !confirm(t('更换布局会清除定制柜体和增购项目，继续吗？|割付と追加品をリセットしますか？'))
-      )
-        return;
-      const old = { ...s };
-      m = K.select(s, a.key, a.value);
-      if (old.extras.length > s.extras.length || old.floor.length > s.floor.length)
-        toast(t('已移除不适配项目|非対応項目を削除'));
+      const old = s;
+      const trial = { ...s };
+      const next = K.select(trial, a.key, a.value);
+      {
+        const removed = [];
+        for (const key of ['floor', 'upper', 'extras']) {
+          for (const o of m.chosen[key])
+            if (!trial[key].includes(o.id))
+              removed.push(t(o.title, true) + ' · ' + t(o.name, true) + ' ' + o.detail);
+        }
+        const dishLost = old.dish !== 'none' && trial.dish === 'none' && a.key !== 'dish';
+        if (dishLost) removed.push(t('洗碗机|食洗機'));
+        for (const k of ['gasBox', 'sinkBox', 'baseBox']) {
+          if (old[k] && old[k] !== 'none' && !trial[k]) {
+            const group = m.groups.find((g) => g.id === k);
+            removed.push(t(group.name, true) + ' · ' + t(group.chosen.name, true));
+          }
+        }
+        if (
+          removed.length &&
+          !confirm(
+            t('此次修改将移除以下选项，继续吗？|以下の項目を解除しますか？') + '\n' + removed.join('\n'),
+          )
+        )
+          return;
+      }
+      s = trial;
+      m = next;
       const changed = m.groups.filter((g) => g.id !== a.key && old[g.id] && old[g.id] !== s[g.id]);
       if (changed.length)
         toast(t('已同步更新|自動更新') + ' ' + changed.map((g) => t(g.name, true)).join(' · '));
@@ -379,7 +490,14 @@
       scroll = true;
       $('toast').hidden = true;
     }
-    m = K.configure(s);
+    if (!a.key) m = K.configure(s);
+    const fresh = m.conflicts.find((n) => !previous.conflicts.some((p) => p.msg === n.msg));
+    if (fresh) toast(t(fresh.msg, true));
+    else if (a.add) {
+      const issue = m.notes.find((n) => n.area && !previous.notes.some((p) => p.msg === n.msg));
+      if (issue) toast(t(issue.msg, true));
+    }
+    if (a.remove || a.act === 'reset') $('toast').hidden = true;
     render();
     if (anchor)
       window.scrollBy(
@@ -391,12 +509,33 @@
   });
   app.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.dataset.locate) {
+      const key = el.dataset.locate;
+      s[key][+el.dataset.index] = m.custom[key][+el.value].id;
+      m = K.configure(s);
+      $('toast').hidden = true;
+      render();
+      $('fit-' + key).scrollIntoView({ block: 'start', behavior: 'instant' });
+      return;
+    }
     if (el.dataset.pref) {
       pref[el.dataset.pref] = el.selectedIndex;
       render();
     }
   });
   app.addEventListener('input', (e) => {
+    const input = e.target;
+    if (input.dataset.measure) {
+      s.measures[input.dataset.measure] = input.value.trim();
+      m = K.configure(s);
+      const panel = input.closest('.fit-section').querySelector('[data-fit]');
+      panel.innerHTML = fit(panel.dataset.fit);
+      $('fit-links').innerHTML = jumpBar();
+      $('stats').innerHTML = stats();
+      $('toast').hidden = true;
+      app.querySelector('.dock').innerHTML = dock();
+      return;
+    }
     const id = e.target.id;
     if (Object.hasOwn(form, id)) {
       form[id] = e.target.value;

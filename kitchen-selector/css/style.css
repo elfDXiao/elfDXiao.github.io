@@ -629,17 +629,23 @@ dialog > div {
     font-size: 9pt;
     table-layout: auto;
   }
-  th,
-  td {
-    padding: 3px 5px;
+  #app .paper th,
+  #app .paper td {
+    line-height: 1.35;
+    padding: 2px 5px;
   }
   tr,
   #stats,
   .alert {
     break-inside: avoid;
   }
-  .paper p {
+  #app .paper p {
     font-size: 9pt;
+    margin: 4px 0;
+    line-height: 1.4;
+  }
+  #app .paper p.alert {
+    padding: 4px 8px;
   }
   .paper h2 {
     font-size: 16pt;
@@ -647,4 +653,122 @@ dialog > div {
   .paper .sum-row {
     padding: 3px 0;
   }
+}
+
+/* Cabinet runs and cross-step corrections */
+.fit-section {
+  scroll-margin-top: 95px;
+}
+#app .fit-links,
+.measure-row {
+  padding: 11px 14px;
+  border: 1px solid #b89b5d;
+  background: #f8efd8;
+  color: #513819;
+  margin: 10px 0 15px;
+  font-size: 14px;
+}
+.fit-links button {
+  margin-inline-start: 15px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding-block: 4px;
+}
+.fit-links div {
+  margin-top: 4px;
+}
+#app .fit-links.over,
+#app .measure-row.over,
+#app .alert.over {
+  background: #ffead6;
+  color: #892c17;
+  border-color: #a53e27;
+}
+.measure-row .pair {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.measure-row .pair span {
+  font-family: Consolas, monospace;
+}
+.measure-track {
+  height: 6px;
+  background: #e0cea6;
+  margin-top: 7px;
+}
+.measure-track div {
+  height: 100%;
+  background: #907131;
+}
+.over .measure-track div {
+  background: #ac4024;
+}
+.measure-row small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.measure {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+}
+#app .measure input {
+  width: 130px;
+  background: #fffcf2;
+  border: 1px solid #ac9255;
+  font-family: inherit;
+}
+#app .saved .position {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin-top: 4px;
+  font-size: 13px;
+}
+#app .saved span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#toast {
+  width: max-content;
+  max-width: min(88%, 580px);
+}
+@media (max-width: 550px) {
+  #app .saved {
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  #app .saved span {
+    flex-basis: 100%;
+  }
+  .fit-section {
+    scroll-margin-top: 80px;
+  }
+}
+@media print {
+  #fit-links,
+  .measure-track {
+    display: none;
+  }
+  #app .measure-row {
+    break-inside: avoid;
+    padding: 3px 6px;
+    margin: 3px 0;
+    font-size: 9pt;
+    background: white;
+    color: black;
+  }
+}
+#app .fix-width {
+  display: block;
+  white-space: normal;
+  margin-top: 10px;
+  padding: 7px 10px;
+  font-size: 14px;
+  max-width: 100%;
 }

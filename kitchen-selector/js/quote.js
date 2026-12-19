@@ -20,11 +20,15 @@
   }
   function report(m, form, t) {
     const x = total(m, form.rate);
-    const pending = x.unknown.length > 0;
+    const pending = x.unknown.length > 0 || m.conflicts.length;
     const sub = pending ? '已知小计|確定分小計' : '合计|合計';
     const labels = ['客户|お名前', '电话|電話', '备注|備考'];
     const rows = [
-      ['Cleanup STEDIA 2026.10', new Date().toLocaleDateString('sv-SE')],
+      [
+        'Cleanup STEDIA 2026.10' +
+          (m.conflicts.length ? t(' · 草案，存在选型冲突| · 仮見積・要修正') : ''),
+        new Date().toLocaleDateString('sv-SE'),
+      ],
       ...['customer', 'phone', 'memo'].map((k, i) => [t(labels[i]), form[k] || '']),
       [t('套餐|プラン'), t(K.plans[m.r.plan][0])],
       [t('项目|項目'), t('规格|仕様'), t('型号或尺寸|品番・寸法'), 'JPY', 'PDF'],
@@ -42,7 +46,24 @@
     if (x.base === null && !x.ex) rows.splice(-2);
     if (x.cny !== null && (x.base !== null || x.ex))
       rows.push(['CNY / JPY', Number(form.rate)], [t(sub) + ' CNY', x.cny]);
-    if (pending) rows.push([t('待核项目未计入，不能作为最终报价。|要見積の項目を含まない概算です。')]);
+    if (x.unknown.length)
+      rows.push([t('待核项目未计入，不能作为最终报价。|要見積の項目を含まない概算です。')]);
+    if (m.spans.length)
+      rows.push([
+        t('检查区域|チェック範囲'),
+        t('已占宽度|使用幅'),
+        t('目标宽度|間口'),
+        t('检查结果|結果'),
+        t('说明|備考'),
+      ]);
+    for (const b of m.spans)
+      rows.push([
+        t(b.label),
+        b.used + ' mm',
+        b.limit === null ? '' : b.limit + ' mm',
+        b.uncertain && b.diff >= 0 ? t('部分占宽|一部のみ') : t(b.status),
+        t(b.extra),
+      ]);
     for (const n of m.notes) rows.push([t(n.msg)]);
     rows.push([t('仅计物料，不含搬运、安装和工程费用。|部材のみ。搬入・取付・工事費別途。')]);
     return rows;

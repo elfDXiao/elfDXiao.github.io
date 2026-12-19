@@ -66,6 +66,7 @@
       plan: 'a',
       grade: '5',
       kg: '5',
+      measures: {},
       floor: [],
       upper: [],
       extras: [],
@@ -74,7 +75,7 @@
   function configure(s) {
     const groups = [],
       notes = [],
-      active = new Set(['floor', 'upper', 'extras']);
+      active = new Set(['measures', 'floor', 'upper', 'extras']);
     let step = 0;
     function group(id, name, list, hint = '', source = 0, kind = 'cards', initial) {
       const valid = list.filter((o) => !o.disabled);
@@ -427,6 +428,15 @@
     );
     if (s.sink === 'RW' && width !== 255 && common)
       warn('加宽槽差价按 255 cm 示例，其他尺寸需复核。|ワイドの加算は255 cmの例です。');
+    // Prune before checking equipment, so removed cabinets cannot disable a faucet or rack.
+    const custom = modules(s);
+    window.StediaChecks.positions(s, custom);
+    const chosen = {};
+    for (const [key, items] of Object.entries(custom)) {
+      const byId = new Map(items.map((o) => [o.id, o]));
+      chosen[key] = s[key].map((id) => byId.get(id)).filter(Boolean);
+      s[key] = chosen[key].map((o) => o.id);
+    }
     step = 5;
     group(
       'region',
@@ -453,7 +463,7 @@
         option(id, n, id, id === base ? 0 : priced ? v : null, model, reason),
       );
     const faucets = equipment(taps, tap, common);
-    if (!style && s.floor.some((id) => id.startsWith('sink~') && id.endsWith('~75 cm')))
+    if (!style && chosen.floor.some((o) => o.img === 'sink' && o.width === 75))
       faucets.find((o) => o.id === 'hands').disabled =
         '自动清洁排水器与此龙头无法共用 75 cm 柜体|自動トラップ付75cmキャビネットは非対応';
     if (!style) faucets.at(-1).disabled = '与自动清洁排水器冲突|かってにクリントラップ併用不可';
@@ -592,9 +602,7 @@
             'rack',
             10000,
             'ZKHGNN-K',
-            s.floor.some((id) => id.startsWith('cooktop~') && id.includes('抽拉收纳盒'))
-              ? '抽拉盒与锅架不可共用|スライドボックス併用不可'
-              : '',
+            chosen.floor.some((o) => o.box) ? '抽拉盒与锅架不可共用|スライドボックス併用不可' : '',
           ),
         ],
         '抽拉盒和锅架不能装在同一抽屉。|同じ引出しには併用できません。',
@@ -667,51 +675,47 @@
       if (['width', 'depth'].includes(a.id)) page = shallow ? 74 : P;
       add(a.name, choice.name, choice.value, page, a.step, choice.detail);
     }
-    const custom = modules(s);
-    for (const [key, items] of Object.entries(custom)) {
-      s[key] = s[key].filter((id) => items.some((o) => o.id === id));
-      for (const id of s[key]) {
-        const o = items.find((o) => o.id === id);
-        add(o.title, o.name, o.value, o.page, key === 'extras' ? 8 : 7, o.detail);
+    for (const [key, items] of Object.entries(chosen)) {
+      for (const o of items) {
+        const detail = o.location
+          ? o.location
+              .split('|')
+              .map((v) => o.detail + ' · ' + v)
+              .join('|')
+          : o.detail;
+        add(o.title, o.name, o.value, o.page, key === 'extras' ? 8 : 7, detail);
       }
     }
-    // Width checks are per run. A dishwasher occupies its own 45 cm module.
-    if (s.floor.length) {
-      const used = s.floor.map((id) => custom.floor.find((o) => o.id === id));
-      const total = used.reduce((sum, o) => sum + o.width, 0) + (s.dish === 'none' ? 0 : 45);
-      if (L === 'i' && total !== width)
-        warn(
-          `地柜及洗碗机合计 ${total} cm，目标 ${width} cm。|下台・食洗機合計 ${total} cm、目標 ${width} cm。`,
-        );
-      if (s.gasBox === 'rack' && used.some((o) => o.box))
-        warn('锅架不可安装在带抽拉盒的灶柜中。|スライドボックスにラックは取付不可。');
-      warn('自定义地柜仅记录拆分意向，需复核管线、宽度及替换差价。|下台の割付・配管・変更額は要確認。');
-    }
-    if (s.upper.length && L === 'i') {
-      const total =
-        s.upper.reduce((n, id) => n + custom.upper.find((o) => o.id === id).width, 0) +
-        (s.hood === 'none' ? 0 : 90);
-      if (total > width)
-        warn(
-          `增购吊柜与烟机已占 ${total} cm，超出厨房宽度。|追加吊戸棚とフード合計 ${total} cm、間口超過。`,
-        );
-      if (s.wall !== 'none')
-        warn('已含套餐吊柜，另购吊柜按新增一组计费。|セットの吊戸棚とは別に追加計上。');
-    }
-    if (
-      s.floor.some((id) => id.startsWith('sink~') && id.endsWith('~75 cm')) &&
-      s.tap === 'hands' &&
-      !style
-    )
-      warn('75 cm 柜体与当前龙头冲突，请更换柜体或龙头。|間口75 cmと現在の水栓は併用不可。');
+    const spans = window.StediaChecks.check(s, chosen, notes);
+    const conflicts = notes.filter((n) => n.level === 'error');
     for (const key of Object.keys(s)) if (!active.has(key)) delete s[key];
-    return { r: shallow ? { ...r, depth: 60 } : r, groups, lines, notes, custom };
+    return {
+      r: shallow ? { ...r, depth: 60 } : r,
+      groups,
+      lines,
+      notes,
+      custom,
+      chosen,
+      spans,
+      conflicts,
+    };
   }
   function modules(s) {
     const floor = [],
       upper = [],
       extras = [];
-    function push(target, title, img, name, value, page, detail = '', width = 0, box = false) {
+    function push(
+      target,
+      title,
+      img,
+      name,
+      value,
+      page,
+      detail = '',
+      width = 0,
+      box = false,
+      meta = {},
+    ) {
       target.push({
         title,
         id: [img, name, detail.split(' · Class')[0]].join('~'),
@@ -722,6 +726,7 @@
         detail,
         width,
         box,
+        ...meta,
       });
     }
     const sizes = {
@@ -782,6 +787,7 @@
             w + ' cm',
             parseFloat(w),
             key === 'cooktop' && [1, 2].includes(i),
+            { type: i, second: key === 'corner' ? Number(w.split('×')[1]) : 0 },
           ),
         ),
       );
@@ -793,7 +799,8 @@
       ['auto', '电动升降|オートムーブ', [75, 90, 120, 135, 150, 165, 180], [70], 157],
     ])
       for (const w of widths)
-        for (const h of heights) push(upper, label, id, label, null, p, `W${w} × H${h} cm`, w);
+        for (const h of heights)
+          push(upper, label, id, label, null, p, `W${w} × H${h} cm`, w, false, { height: h });
     const grade = +(s.kg || s.grade) - 1;
     for (const [i, price] of D.manual[grade].entries())
       for (const type of ['收纳|収納', '沥水|水切り']) {
@@ -885,7 +892,7 @@
             : ['divider', 'bottle'].includes(img)
               ? 127
               : 107;
-        push(extras, title, img, title, plain, page, w + ' cm');
+        push(extras, title, img, title, plain, page, w + ' cm', w);
         if (lit) push(extras, title, img, title, lit, page, w + ' cm LED');
       }
     }
@@ -920,6 +927,7 @@
           o.prices[grade][j],
           o.page,
           `W${w} × D${o.depth} cm · Class ${grade + 1}`,
+          w,
         ),
       ),
     );

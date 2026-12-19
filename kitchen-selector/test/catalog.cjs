@@ -4,6 +4,7 @@ const fs = require('node:fs'),
   path = require('node:path');
 global.window = global;
 require('../data/products.js');
+require('../js/checks.js');
 require('../js/price.js');
 require('../js/quote.js');
 const { configure, reset, select, total, csv } = Kitchen;
