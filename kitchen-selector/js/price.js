@@ -160,7 +160,7 @@
         option(
           r.plan,
           plans[r.plan][0],
-          'p' + r.page,
+          shallow ? 'planning8' : 'p' + r.page,
           r.prices[+s.grade - 1] + (L === 'l' && s.leg === '180' ? D.extension[+s.grade - 1] : 0),
           plans[r.plan][1],
         ),
@@ -491,10 +491,14 @@
       return rows.map(([id, n, v, model, reason]) => option(id, n, id, v - offset, model, reason));
     };
     const faucets = equipment(taps, tap);
+    if (cold) {
+      const noCold = '手册未列寒冷地区型号|寒冷地仕様の掲載なし';
+      for (const o of faucets) if (['efine', 'gracia'].includes(o.id)) o.disabled = noCold;
+    }
     if (!style && !shallow && chosen.floor.some((o) => o.img === 'sink' && o.width === 75))
       faucets.find((o) => o.id === 'hands').disabled =
         '自动清洁排水器与此龙头无法共用 75 cm 柜体|自動トラップ付75cmキャビネットは非対応';
-    if (!style && !shallow)
+    if (!cold && !style && !shallow)
       faucets.at(-1).disabled = '与自动清洁排水器冲突|かってにクリントラップ併用不可';
     group(
       'tap',
@@ -510,7 +514,7 @@
     const dw = two ? 161000 : L === 'l' ? 110000 : style ? 152000 : 138000;
     const dish = [
       none('不装洗碗机|食洗機なし'),
-      option('std', '除菌标准型|ストリーム除菌 標準', 'std', dw, 'ZWPP45M21' + (style ? 'GDK' : 'GDS')),
+      option('std', '除菌标准型|ストリーム除菌 標準', style ? 'stdBlack' : 'std', dw, 'ZWPP45M21' + (style ? 'GDK' : 'GDS')),
     ];
     for (const [id, n, v, m] of [
       ['eco', '节能除菌|ライトエコ', 211000, 'ZWPP45M21BDS'],
@@ -524,7 +528,7 @@
       dish.splice(
         1,
         dish.length - 1,
-        option('shallow', '浅进深专用 · 45 cm|奥行60 cm専用', 'std', 0, 'ZWPP45R18ATS'),
+        option('shallow', '浅进深专用 · 45 cm|奥行60 cm専用', 'stdShallow', 0, 'ZWPP45R18ATS'),
       );
     const partialDish = shallow || (L === 'i' && width < 240);
     if (partialDish) {
@@ -933,7 +937,7 @@
         }
     const grade = +(s.kg || s.grade) - 1;
     for (const [i, price] of D.manual[grade].entries())
-      for (const type of ['收纳|収納', '沥水|水切り']) {
+      for (const [type, picture] of [['收纳|収納', 'handStorage'], ['沥水|水切り', 'handDrainer']]) {
         const w = i < 2 ? 75 : 90;
         push(
           upper,
@@ -944,6 +948,8 @@
           158,
           w + ' cm ' + (i % 2 ? '' : 'LED'),
           w,
+          false,
+          { picture },
         );
       }
     for (const [img, title, values] of [

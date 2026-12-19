@@ -232,3 +232,22 @@ img { max-width: 100%; display: block; }
   .doc-section { break-inside: auto; }
   .quote-table tr { break-inside: avoid; }
 }
+
+/* Renobio Fit catalog thumbnails; no placeholder for an unverified match. */
+.opt-catalog-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-sizing: border-box;
+}
+.opt-catalog-img.is-chip {
+  width: 30px;
+  aspect-ratio: 4 / 3;
+  display: inline-block;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+.opt-catalog-ref { color: var(--ink-3); font-size: 11px; line-height: 1.25; }

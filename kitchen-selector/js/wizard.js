@@ -133,7 +133,7 @@
     const picked = pref[idx] || 0,
       o = items[picked] || items[0];
     const name = (v) => (t(v.name) === label || v.page === 177 ? '' : t(v.name) + ' ') + v.detail;
-    return `<div class="picker opt-card">${picture(o.img, label)}<div><b>${label}</b>
+    return `<div class="picker opt-card">${picture(o.picture || o.img, o.picture ? t(o.name) : label)}<div><b>${label}</b>
  <select class="mini-select" aria-label="${esc(label)}" data-pref="${idx}">${items.map((v, i) => `<option value="${i}" ${o === v ? 'selected' : ''}>${name(v)}</option>`).join('')}</select>
  <div class="pair"><span class="amount">${key === 'floor' ? money(o.value) : delta(o.value)}</span><button class="btn btn-solid add" data-add="${key}" data-index="${m.custom[key].indexOf(o)}">＋ ${t('加入|追加', true)}</button></div></div></div>`;
   }
@@ -268,7 +268,7 @@
   }
   function reference() {
     const p = m.r.page;
-    const refs = s.depth === '60' ? [['dims', 'PDF 74']] : [['price' + p, 'PDF ' + p]];
+    const refs = s.depth === '60' ? [['planning8', t('规划册 P8|プランニング P8', true)], ['dims', 'PDF 74']] : [['price' + p, 'PDF ' + p]];
     if (page < 2 && s.depth !== '60') refs.push([page ? 'dims' : 'layouts', 'PDF 74']);
     if (page === 5) refs.push(['faucets', 'PDF 130']);
     if (page >= 4 && page <= 7 && s.depth !== '60') refs.push(['kit', 'PDF 81']);

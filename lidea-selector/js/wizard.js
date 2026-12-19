@@ -294,7 +294,11 @@
   /** 手册配图（o.img，相对 lidea-selector 根） */
   function imgHtml(o) {
     if (!o || !o.img) return '';
-    return '<span class="opt-img"><img src="' + esc(o.img) + '" alt="" loading="lazy"></span>';
+    // 手册印刷页 109：保留平面图上的 A，同时给每个移动量保留对应图例。
+    var shiftedDoor = /^img\/feat\/door_position_\d+\.jpg$/.test(o.img) && /^(RL|LR|RC|LC)[SNTM]$/.test(o.code);
+    var src = shiftedDoor ? 'img/handbook/door-shift-' + o.code + '.jpg' : o.img;
+    var alt = shiftedDoor ? o.code + ' ' + (o.name_zh || o.name_ja || '') : '';
+    return '<span class="opt-img"><img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
   }
 
   /* タイプ 选项卡（带基本配置快照） */

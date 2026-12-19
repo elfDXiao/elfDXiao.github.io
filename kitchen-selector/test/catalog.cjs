@@ -27,6 +27,7 @@ function validate(m) {
     for (const o of items) {
       assert.ok(Number.isInteger(o.value), o.id);
       images.add(o.img);
+      if (o.picture) images.add(o.picture);
     }
   }
   for (const line of m.lines) assert(Number.isInteger(line.amount));

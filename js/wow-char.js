@@ -100,7 +100,9 @@
     return SKILLS.map(function (s) {
       var glyph = '<svg viewBox="0 0 24 24"><path d="' + G[s.id] + '"/></svg>';
       var tag = s.href ? 'a' : 'div';
-      var attr = s.href ? ' href="' + s.href + '"' : ' tabindex="0"';
+      // Published nested selectors opt in to site-root skill links.
+      var href = s.href && me.getAttribute('data-skill-links') === 'site' ? BASE + s.href : s.href;
+      var attr = href ? ' href="' + href + '"' : ' tabindex="0"';
       var tip = '<span class="wtip"><h4>' + s.n + '</h4><span class="meta">' + s.m + '</span>' +
         '<p>' + s.d + '</p><span class="cd">' + s.cd + '</span>' +
         (s.href ? '<span class="go">点击进入 →</span>' : '') + '</span>';

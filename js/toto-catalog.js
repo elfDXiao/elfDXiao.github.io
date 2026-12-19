@@ -389,25 +389,25 @@ function totoCatalog(a, plans) {
         'lid',
         '保温与缸盖|魔法びん浴槽・ふた',
         [
-          ['YPH12', '保温 · 两片盖|断熱・2枚', N ? 36600 : 0],
-          ['YPH13', '保温 · 三片盖|断熱・3枚', N ? 36600 : 0, null, (superWide || small || F) && invalid],
-          ['YPN01', '卷盖|シャッター', N ? 0 : -36600],
+          ['YPH12', '保温 · 两片盖|断熱・2枚', N ? 36600 : 0, tub === 'K' ? 'YPH12K' : 'YPH12'],
+          ['YPH13', '保温 · 三片盖|断熱・3枚', N ? 36600 : 0, 'YPH13', (superWide || small || F) && invalid],
+          ['YPN01', '卷盖|シャッター', N ? 0 : -36600, tub === 'K' ? 'YPN01K' : 'YPN01'],
           ['YPN00', '无盖|ふたなし', N ? -8400 : -45000],
         ],
         N ? 'YPN01' : 'YPH12',
       )
       if (lid.startsWith('YPH'))
         group(3, 'hook', '缸盖挂钩|ふろふたフック', [
-          ['-', colors[0]],
-          ['KPBBK', colors[4]],
-          ['KPBAR', '金属色|メタル', 6250],
+          ['-', colors[0], 0, 'KPBWH'],
+          ['KPBBK', colors[4], 0, 'KPBBK'],
+          ['KPBAR', '金属色|メタル', 6250, 'KPBAR'],
         ])
     } else {
       tub = group(3, 'tub', '头等舱浴缸|ファーストクラス浴槽', [
         ...(superWide
           ? [['VF', '超宽 · 带台阶|スーパーワイド', 0, 'V', null, '']]
           : [
-              ...(z === '1620' ? [['RF', '宽型 · 带台阶|ワイド', 0, 'R', null, '']] : []),
+              ...(z === '1620' ? [['RF', '宽型 · 带台阶|ワイド', 0, 'synla-tub-rf', null, '']] : []),
               ['EN', '直型 · 无台阶|ストレート', 0, 'EN', null, ''],
               ['ES', '直型 · 带台阶|ステップ付', 0, 'ES', small && invalid, ''],
             ]),
@@ -430,10 +430,10 @@ function totoCatalog(a, plans) {
         'head',
         '头枕|ヘッドレスト',
         [
-          ['YDM1N', colors[0]],
-          ['YDM1L', '灰色|グレー'],
-          ['YDM1B', '棕色|ブラウン'],
-          ['YDM1K', colors[4]],
+          ['YDM1N', colors[0], 0, 'synla-head-n'],
+          ['YDM1L', '灰色|グレー', 0, 'synla-head-l'],
+          ['YDM1B', '棕色|ブラウン', 0, 'synla-head-b'],
+          ['YDM1K', colors[4], 0, 'synla-head-k'],
         ],
         'YDM1' + ('PL'.includes(color) ? 'N' : color === 'M' ? 'B' : color === 'K' ? 'K' : 'L'),
       )
@@ -470,6 +470,7 @@ function totoCatalog(a, plans) {
               'KNR6' + x,
               ['金属色|メタル', colors[0], colors[1], '灰色|グレー'][i],
               i ? 16300 : 21500,
+              a ? undefined : 'synla-bar-' + x.toLowerCase(),
             ]),
           ],
     )
@@ -889,11 +890,11 @@ function totoCatalog(a, plans) {
             ['SEH6S', 'G Selection', 38400, null, !(noCounter || smart) && invalid],
           ]
         : []),
-      ...(t === 'B' ? [['SEK6S', '2WAY', -410000, 'tapD']] : []),
+      ...(t === 'B' ? [['SEK6S', '2WAY', -410000, 'synla-tap-sek6s']] : []),
       ...(t === 'C'
         ? [
-            ['SEH8S', '壁挂 70 mm|壁付 70 mm', -26100],
-            ['SEH6S', 'G Selection', 14900],
+            ['SEH8S', '壁挂 70 mm|壁付 70 mm', -26100, 'synla-tap-seh8s'],
+            ['SEH6S', 'G Selection', 14900, 'synla-tap-seh6s'],
           ]
         : []),
     ])
@@ -977,16 +978,16 @@ function totoCatalog(a, plans) {
       'rail',
       '滑杆|スライドバー',
       F
-        ? [['-', 'L1000']]
+        ? [['-', 'L1000', 0, 'SBE4R']]
         : a
           ? [
-              ['SBRER', '扶手兼用 L1095|手すり L1095', N ? 54400 : 0, null, low && z !== '1818' && invalid],
-              ['SBE4R', 'L1000', N ? 36400 : -18000, null, over && invalid],
-              ['SBE5R', 'L800', N ? 33200 : -21200, null, !over && invalid],
-              ['SBS1R', '金属 L1094|メタル L1094', N ? 13400 : -41000, null, (over || low) && invalid],
-              ['SBS2R', '金属 L990|メタル L990', N ? 13400 : -41000, null, over && invalid],
-              ['SBS3R', '金属 L800|メタル L800', N ? 13400 : -41000, null, !over && invalid],
-              ['SBA00', '双挂钩|ハンガー2個', N ? 0 : -54400],
+              ['SBRER', '扶手兼用 L1095|手すり L1095', N ? 54400 : 0, 'SBRER', low && z !== '1818' && invalid],
+              ['SBE4R', 'L1000', N ? 36400 : -18000, 'SBE4R', over && invalid],
+              ['SBE5R', 'L800', N ? 33200 : -21200, 'SBE4R', !over && invalid],
+              ['SBS1R', '金属 L1094|メタル L1094', N ? 13400 : -41000, 'SBS2R', (over || low) && invalid],
+              ['SBS2R', '金属 L990|メタル L990', N ? 13400 : -41000, 'SBS2R', over && invalid],
+              ['SBS3R', '金属 L800|メタル L800', N ? 13400 : -41000, 'SBS2R', !over && invalid],
+              ['SBA00', '双挂钩|ハンガー2個', N ? 0 : -54400, 'SBA00'],
             ]
           : [
               ...(t === 'B'
@@ -1001,12 +1002,12 @@ function totoCatalog(a, plans) {
       N ? 'SBA00' : a ? 'SBRER' : '-',
     )
     group(9, 'towel', '毛巾杆|タオル掛け', [
-      ['-', a ? colors[0] : '金属方杆|角形メタル'],
+      a ? ['-', colors[0], 0, 'KTAWH'] : ['-', '金属方杆|角形メタル'],
       ...(a
         ? [
-            ['KTA23', colors[4]],
-            ['KTA22', '银色方杆|角形シルバー', 2100],
-            ['KTA21', '金属方杆|角形メタル', 5250],
+            ['KTA23', colors[4], 0, 'KTA23'],
+            ['KTA22', '银色方杆|角形シルバー', 2100, 'KTA22'],
+            ['KTA21', '金属方杆|角形メタル', 5250, 'KTA21'],
           ]
         : []),
       ['KTA00', '无|なし', a ? -500 : -5700],
@@ -1113,7 +1114,7 @@ function totoCatalog(a, plans) {
             'ESH78',
             'W400 × 2',
             premium ? 37600 : 12600,
-            'wire',
+            'synla-shelf-w400',
             (!inSize(1624, 1620) || t === 'B' || wide || (t === 'C' && tap === '-')) && invalid,
           ],
           ['ESE4H', 'W185 × 2', premium ? 8500 : -16500, 'ESE4E', wide && invalid],
@@ -1141,7 +1142,7 @@ function totoCatalog(a, plans) {
             ' × ' +
             q,
           [5500, 7500, 4200, 6200][i] * q,
-          'pot',
+          a ? 'pot' : ['synla-pot-260w', 'synla-pot-260s', 'synla-pot-175w', 'synla-pot-175s'][i],
         ]),
       ),
     ])
@@ -1282,14 +1283,14 @@ function totoCatalog(a, plans) {
           'FAA5' + c,
           '24V TV · ' + surface(c),
           297800,
-          'tv',
+          !a && c === 'K' ? 'synla-tv-k' : 'tv',
           (wide || (F && sel.bathTap !== '-')) && invalid,
         ],
         [
           'FEK1' + c,
-          '24V TV ＋ 音响 · ' + surface(c),
+          a ? '24V TV ＋ 音响 · ' + surface(c) : '24V TV ＋ 音响 · ' + (c === 'K' ? '黑色' : '白色') + '（2027.2 预定）|24V TV ＋ サウンド · ' + (c === 'K' ? 'ブラック' : 'ホワイト') + '（2027.2発売予定）',
           447800,
-          'tv',
+          !a && c === 'K' ? 'synla-tv-k' : 'tv',
           (wide || soundBlock || (F && sel.bathTap !== '-')) && invalid,
         ],
       ]),

@@ -38,6 +38,26 @@
     return zh + ' / ' + ja;
   }
 
+  // LIXIL catalog 0711 (2026.08), pp. 22–24. Only explicitly matched codes have images.
+  // Type photos are 1216 examples, not a depiction of the user's current size/selection.
+  var catalogPictureCodes = {
+    size: '1216 1116 1115 1014', type: 'N T C B',
+    door_position: 'RL LR RC LC RLS LRS RCS LCS', floor: '4E 4C 4A',
+    wall: '0 1 2', wall_pattern: 'HN642 HN662 HN988 HN985 HN987 HN986 HN951 HT614 HT615 HT611 HT612 HN301 LE301',
+    bathtub: 'A B D', bathtub_drain: '1 3', bathtub_bar: '2',
+    bathtub_lid: '1 2', bath_lid_hook: 'B D C K L M'
+  };
+  function catalogPicture(dim, code) {
+    var key = dim === 'wall_base' ? 'wall_pattern' : dim;
+    var supported = catalogPictureCodes[key];
+    if (!supported || supported.split(' ').indexOf(String(code)) < 0) return '';
+    var src = 'img/' + key.replace(/_/g, '-') + '-' + String(code).toLowerCase() + '.webp';
+    var cls = 'opt-catalog-img' + (dim === 'wall_base' ? ' is-chip' : '');
+    var ref = dim === 'type' ? '<span class="opt-catalog-ref">' +
+      t('1216 尺寸示意', '1216サイズの参考写真') + '</span>' : '';
+    return '<img class="' + cls + '" src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' + ref;
+  }
+
   /* ---------------- 初始化（事件只绑一次） ---------------- */
   function init(data) {
     Q = window.RENOBIO.quote;
@@ -296,6 +316,7 @@
         }
       }
       html += '<div class="size-card' + on + '" data-size="' + esc(o.code) + '">' +
+        catalogPicture('size', o.code) +
         '<div class="size-code">' + esc(o.code) + '</div>' +
         '<div class="size-name">' + esc(o.name_zh || o.name_ja) + '</div>' +
         '<div class="size-price">' + priceTxt + '</div>' + hint + '</div>';
@@ -332,6 +353,7 @@
     return '<label class="opt-card' + sel + disCls + '">' +
       '<input type="radio" name="dim_' + d.id + '" data-code="' + esc(code) + '"' +
       (sel ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+      catalogPicture('type', code) +
       '<span class="opt-name">' + esc(o.name_zh || o.name_ja) + '<em>' + esc(o.name_ja || '') + '</em></span>' +
       '<span class="opt-code">' + esc(code) + 'タイプ</span>' +
       (o.note ? '<span class="opt-dis" style="color:var(--ink-3);">' + esc(o.note) + '</span>' : '') +
@@ -381,6 +403,7 @@
           (dis ? ' title="' + esc(dis) + '"' : '') + '>' +
           '<input type="radio" name="wall_pattern" data-wall-pattern="' + esc(p.code) + '"' +
           (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+          catalogPicture('wall_pattern', p.code) +
           '<span class="opt-name">' + esc(p.name_zh || p.name_ja || p.code) + '<em>' + esc(p.code + ' ' + (p.name_ja || '')) + '</em></span>' +
           '<span class="opt-price">' + esc(priceTxt) + '</span></label>';
       });
@@ -407,6 +430,7 @@
           (dis ? ' title="' + esc(dis) + '"' : '') + '>' +
           '<input type="radio" name="wall_base" data-wall-base="' + esc(b.code) + '"' +
           (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+          catalogPicture('wall_base', b.code) +
           esc(b.name_zh) + ' <span class="ja">' + esc(b.name_ja) + '</span> <b>' + esc(P.fmtDiff(b.priceDiff)) + '</b></label>';
       });
       html += '</div>';
@@ -475,6 +499,7 @@
     return '<label class="opt-card' + sel + disCls + '">' +
       '<input type="radio" name="dim_' + d.id + '" data-code="' + esc(code) + '"' +
       (sel ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+      catalogPicture(d.id, code) +
       '<span class="opt-name">' + esc(o.name_zh || o.name_ja) + '<em>' + esc(o.name_ja || '') + '</em></span>' +
       '<span class="opt-price' + optPriceClass(priceNum(d, code, o)) + '">' + esc(price) + '</span>' +
       note + '</label>';

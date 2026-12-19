@@ -152,9 +152,13 @@
   function catOpts(d) { var c = cat(d.cat); return c ? c.options : []; }
   function codesOf(d) {
     if (Array.isArray(d.codes)) return d.codes.slice();
-    return catOpts(d).map(function (o) { return o.code; });
+    return catOpts(d).map(function (o) { return o.code; }).filter(function (code) {
+      return d.id !== 'water_pipe' || !isFaucetCover(code);
+    });
   }
+  function isFaucetCover(code) { return code === 'A80' || code === 'A81'; }
   function opt(dimId, code) {
+    if (dimId === 'water_pipe' && isFaucetCover(code)) return null;
     var d = dim(dimId);
     if (!d) return null;
     var list = catOpts(d);
@@ -519,8 +523,18 @@
     if (state.campaign && !campaignStatus(now).selected) state.campaign = null;
   }
 
+  // A80/A81 是龙头隔热罩（手册印刷页 153），不是给排水选型（页 174）。
+  function migrateLegacyFaucetCovers() {
+    var code = state.sel.water_pipe;
+    if (!isFaucetCover(code)) return;
+    delete state.sel.water_pipe;
+    if (!state.multi.faucet_misc) state.multi.faucet_misc = {};
+    state.multi.faucet_misc[code] = true;
+  }
+
   /** 汇总计算 */
   function computeQuote(now) {
+    migrateLegacyFaucetCovers();
     var base = sizeOption();
     var basePriceValue = basePrice();
     var total = basePriceValue;
@@ -619,6 +633,7 @@
    * 规则：数据 schema 限定 + 研究文档 §4 关键互斥/必须搭配硬编码。
    */
   function disabledReason(dimId, code) {
+    if (dimId === 'water_pipe' && isFaucetCover(code)) return '隔热罩请在水龙头选项中选择 / 取付脚断熱カバーは水栓で選択';
     var d = dim(dimId);
     if (!d) return null;
     var isVB = isVirtualBasic(code);

@@ -247,3 +247,18 @@ img { max-width: 100%; display: block; }
   .doc-section { break-inside: auto; }
   .quote-table tr { break-inside: avoid; }
 }
+
+/* 厂商手册平面图和按编号配对的壁板色样 */
+.spage-size-figure {
+  display: block; width: 100%; height: 86px; margin: 0 0 6px;
+  object-fit: contain; background: #fff; border-radius: 4px;
+}
+.wall-swatch-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  gap: 8px; margin: 8px 0 12px;
+}
+.wall-swatch-chip { display: block; min-width: 0; white-space: normal; }
+.wall-swatch-figure {
+  display: block; width: 100%; aspect-ratio: 1.75; object-fit: contain;
+  margin: 0 0 5px; background: #fff; border-radius: 3px;
+}

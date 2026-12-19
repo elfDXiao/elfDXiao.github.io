@@ -44,6 +44,15 @@
     if (LANG === 'zh') return esc(zh);
     return esc(zh) + '<em>' + esc(ja) + '</em>';
   }
+  // LIXIL 秋版手册印刷页 132、134、136，按尺寸或花纹编号裁图。
+  var handbookSizes = ["1624","1622","1620","1618","1616","1418","1416","1318","1317","1316","1216"];
+  var handbookWallPatterns = ["HG259","HG258","HF334","HG262","HF333","HF335","HG261","HF339","HF332","HT552","HN988","HN987","HN491","HN735","HN986","HN985","HN642","HN662","HT613","HT611","HT614","HT612","HT541","HT615","HN301","HD001","HD002","HD003","HD004","HD005","HD006","HD007","HD008","HD009","HD010","HD501","HD502","HD503","HD504","HD505","HD506","HD507","HD508","HD509","HD510","ST01UB","KR03UB"];
+  function handbookImage(prefix, code, known, className, label) {
+    if (known.indexOf(code) < 0) return '';
+    return '<img class="' + className + '" src="img/handbook/' + prefix + '-' + esc(code) +
+      '.jpg" alt="' + esc(label) + '" loading="lazy">';
+  }
+
   /** 手册配图（o.img，相对 spage-selector 根） */
   function imgHtml(o) {
     if (!o || !o.img) return '';
@@ -357,6 +366,7 @@
         }
       }
       html += '<div class="size-card' + on + '" data-size="' + esc(o.code) + '">' +
+        handbookImage('size', o.code, handbookSizes, 'spage-size-figure', o.name_zh || o.name_ja || o.code) +
         '<div class="size-code">' + esc(o.code) + '</div>' +
         '<div class="size-name">' + esc(o.name_zh || o.name_ja) + '</div>' +
         '<div class="size-price">' + priceTxt + '</div>' + hint + '</div>';
@@ -436,7 +446,8 @@
     html += '<div class="sub-row" style="margin-top:12px;"><span class="dim-sub-title">' + t('花纹 / パターン：', 'パターン：') + '</span>';
     html += '<label class="sub-chip' + (!cur ? ' on' : '') + '">' +
       '<input type="radio" name="wall_pattern" data-wall-pattern=""' + (!cur ? ' checked' : '') + '>' +
-      t('未指定', '指定なし') + '</label>';
+      t('未指定', '指定なし') + '</label></div>';
+    html += '<div class="wall-swatch-grid">';
     list.forEach(function (p) {
       var on = cur === p.code;
       var dis = Q.disabledReason('wall', p.code);
@@ -444,8 +455,9 @@
       var mark = '';
       if (p.lightingLimited) mark += ' ' + t('⚠照明限定', '⚠照明限定');
       if (p.longLeadTime) mark += ' ' + t('长交期', '納期+');
-      html += '<label class="sub-chip' + (on ? ' on' : '') + (dis ? ' dis' : '') + '">' +
+      html += '<label class="sub-chip wall-swatch-chip' + (on ? ' on' : '') + (dis ? ' dis' : '') + '">' +
         '<input type="radio" name="wall_pattern" data-wall-pattern="' + esc(p.code) + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>' +
+        handbookImage('wall', p.patternNo, handbookWallPatterns, 'wall-swatch-figure', p.name_ja || p.patternNo) +
         esc(p.name_zh || p.name_ja || p.code) + ' <span class="ja">' + esc(p.code + ' ' + (p.name_ja || '')) + '</span>' + (p.finish ? '（' + esc(p.finish) + '）' : '') + mark +
         ' <b>' + esc(price) + '</b></label>';
     });
