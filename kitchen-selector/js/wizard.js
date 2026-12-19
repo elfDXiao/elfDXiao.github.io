@@ -200,7 +200,7 @@
  <label class="exchange">${t('汇率|レート', true)} · 1 JPY = <input id="rate" inputmode="decimal" type="number" min="0" step="any" placeholder="${t('选填|任意', true)}" value="${esc(form.rate)}"> CNY</label>
  <p>${t('仅计物料，不含搬运、安装及工程费用。|搬入・取付・工事費別途。')}</p>
  ${go(9, t('查看报价单|見積書', true) + ' ↗', 'primary')}<button class="copy" data-act="copy">${t('复制选型清单|選定内容をコピー', true)}</button>
- ${reference()}<a class="manual" href="https://pan.baidu.com/s/10M37F8PTtY_zOkbmR9Xfvw?pwd=hfba" target="_blank" rel="noopener">${t('原站手册下载|カタログ', true)} · hfba ↗</a>
+ ${reference()}<a class="manual" href="https://pan.baidu.com/s/1i4icnmy_2O_-bW62ge2pdQ?pwd=2c6b" target="_blank" rel="noopener">${t('STEDIA 手册 PDF|STEDIA カタログ PDF', true)} · 2026.10 · ${t('提取码|パスワード', true)} 2c6b ↗</a>
  </aside>
  <div class="dock">${go(9, q.base === null && !q.ex ? t('待核 · 查看清单 ↗|要見積 ↗', true) : (q.unknown.length ? t('小计|小計', true) : t('未税|税抜', true)) + ' ' + money(q.ex) + ' ↗')}${go(page + 1, t('下一步|次へ', true) + ' →', 'primary')}</div>`;
   }
