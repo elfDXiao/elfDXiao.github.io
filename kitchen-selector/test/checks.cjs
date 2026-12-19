@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 global.window = global;
 require('../data/products.js');
+require('../data/planning.js');
+require('../js/planning.js');
 require('../js/checks.js');
 require('../js/price.js');
 require('../js/quote.js');
@@ -71,7 +73,7 @@ for (const layout of ['pair', 'isle']) {
   add(s, 'floor', 'base', { place: 'hot', width: 90 });
   add(s, 'floor', 'cooktop', { width: 105 });
   const m = add(s, 'floor', 'sink', { width: 90 });
-  assert.equal(run(m, 'floor', 'wet').used, 1350);
+  assert.equal(run(m, 'floor', 'wet').used, 1350 + (layout === 'pair' ? 15 : 45));
   assert.equal(run(m, 'floor', 'hot').diff, -150);
   const u = add(s, 'upper', 'standard', { place: 'hot', width: 90 });
   assert.equal(run(u, 'upper', 'hot').diff, 0);

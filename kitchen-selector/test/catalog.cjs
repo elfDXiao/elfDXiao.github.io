@@ -4,6 +4,8 @@ const fs = require('node:fs'),
   path = require('node:path');
 global.window = global;
 require('../data/products.js');
+require('../data/planning.js');
+require('../js/planning.js');
 require('../js/checks.js');
 require('../js/price.js');
 require('../js/quote.js');
@@ -15,13 +17,19 @@ const images = new Set();
 function validate(m) {
   for (const group of m.groups) {
     assert(!group.chosen.disabled);
-    for (const o of group.list) if (o.img) images.add(o.img);
+    for (const o of group.list) {
+      assert.ok(Number.isInteger(o.value), group.id + o.id);
+      if (o.img) images.add(o.img);
+    }
   }
   for (const items of Object.values(m.custom)) {
     assert.equal(new Set(items.map((o) => o.id)).size, items.length);
-    for (const o of items) images.add(o.img);
+    for (const o of items) {
+      assert.ok(Number.isInteger(o.value), o.id);
+      images.add(o.img);
+    }
   }
-  for (const line of m.lines) assert(line.amount === null || Number.isInteger(line.amount));
+  for (const line of m.lines) assert(Number.isInteger(line.amount));
 }
 assert.equal(STEDIA.rows.length, 57);
 assert.equal(STEDIA.doors.length, 44);
@@ -96,7 +104,7 @@ assert.equal(
   1317000 + 138000 + 59000 + 176000 - 27000 - 49000,
 );
 assert.equal(sum({ plan: 's', tap: 'efine', heat: 'FSS', hood: 'wash' }), 1424000);
-assert.equal(total(model({ tap: 'hands', heat: 'none' })).unknown.length, 2);
+assert.equal(sum({ tap: 'hands', heat: 'none' }), 1317000 + 153000 - 188000);
 assert.equal(find(model({ layout: 'l', width: '225', dish: 'std' }), 'dish').chosen.id, 'none');
 assert.equal(find(model({ top: 'c', sink: 'AE' }), 'sink').chosen.id, 'SA');
 assert.equal(find(model({ width: '210' }), 'sink').chosen.id, 'SY');
@@ -133,8 +141,8 @@ console.log(
 for (const width of ['180', '210', '255', '270', '300']) {
   const m = model({ width, depth: '60', dish: 'std', top: 'w' });
   validate(m);
-  assert.equal(total(m).base, null);
-  assert.equal(total(m).ex, 0);
+  assert.equal(total(m).base, STEDIA.parts['shallow-' + width][1][4] * 1000);
+  assert.equal(total(m).ex, total(m).base);
   assert.deepEqual(
     find(m, 'sink').list.map((o) => o.id),
     width === '255' ? ['SD', 'SB'] : +width > 255 ? ['SB'] : ['SD'],

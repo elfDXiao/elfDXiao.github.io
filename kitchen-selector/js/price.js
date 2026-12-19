@@ -1,8 +1,8 @@
-// Each option is a delta from its own package. null means that the guide
-// supplies no applicable delta. Equipment list prices are never subtracted.
+// Package deltas take precedence over component-based estimates. P-prefixed pages refer to Planning.
 (() => {
   'use strict';
-  const D = window.STEDIA;
+  const D = window.STEDIA,
+    A = window.StediaPlanning;
   const layouts = {
     i: ['一字型|Ⅰ型', '沿墙布置，适合狭长厨房|壁に沿って一直線', 255, 65, 80],
     l: ['L 型|L型', '转角衔接备餐和烹饪区|コーナーを活用', 255, 65, 98],
@@ -55,7 +55,6 @@
   const none = (label = '不选|なし', amount = 0) => option('none', label, '', amount);
   const nums = (xs) => [...new Set(xs)].map((n) => option(n, n + ' cm'));
   const cls = (i, n) => option(i + 1, 'Class ' + (i + 1), '', n);
-  const noRate = '标为待核的设备未列套餐差价，需单独询价。|要見積の設備は個別にお問い合わせください。';
   function reset(layout = 'i') {
     const [, , width, depth] = layouts[layout];
     return {
@@ -114,7 +113,7 @@
       L === 'isle' ? '水槽侧进深|シンク側奥行' : '进深|奥行',
       nums(rows.map((r) => r.depth).concat(L === 'i' ? [60] : [])),
       L === 'i'
-        ? '60 cm 为浅进深询价款，手册套餐价格仅适用于 65 cm。|奥行60 cmは別途見積、掲載価格は65 cmです。'
+        ? '60 cm 使用规划册 P8 浅进深基本方案和专用设备。|奥行60 cmは計画用カタログ P8 の基本プランと専用機器。'
         : facing || L === 'isle'
           ? '80 cm 配背板，98 cm 另有餐侧空间。|80 cm はパネル、98 cm はダイニング側スペース付き。'
           : '',
@@ -146,11 +145,12 @@
       0,
       'chips',
     );
+    if (!dual) delete s.kg;
     const shallow = L === 'i' && s.depth === '60';
-    const sizes = rows.filter((r) => r.width === +s.width && (shallow || r.depth === +s.depth));
-    if (shallow)
-      warn(
-        '60 cm 浅进深需单独询价。小计仅包含可独立报价的增购项目。|奥行60 cmは要見積。単品追加のみ集計しています。',
+    const sizes = rows
+      .filter((r) => r.width === +s.width && (shallow ? r.plan === 'a' : r.depth === +s.depth))
+      .map((r) =>
+        shallow ? A.shallowRow(r) : s.layout === 'dual' && s.counterHeight === 'high' ? { ...r } : r,
       );
     step = 2;
     group(
@@ -161,10 +161,8 @@
           r.plan,
           plans[r.plan][0],
           'p' + r.page,
-          shallow
-            ? null
-            : r.prices[+s.grade - 1] + (L === 'l' && s.leg === '180' ? D.extension[+s.grade - 1] : 0),
-          shallow ? '浅进深报价待核|奥行60 cm 要見積' : plans[r.plan][1],
+          r.prices[+s.grade - 1] + (L === 'l' && s.leg === '180' ? D.extension[+s.grade - 1] : 0),
+          plans[r.plan][1],
         ),
       ),
       '显示当前尺寸与门板等级的套餐价。切换套餐会恢复其标配设备。|現在の寸法・扉グレードで表示。変更時は基本仕様に戻ります。',
@@ -177,11 +175,20 @@
       clean = s.plan === 's',
       common = L === 'l' || (L === 'i' && s.plan === 'a'),
       extended = L === 'l' && s.leg === '180';
+    const high = dual && !style && s.counterHeight === 'high';
+    if (high) {
+      const standard = D.rows.find(
+        (row) => row.layout === 'i' && row.width === +s.width - 2.5 && row.plan === 'a',
+      );
+      r.top = { ...standard.top };
+      r.side =
+        r.depth === 98 ? [24000, 5000, -2000, -10000, -11000] : [24000, 4000, -7000, -13000, -14000];
+    }
     step = 3;
     group(
       'grade',
       dual ? '餐厅侧门板等级|対面側扉グレード' : '门板等级|扉グレード',
-      r.prices.map((price, i) => cls(i, shallow ? null : price + (extended ? D.extension[i] : 0))),
+      r.prices.map((price, i) => cls(i, price + (extended ? D.extension[i] : 0))),
       '金额为该等级对应的套餐价，含标配设备。|基本仕様を含むセット価格です。',
       P,
       'base',
@@ -243,7 +250,7 @@
     step = 4;
     const material = (prices, extra = false) =>
       Object.entries(prices)
-        .filter(([id]) => !shallow || 'apgc'.includes(id))
+        .filter(([id]) => !shallow || 'apgch'.includes(id))
         .map(([id, v]) => {
           const index = { c: 5, h: 5, s: 5, v: 5, p: 6, g: 7, f: 8, e: 9, k: 10 }[id];
           const adjustment = extended && index ? D.extension[index] : 0;
@@ -251,7 +258,7 @@
             id,
             tops[id],
             id,
-            shallow ? null : v + adjustment,
+            v + adjustment,
             '',
             extra && id === 'w' && s.counterHeight !== 'high' ? '仅适用高台|ハイタイプ専用' : '',
           );
@@ -323,8 +330,18 @@
       group(
         'counterHeight',
         '餐台形式|対面側の高さ',
-        [option('low', '低台|ロー'), option('high', '高台|ハイ', '', null)],
-        '高台柜体差价需确认。|ハイタイプへの変更額は要確認。',
+        [
+          option('low', '低台|ロー'),
+          option(
+            'high',
+            '高台|ハイ',
+            '',
+            A.raised(s, r),
+            '',
+            style ? '高台对应基本方案|ハイは基本プランのみ' : '',
+          ),
+        ],
+        '高台采用规划册 P20 整套价格，已包含高台结构，不另选低台挡板。|ハイはP20のセット価格。ロースクリーンは選択不要です。',
         92,
         'chips',
       );
@@ -339,12 +356,27 @@
       if (r.depth === 98) {
         tone('counter', '餐台花色|カウンターカラー');
         if (style && 'apgfek'.includes(s.counter))
-          warn('开放式餐台需要同色背面饰板，需确认费用。|同色の裏面化粧パネルが必要です。');
+          group(
+            'backPanel',
+            '开放式餐台背面饰板|裏面化粧パネル',
+            [
+              option(
+                'match',
+                '同色配套板|同色パネル',
+                '',
+                { 242.5: 26000, 257.5: 27000, 272.5: 29000 }[r.width],
+                { 242.5: 'CHNR241DXA(R/L)', 257.5: 'CHNR256DXAN', 272.5: 'CHNR271DXAN' }[r.width],
+              ),
+            ],
+            '此餐台材质需要配套背板，已自动计入。|この仕様に必要な裏面パネルを自動加算。',
+            'P176',
+            'chips',
+          );
       }
       if ('fek'.includes(s.top) && s.counterHeight === 'low')
         warn('低台所需后挡水板已包含，现场安装。|ロータイプのバックガードは価格に含み、現地取付です。');
     }
-    if (r.screen) {
+    if (r.screen && !high) {
       const names = [
         '低挡板 · 银|ロー シルバー',
         '低挡板 · 黑|ロー ブラック',
@@ -387,13 +419,11 @@
       tooSmall = '宽度不适用|間口対象外';
     if (shallow) {
       sinks.length = 0;
-      if (width <= 255) sinks.push(option('SD', '浅型静音 SD · 650 mm|美・サイレント SD', 'SD', null));
-      if (width >= 255) sinks.push(option('SB', '浅型静音 SB · 820 mm|美・サイレント SB', 'SB', null));
+      if (width <= 255) sinks.push(option('SD', '浅型静音 SD · 650 mm|美・サイレント SD', 'SD', 0));
+      if (width >= 255) sinks.push(option('SB', '浅型静音 SB · 820 mm|美・サイレント SB', 'SB', 0));
     } else if (!two) {
       const sink = (id, n, v, ok, fit) =>
-        sinks.push(
-          option(id, n, '#' + id, common ? v : null, '', !fit ? tooSmall : !ok ? mismatch : ''),
-        );
+        sinks.push(option(id, n, '#' + id, v, '', !fit ? tooSmall : !ok ? mismatch : ''));
       const flat = L === 'flat';
       sink(
         'SV',
@@ -408,13 +438,13 @@
             'SK',
             '加宽静音 SK · 820 mm|美・サイレント SK',
             flat ? 'SKflat' : 'SK',
-            null,
+            -42000,
             '',
-            width < (flat ? 263 : 255) ? tooSmall : acry || (!flat && s.top === 'c') ? '' : mismatch,
+            width < (flat ? 258 : 255) ? tooSmall : acry || (!flat && s.top === 'c') ? '' : mismatch,
           ),
         );
       if (!flat && !dual && width === 225)
-        sinks.push(option('SY', '导流水槽 SY · 600 mm|流レール SY', '#SY', null));
+        sinks.push(option('SY', '导流水槽 SY · 600 mm|流レール SY', '#SY', 0));
       sink('AE', '人造大理石 AE|アクリストン AE', 40000, acry, width >= 225);
       sink('AK', 'FORTEX 水槽 AK|フォルテックス AK', 66000, 'fekw'.includes(s.top), width >= 225);
       sink('RW', '加宽水槽 RW|流レール ワイド RW', 55000, true, width >= 225);
@@ -426,8 +456,6 @@
       '按宽度和台面筛选。水槽升级与台面升级分别计费。|間口と天板で絞り込み。天板変更分は別途。',
       115,
     );
-    if (s.sink === 'RW' && width !== 255 && common)
-      warn('加宽槽差价按 255 cm 示例，其他尺寸需复核。|ワイドの加算は255 cmの例です。');
     // Prune before checking equipment, so removed cabinets cannot disable a faucet or rack.
     const custom = modules(s);
     window.StediaChecks.positions(s, custom);
@@ -450,33 +478,34 @@
       tap = style ? 'plain' : clean ? 'efine' : 'purify';
     const taps = [
       ['purify', '一体净水龙头|浄水器一体型', 0, 'ZZJFAB466SYX' + (cold ? 'N' : '')],
-      ['plain', '单柄龙头|シングルレバー', null, cold ? 'ZZKM5011ZTCL' : 'ZZKM5011TCL'],
+      ['plain', '单柄龙头|シングルレバー', -40000, cold ? 'ZZKM5011ZTCL' : 'ZZKM5011TCL'],
       ['hose', '抽拉花洒|シャワーホース', cold ? 6000 : 4000, cold ? 'ZZKM5021ZTEC' : 'ZZKM5021TEC'],
       ['sensor', '感应龙头|タッチレス', cold ? 59000 : 56000, 'ZZSFNAA451SY' + (cold ? 'N' : '')],
       ['efine', 'Efine 净水型|Efine 浄水器兼用', 84000, 'ZZKM6381EC'],
-      ['arc', '鹅颈龙头|グースネック', null, cold ? 'ZZKM6061ZEC' : 'ZZKM6061EC'],
-      ['hands', '免触净水型|ハンズフリー', null, 'ZZJFNA411SY' + (cold ? 'N' : '')],
-      ['gracia', 'GRACIA L', null, 'ZZGRACIAL'],
+      ['arc', '鹅颈龙头|グースネック', 27000, cold ? 'ZZKM6061ZEC' : 'ZZKM6061EC'],
+      ['hands', '免触净水型|ハンズフリー', 153000, 'ZZJFNA411SY' + (cold ? 'N' : '')],
+      ['gracia', 'GRACIA L', 416000, 'ZZGRACIAL'],
     ];
-    const equipment = (rows, base, priced) =>
-      rows.map(([id, n, v, model, reason]) =>
-        option(id, n, id, id === base ? 0 : priced ? v : null, model, reason),
-      );
-    const faucets = equipment(taps, tap, common);
-    if (!style && chosen.floor.some((o) => o.img === 'sink' && o.width === 75))
+    const equipment = (rows, base) => {
+      const offset = rows.find((r) => r[0] === base)[2];
+      return rows.map(([id, n, v, model, reason]) => option(id, n, id, v - offset, model, reason));
+    };
+    const faucets = equipment(taps, tap);
+    if (!style && !shallow && chosen.floor.some((o) => o.img === 'sink' && o.width === 75))
       faucets.find((o) => o.id === 'hands').disabled =
         '自动清洁排水器与此龙头无法共用 75 cm 柜体|自動トラップ付75cmキャビネットは非対応';
-    if (!style) faucets.at(-1).disabled = '与自动清洁排水器冲突|かってにクリントラップ併用不可';
+    if (!style && !shallow)
+      faucets.at(-1).disabled = '与自动清洁排水器冲突|かってにクリントラップ併用不可';
     group(
       'tap',
       '龙头|水栓',
-      faucets.concat(none('自备龙头|水栓別途', null)),
-      noRate,
+      faucets.concat(none('自备龙头|水栓別途', -(style ? 34000 : clean ? 158000 : 74000))),
+      '相对本套餐标配报价。Efine 含滤芯，自备时仅扣标配，外购设备费用另计。|標準との差額。Efineはカートリッジ込み。支給品は別途。',
       common ? 81 : P,
       'cards',
       tap,
     );
-    if (s.tap === 'hands' && !style)
+    if (s.tap === 'hands' && !style && !shallow)
       warn('自动清洁排水器与免触净水龙头不可同装于 75 cm 水槽柜。|間口75cmでは自動トラップと併用不可。');
     const dw = two ? 161000 : L === 'l' ? 110000 : style ? 152000 : 138000;
     const dish = [
@@ -488,10 +517,27 @@
       ['plasma', '离子除菌＋小苏打|プラズマクラスター', 239000, 'ZWPM45R22DDU'],
       ['navi', '节能导航|省エネナビ', 246000, 'ZWPM45M21CDU'],
     ])
-      dish.push(option(id, n, id, common ? v : null, m));
+      dish.push(option(id, n, id, dw + v - 138000, m));
     if (L === 'l' && width < 240)
       dish.slice(1).forEach((o) => (o.disabled = 'L 型水槽侧须满 240 cm|L型は240 cm以上'));
-    if (L === 'i' && width < 240) dish.slice(1).forEach((o) => (o.value = null));
+    if (shallow)
+      dish.splice(
+        1,
+        dish.length - 1,
+        option('shallow', '浅进深专用 · 45 cm|奥行60 cm専用', 'std', 0, 'ZWPP45R18ATS'),
+      );
+    const partialDish = shallow || (L === 'i' && width < 240);
+    if (partialDish) {
+      const base = A.reference(s).codes.find((k) => k.startsWith('b0'));
+      const bw = Number(base?.slice(3));
+      for (const o of dish.slice(1)) {
+        if (bw < 45) o.disabled = '当前标配备餐位不足 45 cm|標準ベース間口45 cm未満';
+        const left = bw - 45;
+        const filler = left === 15 ? 'c6-15' : 'b0-' + left;
+        o.value =
+          A.dishwasher(s, o.id) - A.part(s, base).amount + (left > 0 ? A.part(s, filler).amount : 0);
+      }
+    }
     group(
       'dish',
       '洗碗机|食器洗い乾燥機',
@@ -499,11 +545,7 @@
       '安装价以手册示例为准，非示例尺寸和等级需复核。|組込額は掲載例です。間口・グレードにより要確認。',
       common ? 81 : P,
     );
-    if (
-      s.dish !== 'none' &&
-      (width !== 255 || g !== 4) &&
-      dish.find((o) => o.id === s.dish).value !== null
-    )
+    if (s.dish !== 'none' && !partialDish && (width !== 255 || g !== 4))
       warn('洗碗机采用套餐示例价，需复核实际安装差价。|食洗機は掲載例の金額、組込額は要確認。');
     step = 6;
     const heat = [
@@ -519,7 +561,7 @@
     group(
       'heat',
       '灶具|加熱機器',
-      equipment(heat, burner, common).concat(none('自备灶具|コンロ別途', null)),
+      equipment(heat, burner).concat(none('自备灶具|コンロ別途', clean ? -236000 : -188000)),
       '',
       common ? 81 : P,
       'cards',
@@ -541,7 +583,17 @@
           ['clean', '易洁型|とってもクリン', 55000, 'ZRS90ACH22FSZ'],
           ['wash', '自动清洗型|洗エール', 123000, 'ZRS90ACF22MSZ'],
         ];
-    const hoodOpts = equipment(hoods, hood, common);
+    const hoodOpts = equipment(hoods, hood);
+    const hoodBase = facing
+      ? 218000
+      : common
+        ? [230000, 207000, 173000, 166000, 163000][g]
+        : clean
+          ? 256000
+          : 136000;
+    if (!common && !facing)
+      for (const o of hoodOpts)
+        o.value = { slim: 136000, deep: 136000, clean: 191000, wash: 256000 }[o.id] - hoodBase;
     if (style && !dual)
       hoodOpts.push(
         option(
@@ -555,8 +607,8 @@
     group(
       'hood',
       '油烟机|レンジフード',
-      hoodOpts.concat(none('自备烟机|フード別途', null)),
-      '自备设备的减额需询价，不能直接扣除单品零售价。|支給品の減額は要見積りです。',
+      hoodOpts.concat(none('自备烟机|フード別途', -hoodBase)),
+      '有套餐差价时优先采用，其余按机身差额估算。自备烟机不含外购价及改装费用。|セット差額優先、その他は本体差額の概算。支給機器と工事は別途。',
       common ? 81 : P,
       'cards',
       hood,
@@ -564,21 +616,21 @@
 
     step = 7;
     const middle = L === 'l' || (L === 'i' && s.plan === 'a');
-    const slot = [240, 255, 270].indexOf(width);
-    const wallPrice = (i) => (middle && slot >= 0 && L === 'i' ? D.wall[g][slot * 3 + i] : null);
+    const wallData = !facing && !two ? A.wall(s) : null;
+    const wallPrice = (i) => wallData?.values[i] ?? 0;
+    const upgrades = A.upgrades(s);
     const walls = [
       option('auto', '电动升降|オートムーブ', 'auto', wallPrice(0)),
       option('hand', '手动升降|ハンドムーブ', 'hand', wallPrice(1)),
-      none('不装吊柜|吊戸棚なし', middle ? wallPrice(2) : 0),
+      none('不装吊柜|吊戸棚なし', wallData ? wallPrice(2) : 0),
     ];
-    if (!facing && !two)
-      walls.unshift(option('mid', '中型吊柜|ミドル吊戸棚', 'wall', middle ? 0 : null));
+    if (!facing && !two) walls.unshift(option('mid', '中型吊柜|ミドル吊戸棚', 'wall', wallData.mid));
     if (!facing && !two)
       group(
         'wall',
         '套餐吊柜|吊戸棚',
         walls,
-        '套餐替换与下方单独增购分开计价。|セット変更と単品追加は別計算です。',
+        '套餐替换只计差额，另购按整柜价。非表列组合按中型吊柜和升降柜部件估算。|セットは差額、単品は本体価格。掲載外は部材による概算。',
         81,
         'cards',
         middle ? 'mid' : 'none',
@@ -594,7 +646,7 @@
             'slideGas',
             '抽拉盒|スライドボックス',
             'slideGas',
-            common && width === 255 && gas ? 33000 : null,
+            common && width === 255 && gas ? 33000 : upgrades.gas,
           ),
           option(
             'rack',
@@ -615,14 +667,8 @@
         '水槽柜收纳|シンク収納',
         [
           none('按套餐|標準'),
-          option('slideSink', '抽拉盒|スライドボックス', 'slideSink', null),
-          option(
-            'outlet',
-            '带插座水槽柜|コンセント付',
-            'outlet',
-            common ? 34000 : null,
-            'ZKIS(S/B)(R/L)-G',
-          ),
+          option('slideSink', '抽拉盒|スライドボックス', 'slideSink', upgrades.sink),
+          option('outlet', '带插座水槽柜|コンセント付', 'outlet', 34000, 'ZKIS(S/B)(R/L)-G'),
         ],
         '',
         81,
@@ -632,27 +678,61 @@
         '备餐柜收纳|ベース収納',
         [
           none('按套餐|標準'),
-          option(
-            'slideBase',
-            '抽拉盒|スライドボックス',
-            'slideBase',
-            common && width === 255 ? 40000 : null,
-          ),
+          option('slideBase', '抽拉盒|スライドボックス', 'slideBase', upgrades.base),
         ],
         '',
         81,
       );
     }
-    if (shallow) {
-      for (const a of groups)
-        if (['tap', 'dish', 'heat', 'hood', 'wall'].includes(a.id))
-          for (const o of a.list) if (o.value !== 0) o.value = null;
+    if (chosen.upper.some((o) => o.img === 'auto')) {
+      group(
+        'firePanel',
+        '电动升降柜专用不燃板|オートムーブ用不燃板',
+        [
+          none('不靠烟机|フード脇以外'),
+          option('adjacent', '紧邻烟机 · 加装一块|フード脇・1枚', '', 11000, 'CHJAF01AE3A-CTGNN'),
+        ],
+        '单独增购的电动柜若紧邻烟机，需加装专用不燃板。|単品のオートムーブをフード脇に設置する場合は専用不燃板が必要です。',
+        'P123',
+        'chips',
+      );
     }
+    const estimated = [];
+    for (const a of groups) {
+      const id = a.id,
+        o = a.chosen;
+      if (
+        ['tap', 'heat', 'hood'].includes(id) &&
+        o.value !== 0 &&
+        (o.id === 'none' ||
+          (!common && o.value !== 0) ||
+          (id === 'tap' && ['arc', 'plain', 'hands', 'gracia'].includes(o.id)))
+      )
+        estimated.push(a.name);
+      if (['gasBox', 'sinkBox', 'baseBox'].includes(id) && o.id.startsWith('slide') && !common)
+        estimated.push(a.name);
+      if (id === 'wall' && !wallData.example && o.value !== 0) estimated.push(a.name);
+      if (id === 'dish' && o.id !== 'none' && (partialDish || (!common && o.id !== 'std')))
+        estimated.push(a.name);
+    }
+    if (estimated.length)
+      notes.push({
+        step: 7,
+        msg: [0, 1]
+          .map(
+            (i) =>
+              estimated.map((v) => v.split('|')[i]).join('、') +
+              (i
+                ? 'は部材差額による概算です。'
+                : '按目录部件或参考方案差额估算，自备设备的外购价另计。'),
+          )
+          .join('|'),
+      });
     const lines = [];
     function add(title, name, amount, source, step, detail = '') {
       lines.push({ title, name, amount, source, step, detail });
     }
-    add('套餐基础价|基本価格', layouts[L][0], shallow ? null : r.prices[g], P, 0, 'Class ' + s.grade);
+    add('套餐基础价|基本価格', layouts[L][0], r.prices[g], shallow ? 'P8' : P, 0, 'Class ' + s.grade);
     if (extended) add('灶侧加长|コンロ側延長', '165 → 180 cm', D.extension[g], P, 1);
     for (const a of groups) {
       if (
@@ -667,13 +747,34 @@
           ? 105
           : [102, 102, 103, 104, 105][D.doors.find((o) => o.id === choice.id).grade - 1];
       if (a.id === 'sink')
-        page = choice.value === null ? (L === 'flat' ? 115 : 114) : choice.value && common ? 81 : P;
-      if (a.id === 'dish' && choice.id === 'std') page = P;
+        page = shallow
+          ? 'P65'
+          : choice.value
+            ? L === 'flat'
+              ? 'P67–71'
+              : L === 'l'
+                ? 'P62–64'
+                : 'P50–53'
+            : P;
+      if (a.id === 'dish')
+        page = choice.id === 'none' ? P : partialDish ? 'P152' : choice.id === 'std' ? P : 'P150–152';
+      if (a.id === 'wall' && !wallData.example) page = 'P116–123';
+      if (a.id === 'counterHeight' && high) page = 'P20';
+      if (high && ['top', 'side', 'counter'].includes(a.id)) page = 'P20';
+      if (a.id === 'hood' && (!common || choice.id === 'none')) page = 'P137–143';
+      if (a.id === 'heat' && (!common || choice.id === 'none')) page = 'P126–134';
+      if (a.id === 'tap') page = choice.id === 'efine' ? '81 / 130' : 130;
+      if (a.id === 'sinkBox' && choice.id === 'slideSink') page = 'P78–87';
+      if (a.id === 'baseBox') page = 'P89–92';
+      if (a.id === 'gasBox' && choice.id === 'slideGas' && !(common && width === 255 && gas))
+        page = 'P93–104';
+      if (shallow && a.id === 'top') page = 'P8';
       if (a.id === 'wall' && choice.id === 'none' && choice.value === 0) page = P;
       if (a.id === 'gasBox' && choice.id === 'rack') page = 127;
-      if (a.id === 'tap' && choice.value === null) page = 130;
+
       if (['width', 'depth'].includes(a.id)) page = shallow ? 74 : P;
       add(a.name, choice.name, choice.value, page, a.step, choice.detail);
+      Object.assign(lines.at(-1), { key: a.id, option: choice.id });
     }
     for (const [key, items] of Object.entries(chosen)) {
       for (const o of items) {
@@ -683,10 +784,32 @@
               .map((v) => o.detail + ' · ' + v)
               .join('|')
           : o.detail;
-        add(o.title, o.name, o.value, o.page, key === 'extras' ? 8 : 7, detail);
+        add(o.title, o.name, key === 'floor' ? 0 : o.value, o.page, key === 'extras' ? 8 : 7, detail);
+        if (key === 'floor') lines.at(-1).reference = o.value;
       }
     }
+    const standard = A.reference(s);
+    const schedule = standard.codes.map((key) => {
+      const [code, width] = key.split('-');
+      const img = { s: 'sink', c: 'cooktop', r: 'corner', b: 'base' }[code[0]];
+      const place = key === 'r1-90×75' ? 'reverse' : null;
+      const item = custom.floor.find(
+        (o) =>
+          o.img === img &&
+          o.type === +code[1] &&
+          o.detail === width + ' cm' &&
+          (!place || place === o.place),
+      );
+      return item?.id;
+    });
+    if (two) {
+      const lastBase = custom.floor.find(
+        (o) => o.img === 'base' && o.place === 'hot' && o.width === 75 && o.type === 0,
+      );
+      schedule[schedule.length - 2] = lastBase.id;
+    }
     const spans = window.StediaChecks.check(s, chosen, notes);
+    A.reconcile(s, chosen, spans, lines, notes, add);
     const conflicts = notes.filter((n) => n.level === 'error');
     for (const key of Object.keys(s)) if (!active.has(key)) delete s[key];
     return {
@@ -696,6 +819,8 @@
       notes,
       custom,
       chosen,
+      standard,
+      schedule,
       spans,
       conflicts,
     };
@@ -782,8 +907,8 @@
             names[key],
             key,
             D.floor[key].types[i],
-            null,
-            { sink: 124, base: 125, cooktop: 126, corner: 127 }[key],
+            A.part(s, { sink: 's', base: 'b', cooktop: 'c', corner: 'r' }[key] + i + '-' + w).amount,
+            A.part(s, { sink: 's', base: 'b', cooktop: 'c', corner: 'r' }[key] + i + '-' + w).page,
             w + ' cm',
             parseFloat(w),
             key === 'cooktop' && [1, 2].includes(i),
@@ -799,8 +924,13 @@
       ['auto', '电动升降|オートムーブ', [75, 90, 120, 135, 150, 165, 180], [70], 157],
     ])
       for (const w of widths)
-        for (const h of heights)
-          push(upper, label, id, label, null, p, `W${w} × H${h} cm`, w, false, { height: h });
+        for (const h of heights) {
+          const key = id + h + '-' + w;
+          if (key === 'standard90-15') continue;
+          const v = A.part(s, key);
+
+          push(upper, label, id, label, v.amount, v.page, `W${w} × H${h} cm`, w, false, { height: h });
+        }
     const grade = +(s.kg || s.grade) - 1;
     for (const [i, price] of D.manual[grade].entries())
       for (const type of ['收纳|収納', '沥水|水切り']) {

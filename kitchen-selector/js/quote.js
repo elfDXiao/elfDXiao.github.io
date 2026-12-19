@@ -4,7 +4,8 @@
   function total(m, rate) {
     const base = m.lines[0].amount;
     const unknown = m.lines.filter((l) => l.amount === null);
-    const ex = m.lines.reduce((n, l) => n + (l.amount ?? 0), 0);
+    if (m.lines.some((l) => !Number.isInteger(l.amount))) throw Error('Missing catalogue amount');
+    const ex = m.lines.reduce((n, l) => n + l.amount, 0);
     const tax = Math.round(ex * 0.1),
       inc = ex + tax;
     const cny = Number.isFinite(+rate) && rate > 0 ? Math.round(inc * rate) : null;
@@ -35,19 +36,18 @@
       ...m.lines.map((l) => [
         t(l.title),
         t(l.name),
-        t(l.detail),
-        l.amount ?? t('待核|要見積'),
+        t(l.detail) +
+          (l.reference ? t(' · 单价 ¥| · 単価 ¥') + l.reference.toLocaleString('en-US') : ''),
+        l.amount,
         l.source || '',
       ]),
-      [t(sub) + ' JPY ' + t('未税|税抜'), x.base === null && !x.ex ? t('待核|要見積') : x.ex],
+      [t(sub) + ' JPY ' + t('未税|税抜'), x.ex],
       [t('消费税|消費税') + ' 10%', x.tax],
       [t(sub) + ' JPY ' + t('含税|税込'), x.inc],
     ];
-    if (x.base === null && !x.ex) rows.splice(-2);
-    if (x.cny !== null && (x.base !== null || x.ex))
-      rows.push(['CNY / JPY', Number(form.rate)], [t(sub) + ' CNY', x.cny]);
-    if (x.unknown.length)
-      rows.push([t('待核项目未计入，不能作为最终报价。|要見積の項目を含まない概算です。')]);
+
+    if (x.cny !== null) rows.push(['CNY / JPY', Number(form.rate)], [t(sub) + ' CNY', x.cny]);
+
     if (m.spans.length)
       rows.push([
         t('检查区域|チェック範囲'),

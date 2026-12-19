@@ -97,7 +97,9 @@
           0,
         );
         const units = sum(floor.filter((o) => o.place === side));
+        const edging = side === main ? { flat: 30, dual: 25, pair: 15, isle: 45 }[s.layout] || 0 : 0;
         const parts = [];
+        if (edging) parts.push(`侧边预留 ${edging}|端部 ${edging}`);
         if (turn) parts.push(`转角 ${turn}|コーナー ${turn}`);
         if (dw) parts.push('洗碗机 450|食洗機 450');
         const extra = parts.length
@@ -105,7 +107,7 @@
               .map((i) => [units, ...parts.map((v) => v.split('|')[i])].join(' + ') + ' mm')
               .join('|')
           : '';
-        span('floor', side, name('floor', side), units + turn + dw, widths[side], extra);
+        span('floor', side, name('floor', side), units + turn + dw + edging, widths[side], extra);
       }
       for (const [set, cn, ja] of [
         [sinks, '水槽主柜', 'シンク台'],
@@ -163,11 +165,11 @@
       )
         flag(
           'floor',
-          '套餐升级和自定义柜均选了抽拉盒，请确认是否为同一个抽屉，避免重复计价。|プラン変更と割付のスライドボックスが重複していないかご確認ください。',
+          '套餐升级和自定义柜均选了抽拉盒。整排配齐后按同一项抵扣，请确认数量。|プラン変更と割付のスライドボックスが重複していないかご確認ください。',
         );
       notes.push({
         step: 7,
-        msg: '地柜拆分按标称间口预排，管线、侧板与替换差价需复核。|下台は呼び寸法で割付。配管・側板・変更額は要確認。',
+        msg: '地柜按标称尺寸预排，安装前请确认管线、侧板和收口。|下台は呼び寸法で割付。配管、側板と納まりをご確認ください。',
       });
     }
     if (upper.length) {
@@ -206,10 +208,10 @@
             'upper',
             '同侧吊柜高度不一致，请确认是否需要错层安装。|同じ面の吊戸棚の高さが異なります。取付位置をご確認ください。',
           );
-        if (items.some((o) => o.img === 'auto') && side === heat)
+        if (items.some((o) => o.img === 'auto') && side === heat && s.firePanel !== 'adjacent')
           flag(
             'upper',
-            '电动升降柜若紧邻烟机，另需专用不燃板，未计入小计。PDF 157|フード脇のオートムーブには別売の専用不燃板が必要です。PDF 157',
+            '电动升降柜若紧邻烟机，请在柜体选项中加装专用不燃板（¥11,000）。PDF 157|フード脇のオートムーブには別売の専用不燃板が必要です。PDF 157',
           );
       }
       if (upper.some((o) => o.place !== 'other')) {

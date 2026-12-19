@@ -22,13 +22,8 @@
     if (!ja || ja === cn) return cn;
     return lang === 'ja' ? ja : lang === 'both' && !short ? cn + ' / ' + ja : cn;
   }
-  const money = (n) => (n === null ? t('待核|要見積') : '¥' + n.toLocaleString('en-US'));
-  const delta = (n) =>
-    n == null
-      ? t('差价待核|要見積')
-      : n === 0
-        ? t('已含|標準')
-        : (n > 0 ? '+' : '−') + money(Math.abs(n));
+  const money = (n) => '¥' + n.toLocaleString('en-US');
+  const delta = (n) => (n === 0 ? t('已含|標準') : (n > 0 ? '+' : '−') + money(Math.abs(n)));
   const src = (x) =>
     x.startsWith('@')
       ? 'assets/handles/handle_' + x.slice(1) + '.png'
@@ -114,7 +109,7 @@
         (['region', 'counterHeight'].includes(a.id) && o.value === 0)
       )
         return '';
-      if (o.id === 'none' && !o.value && o.value !== null) return '';
+      if (o.id === 'none' && !o.value) return '';
       return delta(o.value);
     };
     return `<section class="opt-block field ${a.id}"><div class="label"><h3>${t(a.name)}</h3>
@@ -129,7 +124,7 @@
  ${picture(o.img, label)}
  <button data-key="${a.id}" data-value="${o.id}" aria-pressed="${active}" ${o.disabled ? 'disabled' : ''}>
  <strong>${label}</strong>${o.detail ? `<span class="detail">${t(o.detail)}</span>` : ''}
- ${price ? `<span class="amount ${o.value === null ? 'pending' : ''}">${price}</span>` : ''}
+ ${price ? `<span class="amount">${price}</span>` : ''}
  ${o.disabled ? `<span class="pending">${t(o.disabled)}</span>` : ''}</button></div>`;
    })
    .join('')}</div></section>`;
@@ -140,7 +135,7 @@
     const name = (v) => (t(v.name) === label || v.page === 177 ? '' : t(v.name) + ' ') + v.detail;
     return `<div class="picker opt-card">${picture(o.img, label)}<div><b>${label}</b>
  <select class="mini-select" aria-label="${esc(label)}" data-pref="${idx}">${items.map((v, i) => `<option value="${i}" ${o === v ? 'selected' : ''}>${name(v)}</option>`).join('')}</select>
- <div class="pair"><span class="amount">${delta(o.value)}</span><button class="btn btn-solid add" data-add="${key}" data-index="${m.custom[key].indexOf(o)}">＋ ${t('加入|追加', true)}</button></div></div></div>`;
+ <div class="pair"><span class="amount">${key === 'floor' ? money(o.value) : delta(o.value)}</span><button class="btn btn-solid add" data-add="${key}" data-index="${m.custom[key].indexOf(o)}">＋ ${t('加入|追加', true)}</button></div></div></div>`;
   }
   const areaNames = {
     floor: '地柜|下台',
@@ -173,15 +168,36 @@
     ${b.limit === null ? '' : `<div class="measure-track"><div style="width:${Math.min(100, (100 * b.used) / b.limit)}%"></div></div>`}
     ${b.extra ? `<small>${t(b.extra)}</small>` : ''}${offer}</div>`;
   }
+  function breakdown() {
+    const ref = m.standard.total;
+    const sum = m.chosen.floor.reduce((n, o) => n + o.value, 0);
+    const diff = m.lines.find((l) => l.title.startsWith('地柜替换'));
+    const load =
+      m.schedule.every(Boolean) &&
+      s.dish === 'none' &&
+      !(
+        s.tap === 'hands' &&
+        s.plan !== 'c' &&
+        m.schedule.some((id) => id.endsWith('75 cm') && id.startsWith('sink~'))
+      );
+    return `<div class="measure-row cabinet-cost">
+    ${pair(t('套餐内原地柜参考价|標準下台の参考価格'), money(ref))}
+    ${sum ? pair(t('自选地柜单价合计|選択下台合計'), money(sum)) : ''}
+    ${diff ? pair(t('计入报价的替换差额|見積に反映する差額'), diff.amount ? delta(diff.amount) : '¥0') : ''}
+    ${load ? `<button class="btn btn-line fix-width" data-act="load-floor">${t('载入套餐地柜明细|標準下台を読み込む')}</button>` : ''}
+    </div>`;
+  }
   function fit(area) {
     const hints = m.notes
       .filter((n) => n.area === area)
       .sort((a, b) => Number(b.level === 'error') - Number(a.level === 'error'));
     return (
+      (area === 'floor' ? breakdown() : '') +
       m.spans
         .filter((b) => b.area === area)
         .map(meter)
-        .join('') + hints.map(note).join('')
+        .join('') +
+      hints.map(note).join('')
     );
   }
   function jumpBar() {
@@ -211,7 +227,7 @@
       .map((id, i) => {
         const o = arr.find((x) => x.id === id);
         return o
-          ? `<div class="saved"><span>${key === 'extras' ? '' : '#' + (i + 1) + '　'}${key === 'floor' ? t(o.title, true) + ' · ' : ''}${t(o.name)} ${o.detail}${position(key, o, i)}</span><b>${delta(o.value)}</b><button data-remove="${key}" data-index="${i}">× ${t('移除|削除', true)}</button></div>`
+          ? `<div class="saved"><span>${key === 'extras' ? '' : '#' + (i + 1) + '　'}${key === 'floor' ? t(o.title, true) + ' · ' : ''}${t(o.name)} ${o.detail}${position(key, o, i)}</span><b>${key === 'floor' ? money(o.value) : delta(o.value)}</b><button data-remove="${key}" data-index="${i}">× ${t('移除|削除', true)}</button></div>`
           : '';
       })
       .join('');
@@ -223,12 +239,12 @@
         lists(
           'floor',
           '自定义地柜拆分|下台割付',
-          '沿用套餐可跳过。自定义时请列全地柜，洗碗机自动计宽。L 型或双排可在已选清单调整位置。|標準なら不要。割付時は下台をすべて追加。食洗機は自動加算。L型・2列は追加後に位置を選択。',
+          '套餐已含地柜。以下显示部件单价，配齐后仅计整排替换差额。洗碗机自动占宽，双排可调整位置。|下台は標準に含まれます。単価を表示し、割付完了後に差額だけを加算。食洗機の幅は自動加算。',
         ) +
         lists(
           'upper',
           '单独增购吊柜|吊戸棚の追加',
-          '套餐外增购，按厨房侧等级计价。加入后可调整安装位置，烟机只占灶侧。|追加分はキッチン側グレードで計算。位置は追加後に変更できます。フードはコンロ側のみ。',
+          '按厨房侧等级计价，电动款含机身和门板。加入后可调整安装位置，烟机只占灶侧。|追加分はキッチン側グレードで計算。位置は追加後に変更できます。フードはコンロ側のみ。',
         )
       );
     if (page === 8)
@@ -267,14 +283,12 @@
     `<div class="pair sum-row ${cls}"><span>${key}</span><b>${val}</b></div>`;
   function stats() {
     const q = K.total(m, form.rate),
-      partial = q.unknown.length > 0 || m.conflicts.length;
-    if (q.base === null && !q.ex)
-      return '<div class="pending">' + t('浅进深套餐需单独询价。|奥行60 cmは別途見積です。') + '</div>';
+      partial = m.conflicts.length;
     return `${pair(t('套餐基础价|基本価格', true), money(q.base))}${pair(t('调整与增购|変更・追加', true), q.extra ? delta(q.extra) : '¥0')}
  ${pair((partial ? t('已知小计|確定分', true) : t('物料合计|合計', true)) + ' · ' + t('未税|税抜', true), money(q.ex), 'net')}
  ${pair(t('含税|税込', true) + ' 10%', money(q.inc))}
  ${q.cny !== null ? pair('CNY ≈', '￥' + q.cny.toLocaleString('en-US'), 'rmb') : ''}
- ${partial ? `<div class="pending">${q.unknown.length} ${t('项待核，未计入小计|件は見積対象外')}<br>${[...new Set(q.unknown.map((l) => t(l.title, true)))].join(' · ')}</div>` : ''}`;
+ ${partial ? `<div class="pending">${t('存在选型冲突，仅供比较。|要修正のため参考金額です。')}</div>` : ''}`;
   }
   function note(n) {
     return `<p class="alert ${n.level === 'error' ? 'over' : ''}">${t(n.msg)}</p>`;
@@ -291,7 +305,7 @@
   }
   function dock() {
     const q = K.total(m, form.rate);
-    return `${go(9, q.base === null && !q.ex ? t('待核 · 查看清单 ↗|要見積 ↗', true) : (q.unknown.length || m.conflicts.length ? t('小计|小計', true) : t('未税|税抜', true)) + ' ' + money(q.ex) + ' ↗')}${go(page + 1, (page === 8 ? t('报价单|見積書', true) : t('下一步|次へ', true)) + ' →', 'btn btn-solid')}`;
+    return `${go(9, (m.conflicts.length ? t('小计|小計', true) : t('未税|税抜', true)) + ' ' + money(q.ex) + ' ↗')}${go(page + 1, (page === 8 ? t('报价单|見積書', true) : t('下一步|次へ', true)) + ' →', 'btn btn-solid')}`;
   }
   function summary() {
     const label = t(K.layouts[s.layout][0], true),
@@ -316,6 +330,8 @@
         <div class="dl-box-title">Cleanup ${t('资料下载|資料DL')}</div>
         <a class="manual download-link" href="https://pan.baidu.com/s/1i4icnmy_2O_-bW62ge2pdQ?pwd=2c6b" target="_blank" rel="noopener">${t('STEDIA 手册 PDF|STEDIA カタログ PDF', true)} · 2026.10 ↗</a>
         <p>${t('提取码|パスワード', true)} <code>2c6b</code></p>
+        <a class="planning-link" href="https://www.catalabo.org/catalog/detail/49210720000" target="_blank" rel="noopener">${t('规划册 · 部件价表 ↗|プランニング用カタログ ↗', true)}</a>
+        <p>${t('P 开头为规划册 PDF 页码，纯数字为产品手册页码。|Pは計画用カタログ、数字のみは商品カタログのPDFページ。')}</p>
         ${reference()}
       </div>
       <div class="summary-actions">
@@ -332,9 +348,9 @@
  <button class="btn btn-solid" data-act="print">${t('打印|印刷')} / PDF</button></div>
  <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" type="${id === 'rate' ? 'number' : 'text'}" value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
  <div class="paper survey-doc"><div class="pair"><h2>STEDIA · ${m.conflicts.length ? t('选型草案 · 存在冲突|仮見積・要修正') : t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
- <p>Cleanup 2026.10 · ${rows[4].join('　')}</p><div id="contact"></div>
+ <p>Cleanup 2026.10 · ${rows[4].join('　')} · ${t('P 为规划册页码|Pは計画用カタログのページ')}</p><div id="contact"></div>
  <table class="quote-table"><thead><tr>${rows[5].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
- ${m.lines.map((l, i) => `<tr><td>${go(l.step, t(l.title))}</td><td>${t(l.name)}</td><td>${t(l.detail)}</td><td>${i === 0 ? money(l.amount) : l.amount === 0 ? '—' : delta(l.amount)}</td><td>${l.source || ''}</td></tr>`).join('')}
+ ${m.lines.map((l, i) => `<tr><td>${go(l.step, t(l.title))}</td><td>${t(l.name)}</td><td>${t(l.detail)}</td><td>${l.reference ? t('单价 |単価 ', true) + money(l.reference) : i === 0 ? money(l.amount) : l.amount === 0 ? '—' : delta(l.amount)}</td><td>${l.source || ''}</td></tr>`).join('')}
  </tbody></table><div id="stats">${stats()}</div>${noteBox()}
  <p>${esc(rows.at(-1)[0])} ${t('手册价格供估算，最终以确认报价为准。|カタログによる概算です。')}</p>
  </div></article>`;
@@ -431,6 +447,14 @@
     }
     const anchor = b.closest('.picker')?.querySelector('select');
     const anchorY = anchor?.getBoundingClientRect().top;
+    if (a.act === 'load-floor') {
+      if (s.floor.length && !confirm(t('将当前地柜替换为套餐明细？|標準の下台に戻しますか？'))) return;
+      s.floor = [...m.schedule];
+      m = K.configure(s);
+      render();
+      $('fit-floor').scrollIntoView({ block: 'start', behavior: 'instant' });
+      return;
+    }
     if (a.act === 'reset') {
       if (!confirm(t('清空当前选型并重新开始？|選択をリセットしますか？'))) return;
       s = K.reset();
@@ -450,8 +474,8 @@
         }
         const dishLost = old.dish !== 'none' && trial.dish === 'none' && a.key !== 'dish';
         if (dishLost) removed.push(t('洗碗机|食洗機'));
-        for (const k of ['gasBox', 'sinkBox', 'baseBox']) {
-          if (old[k] && old[k] !== 'none' && !trial[k]) {
+        for (const k of ['gasBox', 'sinkBox', 'baseBox', 'firePanel']) {
+          if (old[k] && old[k] !== 'none' && (!trial[k] || trial[k] === 'none') && a.key !== k) {
             const group = m.groups.find((g) => g.id === k);
             removed.push(t(group.name, true) + ' · ' + t(group.chosen.name, true));
           }
@@ -475,6 +499,7 @@
         a.add === 'floor' &&
         selected.img === 'sink' &&
         selected.width === 75 &&
+        s.depth !== '60' &&
         s.tap === 'hands' &&
         s.plan !== 'c'
       )

@@ -772,3 +772,27 @@ dialog > div {
   font-size: 14px;
   max-width: 100%;
 }
+#app .planning-link {
+  display: inline-block;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cabinet-cost .sum-row {
+  padding: 5px 0;
+  flex-wrap: wrap;
+}
+#app .picker .amount,
+#app .saved b {
+  font:
+    14px Georgia,
+    serif;
+  white-space: nowrap;
+}
+#app .picker .pair {
+  flex-wrap: wrap;
+}
+#app .picker .add {
+  white-space: nowrap;
+}

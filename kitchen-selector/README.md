@@ -18,11 +18,17 @@
 | 124–127、156–161 | 柜体配置及独立配件 |
 | 177–181 | 26 组收纳价表，565 个独立价格 |
 
-选项按套餐差价或加购单价计入。差价未知用 null 表示，单独列在报价内，不纳入已知小计。60 cm 浅进深的套餐单独询价。洗碗机等安装金额为目录示例，非示例尺寸和等级需要复核。自定义地柜只记录组合意向，未建模施工尺寸和全部别册价目。
+## 补充价表和计算规则
+
+使用 Cleanup 的 [STEDIA 规划册 2026.10](https://www.catalabo.org/catalog/detail/49210720000)（0259_stplanni）。报价页中 P 开头的页码指规划册 PDF 页，纯数字为产品手册 PDF 页。data/planning.js 的每条记录包含 PDF 页码和 Class 1 至 5 的千日元价格。存在两组价格时，第一组为不锈钢抽屉底板，第二组为简约方案的三聚氰胺底板。计算时转为日元。
+
+- P8 提供 60 cm 进深基本套餐，P20 提供双层高台套餐。高台按整套价格差计算，并使用相应台面价表。开放式餐台按 P176 自动加配要求的背面饰板。
+- P9–37 的配柜图用于建立地柜参考组合，P78–111 为地柜部件，P112–123 为吊柜及其配件。电动款含机身和门板。单独增购计单价，套餐升级计净差。
+- 地柜自选未排满时按套餐计，报价明细保留单价供比较。各排配齐后，以选中部件总额减参考原柜价，抵扣重复的抽拉盒。整排含洗碗机时按 P150–152 的机身与配套柜合计，扣除已经单列的套餐安装差额。
+- 设备优先采用手册套餐差价。缺整套替换报价时，按部件价差或示例方案估算。自备设备只估算标配扣减，外购商品、安装与现场改造费用另计。实际结算以厂商报价为准。
 
 ## 维护
 
-- data/products.js 包含 57 个尺寸与套餐组合，每组价格从 Class 1 排至 Class 5。台面代码见 js/price.js 的 tops。
-- js/price.js 管理步骤依赖、适配规则与价差，js/quote.js 负责合计和导出，js/wizard.js 负责交互。
-- assets/guide 保存手册图例与价表截图。主页入口独立使用 assets/img/covers/stedia-selector-2610.jpg，不影响资料库封面。
-- 在站点根目录运行 `node kitchen-selector/test/catalog.cjs` 检查价格、默认选项、适配、图片与导出。
+- data/products.js 包含 57 个基础组合。js/planning.js 管理补充计价规则，js/price.js 生成选项，js/checks.js 核对每段占宽，js/quote.js 管理报价导出。
+- 入口图 assets/img/covers/stedia-cover-2610.jpg 为 2026.10 版手册封面。
+- 在站点根目录分别运行 `node kitchen-selector/test/catalog.cjs`、`node kitchen-selector/test/checks.cjs` 和 `node kitchen-selector/test/planning.cjs`。
