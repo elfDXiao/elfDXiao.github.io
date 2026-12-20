@@ -38,7 +38,14 @@ with sync_playwright() as pw:
         layout()
         if os.getenv('PREVIEW_DIR'):
             page.screenshot(path=str(Path(os.environ["PREVIEW_DIR"])/f'demo{width}.jpg'))
-        assert page.get_attribute('.download-link','href')==url
+        assert page.get_attribute('a[href*="pan.baidu.com"]','href')==url
+        assert not page.is_checked('#smileNote')
+        click('details.dl-box summary')
+        assert page.get_attribute('details.dl-box a','href')=='https://cleanup.jp/reform/retail/smile-member/'
+        before=page.inner_text('#sumJPY')
+        click('#smileNote')
+        assert page.inner_text('#sumJPY')==before
+        click('details.dl-box summary')
         click('.block-size .enlarge')
         click('#zoom')
         assert page.locator('#viewer.large').is_visible()
@@ -86,15 +93,18 @@ with sync_playwright() as pw:
         layout()
         page.fill('#customerName','测试客户')
         assert '3,096,000' in page.inner_text('#quoteDoc')
+        assert 'Smile' in page.inner_text('#quoteDoc')
         with page.expect_download() as downloaded:click('#btnCsv')
         data=downloaded.value.path().read_text(encoding='utf-8-sig')
-        assert '3096000' in data and '119196' in data and 'SELEVIA' in data and 'TOTO' not in data
+        assert '3096000' in data and '119196' in data and 'SELEVIA' in data and 'TOTO' not in data and 'Smile' in data
         if width==1440:
             data=page.pdf(prefer_css_page_size=True,print_background=True)
             assert data.startswith(b'%PDF')
         click('#btnBack')
         click('[data-lang="ja"]')
         click('[data-lang="zh"]')
+        click('#reset')
+        assert not page.is_checked('#smileNote')
         go('database.html')
         page.fill('#libSearch','SELEVIA')
         page.wait_for_timeout(400)

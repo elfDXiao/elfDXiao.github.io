@@ -5,10 +5,20 @@
   const spage = document.currentScript.dataset.series === 'SPAGE'
   const lidea = document.currentScript.dataset.series === 'Lidea'
   const bath = spage || lidea
-  const selevia = document.currentScript.dataset.series === 'SELEVIA'
-  const guided = selevia || bath || document.currentScript.dataset.series === 'NS/SP'
+  const rakuvia = document.currentScript.dataset.series === 'RAKUVIA'
+  const cleanup = rakuvia || document.currentScript.dataset.series === 'SELEVIA'
+  const guided = cleanup || bath || document.currentScript.dataset.series === 'NS/SP'
   const shower = guided || document.currentScript.dataset.series === 'Shower Room'
-  const catalog = selevia ? seleviaCatalog() : lidea ? lideaCatalog() : spage ? spageCatalog() : guided ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  function activeCatalog() {
+    if (rakuvia) return rakuviaCatalog()
+    if (cleanup) return seleviaCatalog()
+    if (lidea) return lideaCatalog()
+    if (spage) return spageCatalog()
+    if (guided) return lixilShowerCatalog()
+    if (shower) return showerCatalog()
+    return totoCatalog(a, window.totoPlans)
+  }
+  const catalog = activeCatalog()
   const plans = catalog.plans || window.totoPlans
   const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
   let steps = catalog.steps
@@ -35,6 +45,24 @@
     return !ja || ja === zh || l === 'zh' ? zh : l === 'ja' ? ja : zh + ' / ' + ja
   }
   const word = (s) => tr(s, lang === 'ja' ? 'ja' : 'zh')
+  // Cleanup Retail's domestic membership benefit is a quote note, never a price adjustment.
+  const warranty = cleanup ? document.createElement('details') : null
+  if (warranty) {
+    warranty.className = 'dl-box no-print'
+    warranty.innerHTML =
+      '<summary class="dl-box-title" style="cursor:pointer"></summary>' +
+      '<p class="rate-hint"></p><a class="download-link" href="https://cleanup.jp/reform/retail/smile-member/" target="_blank" rel="noopener"></a>' +
+      '<label><input id="smileNote" type="checkbox" autocomplete="off"> <span></span></label>'
+    $('warnings').before(warranty)
+  }
+  function displayWarranty() {
+    warranty.querySelector('summary').textContent = word('日本直营改造 · 免费 6 年延保|国内リフォーム・6年延長保証')
+    warranty.querySelector('p').textContent = word(
+      '限日本境内由 Cleanup Retail 销售并施工的符合条件订单。通过リテスマ申请加入 Smile 会员，核准后免费提供 Light 计划，自使用之日起覆盖本体及适用原厂设备共 6 年。部分地区和购买方式除外，灯具、热水器等不在保障内。大陆订单不适用。|クリナップリテールで対象商品を購入・リフォーム工事を行い、リテスマからスマイル会員に入会した場合のライトプラン無償特典。使用開始から本体・対象純正機器を6年間保証。日本国内限定、一部地域・購入形態や照明・給湯器等は対象外。',
+    )
+    warranty.querySelector('a').textContent = word('官网条件与申请方式|対象条件・お申込み')
+    warranty.querySelector('span').textContent = word('在报价中注明待核实的延保权益|見積に特典の確認事項を記載')
+  }
   function tell(message) {
     $('toast').textContent = message
     $('toast').hidden = false
@@ -46,6 +74,7 @@
     steps = q.steps || catalog.steps
     step = Math.min(step, steps.length - 1)
     if (!planId) state = q.sel
+    if (warranty) displayWarranty()
     if (bath) {
       if (planId) planPosition.campaign = q.sel.campaign
       $('sumPromo').textContent = q.promo ? diff(q.promo) : '—'
@@ -180,7 +209,7 @@
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
         : '') +
-      (selevia ? q.groups.filter((g) => g.key === 'planSize').map(block).join('') : '') +
+      (cleanup ? q.groups.filter((g) => g.key === 'planSize').map(block).join('') : '') +
       '<div class="choices plans">' +
       plans
         .map((p) =>
@@ -346,7 +375,7 @@
     const old = q
     if (bath) $('toast').hidden = true
     if (key === 'plan') {
-      if (selevia && planId !== id) planPosition = {}
+      if (cleanup && planId !== id) planPosition = {}
       if (bath && planId !== id) planPosition = { excluded: state.excluded, campaign: lidea ? q.sel.campaign : 'off' }
       planId = id
     } else if (planId) {
@@ -467,6 +496,10 @@
     planId = ''
     planPosition = {}
     cold = false
+    if (warranty) {
+      $('smileNote').checked = false
+      warranty.open = false
+    }
     state = {}
     extras = []
     tab('wizard')
@@ -519,6 +552,9 @@
       edition + ' 版 · 日元标价另计组装费。金额仅供参考，订购前请核对安装条件、配套件与供货时间。|' + edition + ' 版・組立費別途。発注前に取付条件、部材と納期をご確認ください。',
     ),
     ...q.issues.map((x) => tr(x)),
+    ...(warranty && $('smileNote').checked ? [tr(
+      '待核实 · Cleanup Retail 日本境内指定改造订单申请 Smile 会员后，可享免费 Light 计划。自使用起本体和适用原厂设备共 6 年维修保障，具体以官方审核为准。大陆订单不适用，报价金额不变。|要確認・日本国内のクリナップリテール対象工事でスマイル会員入会時にライトプラン無償。使用開始から本体・対象機器を6年間保証。適用条件は要審査。見積金額の変更なし。',
+    )] : []),
     ...(!planId && extras.length ? [tr('手填项目未经自动适配核对。|追加明細は要確認。')] : []),
   ]
   function exportRows() {
