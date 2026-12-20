@@ -4,14 +4,16 @@
   const a = document.currentScript.dataset.series === 'Sazana'
   const spage = document.currentScript.dataset.series === 'SPAGE'
   const lidea = document.currentScript.dataset.series === 'Lidea'
+  const fit = document.currentScript.dataset.series === 'Renobio Fit'
   const bath = spage || lidea
   const rakuvia = document.currentScript.dataset.series === 'RAKUVIA'
   const cleanup = rakuvia || document.currentScript.dataset.series === 'SELEVIA'
-  const guided = cleanup || bath || document.currentScript.dataset.series === 'NS/SP'
+  const guided = fit || cleanup || bath || document.currentScript.dataset.series === 'NS/SP'
   const shower = guided || document.currentScript.dataset.series === 'Shower Room'
   function activeCatalog() {
     if (rakuvia) return rakuviaCatalog()
     if (cleanup) return seleviaCatalog()
+    if (fit) return renobioFitCatalog()
     if (lidea) return lideaCatalog()
     if (spage) return spageCatalog()
     if (guided) return lixilShowerCatalog()
@@ -167,7 +169,7 @@
             ? ''
             : type
               ? yen(o.basePrice ?? base(o.id, q.sel.size))
-              : k === 'size' || (spage && k === 'install') || (!showCode && !(bath && o.price)) || (!o.price && (!o.code || k === 'color'))
+              : k === 'size' || (fit && k === 'planSize') || (spage && k === 'install') || (!showCode && !((bath || fit) && o.price)) || (!o.price && (!o.code || k === 'color'))
                 ? ''
                 : diff(o.price)
           return card(k, o.id, title, sub, price, o.img, g.multi ? q.sel[k].includes(o.id) : g.pick.id === o.id, o.reason, showCode ? o.code : '')
@@ -186,7 +188,7 @@
         '整套按手册合计计价，点击页码核对明细。切回自由选配可恢复此前选择。|カタログのセット価格です。自由選択の内容は保持されます。',
       ) +
       '</p>' +
-      (shower && !lidea
+      (shower && !lidea && !fit
         ? '<div class="modes"><button class="chip" data-mode="edit">' +
           tr('以此方案继续选配|このプランを編集') +
           '</button></div>'
@@ -204,12 +206,12 @@
             )
             .join('') +
           '</div>') +
-      (lidea ? '<div class="modes"><button class="chip" data-mode="edit">' +
+      (lidea || fit ? '<div class="modes"><button class="chip" data-mode="edit">' +
           tr('以此方案继续选配|このプランを編集') + '</button></div>' : '') +
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
         : '') +
-      (cleanup ? q.groups.filter((g) => g.key === 'planSize').map(block).join('') : '') +
+      (cleanup || fit ? q.groups.filter((g) => g.key === 'planSize').map(block).join('') : '') +
       '<div class="choices plans">' +
       plans
         .map((p) =>
@@ -373,9 +375,9 @@
   }
   function choose(key, id) {
     const old = q
-    if (bath) $('toast').hidden = true
+    if (bath || fit) $('toast').hidden = true
     if (key === 'plan') {
-      if (cleanup && planId !== id) planPosition = {}
+      if ((cleanup || fit) && planId !== id) planPosition = {}
       if (bath && planId !== id) planPosition = { excluded: state.excluded, campaign: lidea ? q.sel.campaign : 'off' }
       planId = id
     } else if (planId) {
@@ -392,9 +394,9 @@
         ? { family: state.family, region: state.region, ...(key === 'family' ? {} : { size: state.size, type: state.type, pos: state.pos }), [key]: id }
         : { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
       if (
-        (q.opt ||
+        (q.opt || (fit && q.groups.some((g) => g.step >= 1 && g.pick.id !== g.standard)) ||
           extras.length ||
-          (shower && !bath && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
+          (shower && !bath && !fit && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
         !confirm(word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'))
       )
         return
@@ -422,6 +424,7 @@
     else if (changed.length && !['size', 'type', 'plan', 'family', 'install'].includes(key))
       tell(word('已联动调整 |連動変更 ') + changed.map((g) => word(g.title)).join('、'))
     if (key === 'plan') scrollApp()
+    if (fit && key === 'planSize') $('toast').hidden = true
     if (lidea && q.offer.active && q.sel.excluded === 'no' && !q.promo && !old.offer.wall && q.offer.wall)
       tell(word('可在上方或报价单选择本体或墙板优惠。|上部・見積書でキャンペーンを選択できます。'))
     if (spage && q.offer.active && q.sel.excluded === 'no' && !q.promo &&
@@ -457,6 +460,10 @@
       mode = 'free'
       go(guided ? 0 : 1)
     } else if (m) {
+      if (fit && m === 'plans' && !planId) {
+        planPosition = {}
+        cold = state.region === 'C'
+      }
       if (bath && m === 'plans' && !planId) {
         planPosition = { excluded: state.excluded, campaign: lidea ? state.campaign : 'off' }
         if (lidea) cold = state.region === 'C'

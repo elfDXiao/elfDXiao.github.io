@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="LIXIL Renobio Fit（リノビオフィット）整体浴室选型与报价：按官方手册步骤选配，中日双语，输入汇率生成大陆地区含安装价格，导出报价 PDF。">
-  <title>LIXIL Renobio Fit 整体浴室选型 · elf_D老肖的世界</title>
+  <meta name="description" content="LIXIL Renobio Fit 整体浴室选型系统 · リノビオフィット：按官方手册步骤选配，中日双语，输入汇率生成大陆地区含安装价格，导出报价 PDF。">
+  <title>LIXIL Renobio Fit 整体浴室选型系统 · elf_D老肖的世界</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23211f1b'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f6f4ef' font-family='serif'>老</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=261220-livefix">
+  <link rel="stylesheet" href="../css/selector-base.css">
+  <link rel="stylesheet" href="../css/toto-selector.css?v=20261220">
+  <link rel="stylesheet" href="css/style.css?v=20261220-fit">
   <link rel="stylesheet" href="../css/glass.css">
   <link rel="stylesheet" href="../css/wow.css">
 </head>
@@ -14,7 +16,7 @@
 
   <header class="site-header on-page" id="siteHeader">
     <nav class="nav container">
-      <a href="https://elfDXiao.github.io/index.html" class="brand">elf_D老肖的世界 <small>STUDIO</small></a>
+      <a href="../index.html" class="brand">elf_D老肖的世界 <small>STUDIO</small></a>
       <button class="nav-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -35,8 +37,8 @@
     <section class="page-hero">
       <div class="container">
         <p class="breadcrumb">Section 03 · Bath Select</p>
-        <h1 class="sec-title">LIXIL Renobio Fit 整体浴室选型</h1>
-        <p class="sec-sub">LIXIL リノビオフィット（Renobio Fit）システムバスルーム在线选型：公寓改造专用 2 分割构造，按官方手册步骤选配（サイズ→タイプ→壁パネル→浴槽→…），提供中日双语，填入当日汇率自动生成大陆地区价格（已含安装人工费）。</p>
+        <h1 class="sec-title">LIXIL Renobio Fit 整体浴室选型系统</h1>
+        <p class="sec-sub">适用于公寓浴室改造。可从 4 种尺寸、N / T / C / B 四种型号开始选配，也可直接修改手册里的 6 套实景方案。输入汇率可查看大陆地区含安装参考价。</p>
         <div class="hero-actions" id="langBar">
           <button type="button" class="btn btn-line lang-btn active" data-lang="both">中日双语</button>
           <button type="button" class="btn btn-line lang-btn" data-lang="zh">中文</button>
@@ -45,26 +47,28 @@
       </div>
     </section>
 
-    <section class="section-tight">
+    <section class="section-tight" id="app">
       <div class="container">
 
         <!-- 顶部 tab：选型向导 / 报价单 -->
         <div class="app-tabs" id="mainTabs">
           <button type="button" class="tab-btn active" data-view="wizard">选型向导 <span class="ja">選型</span></button>
           <button type="button" class="tab-btn" data-view="quote">报价单 <span class="ja">見積書</span></button>
+          <button class="reset" id="reset">重置</button>
         </div>
+
 
         <!-- ============ 视图 1：选型向导 ============ -->
         <section id="view-wizard" class="view-panel active">
           <div class="wizard-layout">
             <div class="wizard-main">
               <div class="wiz-stepper" id="wizStepper"></div>
-              <div class="wiz-tip" id="wizTip"></div>
+              <div id="wizTip" role="status"></div>
               <div class="wiz-body" id="wizBody"></div>
 
               <div class="wizard-buttons">
                 <button type="button" class="btn btn-line" id="btnPrev">← 上一步</button>
-                <span class="spacer"></span>
+                <button class="btn btn-line" id="quickQuote">报价单</button>
                 <button type="button" class="btn btn-solid" id="btnNext">下一步 →</button>
                 <button type="button" class="btn btn-accent" id="btnFinish" hidden>生成报价单</button>
               </div>
@@ -75,15 +79,15 @@
               <div class="rate-box">
                 <label for="rate">汇率 / 為替（1日元 = 人民币）</label>
                 <input id="rate" type="number" step="0.0001" min="0.0001" placeholder="请手动输入当日汇率">
-                <p class="rate-hint">大陆地区价格已含安装人工费 / 中国本土価格は据付人工費込み</p>
+                <p class="rate-hint">大陆地区参考价已含安装人工费 / 中国本土価格は据付人工費込み</p>
               </div>
 
               <div class="sum-box" id="sumBox">
                 <h4>报价合计 / 見積合計</h4>
-                <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">M</span></div>
-                <div class="sum-row"><span class="k">尺寸 / サイズ</span><span class="v" id="sumSize">1616</span></div>
+                <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">N</span></div>
+                <div class="sum-row"><span class="k">尺寸 / サイズ</span><span class="v" id="sumSize">1216</span></div>
                 <div class="sum-row"><span class="k">门位 / ドア位置</span><span class="v" id="sumDoor">RL</span></div>
-                <div class="sum-row"><span class="k">基本规格价 / 標準仕様</span><span class="v" id="sumBase">—</span></div>
+                <div class="sum-row"><span class="k">本体价 / 本体価格</span><span class="v" id="sumBase">—</span></div>
                 <div class="sum-row"><span class="k">选项合计 / オプション</span><span class="v" id="sumOpt">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税抜) / 円(税抜)</span><span class="v" id="sumJPY">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税込) / 円(税込)</span><span class="v" id="sumInc">—</span></div>
@@ -91,13 +95,19 @@
               </div>
 
               <div class="dl-box">
-                <div class="dl-box-title">LIXIL 资料下载 / 資料DL</div>
-                <a class="download-link" href="https://pan.baidu.com/s/19cQzXxfKrcx0ett7cpZ1LA?pwd=4eeh" target="_blank" rel="noopener">Renobio Fit 手册 PDF（百度网盘）</a>
-                <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">提取码：4eeh</div>
+                <div class="dl-box-title">LIXIL Renobio Fit · 2026.08 价格版</div>
+                <a class="download-link" href="https://pan.baidu.com/s/13vGSnN0PviliCwdpHP-uxA?pwd=j67r" target="_blank" rel="noopener">Renobio Fit 整体浴室手册 PDF（百度网盘）</a>
+                <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">提取码：<code>j67r</code></div>
 
               </div>
 
-              <div class="summary-actions">
+              <details class="dl-box fit-offers">
+                <summary class="dl-box-title">日本官网优惠 / キャンペーン</summary>
+                <p class="rate-hint">截至 2026-12-20，以下活动均未明确列出 Renobio Fit，本报价未扣减优惠。<br>リノビオフィットの適用は確認できないため、割引なし。</p>
+                <a class="download-link" target="_blank" rel="noopener" href="https://www.lixil.co.jp/lineup/bathroom/s/lr_cp2026/">本体优惠条件 ↗</a>
+                <a class="download-link" target="_blank" rel="noopener" href="https://www.lixil.co.jp/lineup/bathroom/s/lidea_renobio_wall2026/">墙板优惠条件 ↗</a>
+              </details>
+              <div id="warnings" role="status"></div><div class="summary-actions">
                 <button type="button" class="btn btn-accent" id="sumToQuote">生成报价单</button>
                 <button type="button" class="btn btn-line" id="sumCopy">复制选型清单</button>
               </div>
@@ -112,7 +122,7 @@
             <button type="button" class="btn btn-line" id="btnCsv">⬇ CSV 导出</button>
             <button type="button" class="btn btn-line" id="btnBack">← 返回选型</button>
           </div>
-          <div class="customer-form no-print">
+          <div class="customer-form no-print"><div class="field"><label>汇率 / 為替<input id="quoteRate" type="number" min="0" step="any" placeholder="1 JPY → CNY"></label></div>
             <div class="field"><label>客户名称 / お名前</label><input id="customerName" type="text" placeholder="（选填）"></div>
             <div class="field"><label>联系电话 / 電話番号</label><input id="customerPhone" type="text" placeholder="（选填）"></div>
             <div class="field"><label>备注 / 備考</label><input id="customerNote" type="text" placeholder="（选填）"></div>
@@ -150,15 +160,16 @@
   </footer>
 
   <!-- 数据（顺序：数据 → 工具 → 引擎 → UI） -->
-  <script src="data/products.js"></script>
-  <script src="js/price.js"></script>
-  <script src="js/quote.js?v=261220-livefix"></script>
-  <script src="js/wizard.js?v=261220-livefix"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      window.RENOBIO.wizard.init(window.RENOBIO_DATA);
-    });
-  </script>
+  <dialog id="viewer">
+    <div><strong id="caption"></strong><button id="zoom">放大 / 縮小</button><button id="close">关闭 ×</button></div>
+    <section><img id="detail" alt=""></section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="data/products.js?v=20261220-fit"></script>
+  <script src="js/price.js?v=20261220-fit"></script>
+  <script src="js/quote.js?v=20261220-fit"></script>
+  <script src="js/wizard.js?v=20261220-fit"></script>
+  <script src="../js/toto-selector.js?v=20261220-fit" data-series="Renobio Fit"></script>
 
   <!-- 业余时间提示（进入即弹出，点击「知道了」关闭） -->
   <div id="hobbyNotice" class="uc-wrap" aria-hidden="true">
@@ -199,7 +210,7 @@
   <div id="pwGate" class="pw-wrap" aria-hidden="true">
     <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
       <div class="pw-icon">🔒</div>
-      <h3 class="pw-title" id="pwTitle">Renobio Fit 选型系统</h3>
+      <h3 class="pw-title" id="pwTitle">LIXIL Renobio Fit 整体浴室选型</h3>
       <p class="pw-text">请输入访问密码 / アクセスパスワードを入力してください</p>
       <input type="password" class="pw-input" id="pwInput" placeholder="密码" autocomplete="off">
       <p class="pw-err" id="pwErr">密码错误，请重试 / パスワードが違います</p>
@@ -228,7 +239,7 @@
       var gate = document.getElementById('pwGate');
       if (!gate) return;
       function stored() { try { return window.localStorage && localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-      function remember() { try { if (window.localStorage) localStorage.setItem(KEY, '1'); } catch (e) { /* 隐私模式等场景静默降级：本次会话内不再询问 */ } }
+      function remember() { try { if (window.localStorage) localStorage.setItem(KEY, '1'); } catch (e) { /* 隐私模式静默降级 */ } }
       if (stored()) { gate.remove(); return; }
       var card = gate.querySelector('.pw-card');
       var inp = document.getElementById('pwInput');
@@ -237,7 +248,6 @@
         gate.classList.add('show');
         gate.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        // 密码层压住业余弹框：解锁前不显示
         var hobby = document.getElementById('hobbyNotice');
         if (hobby) { hobby.classList.remove('show'); hobby.setAttribute('aria-hidden', 'true'); }
         try { inp.focus(); } catch (e) { /* noop */ }
@@ -264,6 +274,6 @@
       show();
     })();
   </script>
-  <script src="../js/wow-char.js?v=261220-livefix" data-skill-links="site" data-sect="bathroom" defer></script>
+  <script src="../js/wow-char.js?v=261220-livefix" data-skill-links="site" data-sect="kitchen" defer></script>
 </body>
 </html>

@@ -1,183 +1,97 @@
-/**
- * price.js — LIXIL Renobio Fit（リノビオフィット）价格解析工具（纯函数，无 DOM 依赖）
- *
- * 挂载为 window.RENOBIO.price。处理 Synla 价格表示：
- *  1. 数字 priceDiff：固定差价（正=加价 负=减价 0=基本）
- *  2. price：单品绝对价（オプション单品/セット）
- *  3. priceByType：タイプ別差价，键多样（{G,BR,DC} / {G,BRDC} / {GBR,DC} / {GBRD,C} / {GR,B,DC} / {GRDC,B} 等）
- *     匹配规则：优先精确键（==typeCode），否则取「含 typeCode 字符」中最短键；值 null = 该タイプ不可选
- *  4. pricesBySize：尺寸档差价（键为尺寸或尺寸组 "1624/1620/1618"，支持 全サイズ）
- *  5. priceMatrix { "G 1624": "＋￥..." }：タイプ×サイズ 文本矩阵（备用）
- *  6. isBasic / priceDiff:0：基本仕様（0 元）
- *
- * 文本单元格格式："＋￥10,000" / "－￥5,000" / "基本仕様" / "-" / "unknown" / 纯数字。
- */
-(function () {
-  'use strict';
+// P.16–21. Keep only departures from the standard specification.
+// The catalog substitutes the standard folding door below 1216 on BK93A.
+const fitPlans = [
+  [
+    'BK93A',
+    'N',
+    '1216',
+    16,
+    1071040,
+    {
+      floor: '4A',
+      layout: '1',
+      wall: 'HN985',
+      surround: 'HN986',
+      bathtub_drain: '3',
+      bathtub_bar: '2',
+      door: 'X1',
+      counter: 'M2',
+      lighting: 'GP',
+      mirror: 'CA',
+      storage: 'V2',
+      towel: 'C',
+      oidaki: '1C',
+    },
+  ],
+  [
+    'BK94A',
+    'N',
+    '1216',
+    17,
+    952540,
+    {
+      floor: '4C',
+      layout: '1',
+      wall: 'HN662',
+      surround: 'HN301',
+      bathtub: 'B',
+      bathtub_drain: '3',
+      storage: 'HT',
+      towel: 'V',
+      oidaki: '1C',
+    },
+  ],
+  ['BK95A', 'T', '1216', 18, 826500, { pos: 'RC', wall: 'HN987' }],
+  ['BK96A', 'T', '1216', 19, 786640, { layout: '1', wall: 'HN951', bathtub: 'D', storage: 'HD', towel: 'V' }],
+  ['BK97A', 'C', '1014', 20, 694100, { layout: '1', wall: 'HT615' }],
+  [
+    'BK98A',
+    'B',
+    '1116',
+    21,
+    955300,
+    {
+      floor: '4A',
+      layout: '1',
+      wall: 'HT614',
+      shower_head: 'PF',
+      shower_hook: 'GB',
+      lighting: 'EH',
+      mirror: 'CA',
+      storage: 'NN',
+      vanity_shelf: 'A42',
+    },
+  ],
+].map(([id, type, size, page, total, items]) => ({ id, type, size, page, total, cold: total + 5000, items }))
 
-  /** 解析文本价格单元格 → 结构化对象 */
-  function parseCell(str) {
-    if (str == null) return { type: 'empty' };
-    str = String(str).trim();
-    if (str === '') return { type: 'empty' };
-    if (str === '-') return { type: 'na' };                 // 不可选
-    if (/^unknown$/i.test(str)) return { type: 'unknown' }; // 手册未标注
-    if (/基本仕様|基本/.test(str)) return { type: 'basic', text: str };
-    var m = str.match(/^([＋－±])\s*￥\s*([\d,]+)$/);
-    if (m) {
-      var sign = m[1] === '－' ? -1 : 1;
-      var amount = parseInt(m[2].replace(/,/g, ''), 10);
-      return { type: 'num', sign: sign, amount: amount * sign, text: str };
-    }
-    var n = parseInt(str.replace(/[^\d-]/g, ''), 10);
-    if (!isNaN(n)) return { type: 'num', sign: n >= 0 ? 1 : -1, amount: n, text: str };
-    return { type: 'text', text: str };
+// null is an unavailable combination, never a free option.
+function fitPrice(key, o, s, width) {
+  if (key === 'size' || key === 'type' || key === 'layout') return 0
+  if (key === 'wall')
+    return s.layout === '0' ? (o.id === 'LE301' ? 0 : 70000) : s.surround === 'LE301' ? 10000 : 70000
+  if (key === 'supply_piping' && s.tub_tap && s.tub_tap !== 'NN') return { J: 0, P: 118000 }[o.id] ?? null
+  if (key === 'beam_panel' && o.id === 'S80' && s.size === '1014') return 33500
+  if (o.pricesByDoorWidth) return o.pricesByDoorWidth[width]
+  if (o.pricesBySize) return o.pricesBySize[s.size]
+  if (o.coldPriceByType && s.region === 'C') return o.coldPriceByType[s.type]
+  if (o.priceByType) return o.priceByType[s.type]
+  return o.price
+}
+
+// P.79. Hose length and shower elbow change with the basin and stop switch.
+function fitPart(key, o, s, width) {
+  if (o.parts) {
+    const tap = o.parts[Number(s.region === 'C')]
+    if (key === 'tub_tap') return tap
+    return tap + ' / ' + (['QF', 'SF', 'QH'].includes(s.shower_head) ? 'A-10314-PU' : 'A-1859-3-PU')
   }
-
-  /** 数字差价 → 显示文本（10000 → "＋￥10,000"，-5000 → "－￥5,000"，0 → "基本仕様"） */
-  function fmtDiff(n) {
-    if (n == null || isNaN(n)) return '—';
-    if (n === 0) return '基本仕様';
-    var abs = Math.abs(n).toLocaleString('ja-JP');
-    return (n > 0 ? '＋￥' : '－￥') + abs;
-  }
-
-  /** タイプ code → タイプ别3列组（G ｜ B/R ｜ D/C）；未知返回 null */
-  function typeGroupOf(typeCode) {
-    if (typeCode === 'G') return 'G';
-    if (typeCode === 'B' || typeCode === 'R') return 'BR';
-    if (typeCode === 'D' || typeCode === 'C') return 'DC';
-    return null;
-  }
-
-  /**
-   * priceByType 多样键取值：
-   *   优先完全等于 typeCode 的键；否则在所有「含 typeCode 字符」的键中取最短（更精确）键。
-   *   例：{G:0,BRDC:293300} B→BRDC；{GBR:0,DC:65000} D→DC；{GBRD:0,C:211000} G→GBRD；{GR:25000,B:25000,DC:0} G→GR。
-   *   值 null → 该タイプ不可选（返回 null，与无键区分需调用方判断 hasOwnProperty）。
-   */
-  function priceByTypeValue(option, typeCode) {
-    if (!option || !option.priceByType) return null;
-    var p = option.priceByType;
-    if (Object.prototype.hasOwnProperty.call(p, typeCode)) return p[typeCode];
-    var best = null;
-    var bestLen = Infinity;
-    Object.keys(p).forEach(function (k) {
-      if (k.indexOf(typeCode) >= 0 && k.length < bestLen) { best = k; bestLen = k.length; }
-    });
-    return best != null ? p[best] : null;
-  }
-
-  /** 尺寸组匹配：pricesBySize 的键可能是 "1624/1620/1618"、"全サイズ" 或单尺寸 */
-  function sizeKeyMatches(key, size) {
-    if (key === '全サイズ' || key === '全尺寸') return true;
-    return String(key).split('/').some(function (s) { return s.trim() === size; });
-  }
-
-  /** 取 pricesBySize 中某尺寸的价格（数字或文本） */
-  function priceBySize(option, size) {
-    var pbs = option.pricesBySize;
-    if (!pbs) return null;
-    var keys = Object.keys(pbs);
-    for (var i = 0; i < keys.length; i++) {
-      if (sizeKeyMatches(keys[i], size)) return pbs[keys[i]];
-    }
-    return null;
-  }
-
-  /** 数字/文本统一转差价数字；null 表示无法确定；'基本仕様'/'0' → 0 */
-  function toAmount(v) {
-    if (v == null) return null;
-    if (typeof v === 'number') return v;
-    var c = parseCell(v);
-    if (c.type === 'num') return c.amount;
-    if (c.type === 'basic') return 0;
-    return null;
-  }
-
-  /**
-   * 统一取选项差价（数字）：优先级
-   *   priceDiff → priceByType → pricesBySize → price → isBasic(0) → null
-   * 返回数字或 null（null=未选/无法确定/该タイプ不可选）。
-   */
-  /** 寒冷地差し替え：coldPriceByType を priceByType として扱う浅いコピー */
-  function coldAs(option) {
-    var copy = {};
-    for (var k in option) if (Object.prototype.hasOwnProperty.call(option, k)) copy[k] = option[k];
-    copy.priceByType = option.coldPriceByType;
-    return copy;
-  }
-
-  function priceFor(option, typeCode, size, cold) {
-    if (!option) return null;
-    if (cold && option.coldPriceByType) option = coldAs(option);
-    if (typeof option.priceDiff === 'number') return option.priceDiff;
-    var v = priceByTypeValue(option, typeCode);
-    if (v != null) return toAmount(v);
-    if (option.pricesBySize && size) {
-      v = priceBySize(option, size);
-      if (v != null) return toAmount(v);
-    }
-    if (typeof option.price === 'number') return option.price;
-    if (option.isBasic === true) return 0;
-    return null;
-  }
-
-  /**
-   * 选项价格摘要（卡片显示）：返回 { text, type }。
-   */
-  function optionPriceSummary(option, typeCode, size, cold) {
-    if (!option) return { text: '—', type: 'empty' };
-    if (cold && option.coldPriceByType) option = coldAs(option);
-    if (typeof option.priceDiff === 'number') {
-      if (option.priceDiff === 0) return { text: '基本仕様', type: 'basic' };
-      return { text: fmtDiff(option.priceDiff), type: 'num' };
-    }
-    if (option.priceByType) {
-      var v = priceByTypeValue(option, typeCode);
-      if (v != null) {
-        if (typeof v === 'number') return { text: v === 0 ? '基本仕様' : fmtDiff(v), type: v === 0 ? 'basic' : 'num' };
-        var c0 = parseCell(v);
-        if (c0.type === 'num') return { text: c0.text, type: 'num' };
-        if (c0.type === 'basic') return { text: '基本仕様', type: 'basic' };
-        return { text: String(v), type: 'text' };
-      }
-      return { text: tp('该タイプ不可选', '該タイプ不可'), type: 'na' };
-    }
-    if (option.pricesBySize && size) {
-      var v2 = priceBySize(option, size);
-      if (v2 != null) {
-        if (typeof v2 === 'number') return { text: v2 === 0 ? '基本仕様' : fmtDiff(v2), type: v2 === 0 ? 'basic' : 'num' };
-        var c1 = parseCell(v2);
-        if (c1.type === 'num') return { text: c1.text, type: 'num' };
-        if (c1.type === 'basic') return { text: '基本仕様', type: 'basic' };
-        return { text: String(v2), type: 'text' };
-      }
-    }
-    if (typeof option.price === 'number') return { text: '￥' + option.price.toLocaleString('ja-JP'), type: 'num' };
-    if (option.isBasic === true) return { text: '基本仕様', type: 'basic' };
-    return { text: '—', type: 'empty' };
-  }
-
-  /** 双语占位（wizard 传入的简版；避免循环依赖） */
-  function tp(zh, ja) { return zh; }
-
-  /** 格式化日元金额 */
-  function yen(n) {
-    return '￥' + Number(n).toLocaleString('ja-JP');
-  }
-
-  window.RENOBIO = window.RENOBIO || {};
-  window.RENOBIO.price = {
-    parseCell: parseCell,
-    fmtDiff: fmtDiff,
-    typeGroupOf: typeGroupOf,
-    priceByTypeValue: priceByTypeValue,
-    sizeKeyMatches: sizeKeyMatches,
-    priceBySize: priceBySize,
-    toAmount: toAmount,
-    priceFor: priceFor,
-    optionPriceSummary: optionPriceSummary,
-    yen: yen
-  };
-})();
+  if (key === 'shower_head')
+    return (
+      o.part +
+      (s.type === 'B' ? '' : '(1.6)') +
+      '-PU' +
+      (['PF', 'QF', 'RF', 'SF'].includes(o.id) ? '/FW1' : '')
+    )
+  if (o.part && typeof o.part === 'object') return o.part[key === 'door_towel_bar' ? width : s.size]
+  return o.part
+}
