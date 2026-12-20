@@ -3,9 +3,11 @@
   const $ = (id) => document.getElementById(id)
   const a = document.currentScript.dataset.series === 'Sazana'
   const spage = document.currentScript.dataset.series === 'SPAGE'
-  const lixil = spage || document.currentScript.dataset.series === 'NS/SP'
+  const lidea = document.currentScript.dataset.series === 'Lidea'
+  const bath = spage || lidea
+  const lixil = bath || document.currentScript.dataset.series === 'NS/SP'
   const shower = lixil || document.currentScript.dataset.series === 'Shower Room'
-  const catalog = spage ? spageCatalog() : lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  const catalog = lidea ? lideaCatalog() : spage ? spageCatalog() : lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
   const plans = catalog.plans || window.totoPlans
   const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
   let steps = catalog.steps
@@ -43,10 +45,11 @@
     steps = q.steps || catalog.steps
     step = Math.min(step, steps.length - 1)
     if (!planId) state = q.sel
-    if (spage) {
+    if (bath) {
       if (planId) planPosition.campaign = q.sel.campaign
       $('sumPromo').textContent = q.promo ? diff(q.promo) : '—'
-      renderSpageCampaign($('campaignBox'), q, word)
+      const showOffer = lidea ? renderLideaCampaign : renderSpageCampaign
+      showOffer($('campaignBox'), q, word)
     }
     const values = {
       Type: q.typeLabel || q.sel.type,
@@ -69,7 +72,7 @@
     '</span>' +
     nums.map((n) => '<button data-img="' + n + '">P.' + n + '</button>').join('') +
     '</div>'
-  const imagePath = (img) => spage && String(img).startsWith('img/') ? img : 'img/' + img + '.webp'
+  const imagePath = (img) => bath && String(img).startsWith('img/') ? img : 'img/' + img + '.webp'
   function card(key, id, name, desc, price, img, on, reason, tag = '') {
     return (
       '<div class="choice"><button class="opt-card' +
@@ -134,7 +137,7 @@
             ? ''
             : type
               ? yen(o.basePrice ?? base(o.id, q.sel.size))
-              : k === 'size' || (spage && k === 'install') || (!showCode && !(spage && o.price)) || (!o.price && (!o.code || k === 'color'))
+              : k === 'size' || (spage && k === 'install') || (!showCode && !(bath && o.price)) || (!o.price && (!o.code || k === 'color'))
                 ? ''
                 : diff(o.price)
           return card(k, o.id, title, sub, price, o.img, g.multi ? q.sel[k].includes(o.id) : g.pick.id === o.id, o.reason, showCode ? o.code : '')
@@ -153,7 +156,7 @@
         '整套按手册合计计价，点击页码核对明细。切回自由选配可恢复此前选择。|カタログのセット価格です。自由選択の内容は保持されます。',
       ) +
       '</p>' +
-      (shower
+      (shower && !lidea
         ? '<div class="modes"><button class="chip" data-mode="edit">' +
           tr('以此方案继续选配|このプランを編集') +
           '</button></div>'
@@ -171,6 +174,8 @@
             )
             .join('') +
           '</div>') +
+      (lidea ? '<div class="modes"><button class="chip" data-mode="edit">' +
+          tr('以此方案继续选配|このプランを編集') + '</button></div>' : '') +
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
         : '') +
@@ -337,15 +342,19 @@
   }
   function choose(key, id) {
     const old = q
+    if (bath) $('toast').hidden = true
     if (key === 'plan') {
-      if (spage && planId !== id) planPosition = { excluded: state.excluded }
+      if (bath && planId !== id) planPosition = { excluded: state.excluded, campaign: lidea ? q.sel.campaign : 'off' }
       planId = id
     } else if (planId) {
       planPosition[key] = id
-      if (spage && key === 'excluded') state = { ...state, excluded: id, campaign: 'off' }
+      if (lidea && key === 'campaign') state = { ...state, campaign: id }
+      if (bath && key === 'excluded') state = { ...state, excluded: id, campaign: 'off' }
     } else if (key === 'size' || key === 'type' || (lixil && key === 'family') || (spage && key === 'install')) {
       if (state[key] === id) return
-      const next = spage
+      const next = lidea
+        ? { size: state.size, type: state.type, region: state.region, excluded: state.excluded, campaign: state.campaign, [key]: id }
+        : spage
         ? { install: state.install, size: state.size, type: state.type, region: state.region, excluded: state.excluded, [key]: id }
         : lixil
         ? { family: state.family, region: state.region, ...(key === 'family' ? {} : { size: state.size, type: state.type, pos: state.pos }), [key]: id }
@@ -353,7 +362,7 @@
       if (
         (q.opt ||
           extras.length ||
-          (shower && !spage && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
+          (shower && !bath && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
         !confirm(word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'))
       )
         return
@@ -369,16 +378,20 @@
       if (shower && !lixil && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
         delete state.faucet
       if (key === 'door') delete state.finish
+      if (lidea && key === 'layout' && id !== '0' && old.sel.wall === 'LE301') state.wall = 'HN301'
+      if (lidea && key === 'light') delete state.autoLight
       if (key === 'color' && !a) delete state.head
       if (key === 'clean' && old.sel.clean === 'JLH11') delete state.drain
     }
     render()
     const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && String(old.sel[g.key]) !== g.pick.id)
-    if (spage && old.promo && !q.promo && key !== 'campaign')
+    if (bath && old.promo && !q.promo && key !== 'campaign')
       tell(word('配置已变更，原优惠已取消。|仕様変更により割引を解除しました。'))
     else if (changed.length && !['size', 'type', 'plan', 'family', 'install'].includes(key))
       tell(word('已联动调整 |連動変更 ') + changed.map((g) => word(g.title)).join('、'))
     if (key === 'plan') scrollApp()
+    if (lidea && q.offer.active && q.sel.excluded === 'no' && !q.promo && !old.offer.wall && q.offer.wall)
+      tell(word('可在上方或报价单选择本体或墙板优惠。|上部・見積書でキャンペーンを選択できます。'))
     if (spage && q.offer.active && q.sel.excluded === 'no' && !q.promo &&
         ((!old.offer.ceramic && q.offer.ceramic) || (!old.offer.aqua && q.offer.aqua))) {
       tell(word('可在页面上方或报价单选择 15 万日元优惠。|ページ上部または見積書で15万円引きを選択できます。'))
@@ -412,7 +425,10 @@
       mode = 'free'
       go(lixil ? 0 : 1)
     } else if (m) {
-      if (spage && m === 'plans' && !planId) planPosition = { excluded: state.excluded }
+      if (bath && m === 'plans' && !planId) {
+        planPosition = { excluded: state.excluded, campaign: lidea ? state.campaign : 'off' }
+        if (lidea) cold = state.region === 'C'
+      }
       mode = m
       planId = m === 'plans' ? planId || (lixil && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
       render()
@@ -580,12 +596,12 @@
     if (quote) renderQuote()
     if (prev && !q.promo) tell(word('优惠已过期，报价已更新。|割引期間終了のため再計算しました。'))
   }
-  if (spage) {
+  if (bath) {
     window.addEventListener('beforeprint', refreshOffer)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshOffer() })
     setInterval(() => {
       const current = catalog.offerPeriod(Date.now())
-      if (q.offer.active !== current.active || q.offer.started !== current.started) refreshOffer()
+      if (q.offer.active !== current.active || q.offer.started !== current.started || q.offer.body !== current.body) refreshOffer()
     }, 30000)
   }
   $('btnPrint').onclick = () => window.print()
@@ -595,7 +611,7 @@
       if (typeof x === 'string' && /^\s*[=+@\-]/.test(v)) v = "'" + v
       return '"' + v.replace(/"/g, '""') + '"'
     }
-    if (spage) refreshOffer()
+    if (bath) refreshOffer()
     const csv = exportRows()
       .map((r) => r.map(cell).join(','))
       .join('\r\n')
@@ -606,7 +622,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
   }
   $('sumCopy').onclick = async () => {
-    if (spage) refreshOffer()
+    if (bath) refreshOffer()
     const text = exportRows()
       .map((r) => r.join('\t'))
       .join('\n')

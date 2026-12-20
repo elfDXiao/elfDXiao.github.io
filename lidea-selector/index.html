@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="LIXIL Lidea（リデア）整体浴室选型与报价：按官方手册步骤选配，中日双语，输入汇率生成大陆地区含安装价格，导出报价 PDF。">
-  <title>LIXIL Lidea 整体浴室选型 · elf_D老肖的世界</title>
+  <meta name="description" content="LIXIL Lidea 整体浴室选型系统 · リデア：按官方手册步骤选配，中日双语，输入汇率生成大陆地区含安装价格，导出报价 PDF。">
+  <title>LIXIL Lidea 整体浴室选型系统 · elf_D老肖的世界</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23211f1b'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f6f4ef' font-family='serif'>老</text></svg>">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../css/selector-base.css">
+  <link rel="stylesheet" href="../css/toto-selector.css?v=20261220">
+  <link rel="stylesheet" href="css/style.css?v=20261220-lidea">
   <link rel="stylesheet" href="../css/glass.css">
   <link rel="stylesheet" href="../css/wow.css">
 </head>
@@ -14,7 +16,7 @@
 
   <header class="site-header on-page" id="siteHeader">
     <nav class="nav container">
-      <a href="https://elfDXiao.github.io/index.html" class="brand">elf_D老肖的世界 <small>STUDIO</small></a>
+      <a href="../index.html" class="brand">elf_D老肖的世界 <small>STUDIO</small></a>
       <button class="nav-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -35,8 +37,8 @@
     <section class="page-hero">
       <div class="container">
         <p class="breadcrumb">Section 03 · Bath Select</p>
-        <h1 class="sec-title">LIXIL Lidea 整体浴室选型</h1>
-        <p class="sec-sub">LIXIL リデア（Lidea）システムバスルーム在线选型：按官方手册步骤选配（サイズ→タイプ→壁パネル→浴槽→…），提供中日双语，填入当日汇率自动生成大陆地区价格表（已含安装人工费）。</p>
+        <h1 class="sec-title">LIXIL Lidea 整体浴室选型系统</h1>
+        <p class="sec-sub">独栋住宅专用，可按尺寸和 H / B / M / C 型号逐步选配，也可从 18 套手册实景方案开始调整。输入汇率可查看大陆地区含安装参考价。</p>
         <div class="hero-actions" id="langBar">
           <button type="button" class="btn btn-line lang-btn active" data-lang="both">中日双语</button>
           <button type="button" class="btn btn-line lang-btn" data-lang="zh">中文</button>
@@ -45,26 +47,29 @@
       </div>
     </section>
 
-    <section class="section-tight">
+    <section class="section-tight" id="app">
       <div class="container">
 
         <!-- 顶部 tab：选型向导 / 报价单 -->
         <div class="app-tabs" id="mainTabs">
           <button type="button" class="tab-btn active" data-view="wizard">选型向导 <span class="ja">選型</span></button>
           <button type="button" class="tab-btn" data-view="quote">报价单 <span class="ja">見積書</span></button>
+          <button class="reset" id="reset">重置</button>
         </div>
+
+        <section id="campaignBox" class="no-print" aria-label="LIXIL 日本官网优惠"></section>
 
         <!-- ============ 视图 1：选型向导 ============ -->
         <section id="view-wizard" class="view-panel active">
           <div class="wizard-layout">
             <div class="wizard-main">
               <div class="wiz-stepper" id="wizStepper"></div>
-              <div class="wiz-tip" id="wizTip"></div>
+              <div id="wizTip" role="status"></div>
               <div class="wiz-body" id="wizBody"></div>
 
               <div class="wizard-buttons">
                 <button type="button" class="btn btn-line" id="btnPrev">← 上一步</button>
-                <span class="spacer"></span>
+                <button class="btn btn-line" id="quickQuote">报价单</button>
                 <button type="button" class="btn btn-solid" id="btnNext">下一步 →</button>
                 <button type="button" class="btn btn-accent" id="btnFinish" hidden>生成报价单</button>
               </div>
@@ -75,7 +80,7 @@
               <div class="rate-box">
                 <label for="rate">汇率 / 為替（1日元 = 人民币）</label>
                 <input id="rate" type="number" step="0.0001" min="0.0001" placeholder="请手动输入当日汇率">
-                <p class="rate-hint">大陆地区价格已含安装人工费 / 中国本土価格は据付人工費込み</p>
+                <p class="rate-hint">大陆地区参考价已含安装人工费 / 中国本土価格は据付人工費込み</p>
               </div>
 
               <div class="sum-box" id="sumBox">
@@ -83,22 +88,22 @@
                 <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">M</span></div>
                 <div class="sum-row"><span class="k">尺寸 / サイズ</span><span class="v" id="sumSize">1616</span></div>
                 <div class="sum-row"><span class="k">门位 / ドア位置</span><span class="v" id="sumDoor">RL</span></div>
-                <div class="sum-row"><span class="k">基本规格价 / 標準仕様</span><span class="v" id="sumBase">—</span></div>
+                <div class="sum-row"><span class="k">本体价 / 本体価格</span><span class="v" id="sumBase">—</span></div>
                 <div class="sum-row"><span class="k">选项合计 / オプション</span><span class="v" id="sumOpt">—</span></div>
-                <div class="sum-row" id="sumPromoRow" hidden><span class="k">官方限时优惠 / 公式キャンペーン</span><span class="v" id="sumPromo">—</span></div>
+                <div class="sum-row"><span class="k">活动优惠 / 割引</span><span class="v" id="sumPromo">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税抜) / 円(税抜)</span><span class="v" id="sumJPY">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税込) / 円(税込)</span><span class="v" id="sumInc">—</span></div>
                 <div class="sum-row sum-total"><span class="k">大陆地区价格(人民币·含安装) / 中国本土価格</span><span class="v" id="sumRMB">—</span></div>
               </div>
 
               <div class="dl-box">
-                <div class="dl-box-title">LIXIL 资料下载 / 資料DL</div>
-                <a class="download-link" href="https://pan.baidu.com/s/1GPqvHov4XZ6ByIZ3yulUbw?pwd=tyib" target="_blank" rel="noopener">Lidea 手册 PDF（百度网盘）</a>
-                <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">提取码：tyib</div>
+                <div class="dl-box-title">LIXIL Lidea · 2026.11 新款</div>
+                <a class="download-link" href="https://pan.baidu.com/s/1wTNlsBki2QV0NSdwXozqPw?pwd=k5ny" target="_blank" rel="noopener">Lidea 整体浴室手册 PDF（百度网盘）</a>
+                <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">提取码：<code>k5ny</code></div>
 
               </div>
 
-              <div class="summary-actions">
+              <div id="warnings" role="status"></div><div class="summary-actions">
                 <button type="button" class="btn btn-accent" id="sumToQuote">生成报价单</button>
                 <button type="button" class="btn btn-line" id="sumCopy">复制选型清单</button>
               </div>
@@ -113,12 +118,12 @@
             <button type="button" class="btn btn-line" id="btnCsv">⬇ CSV 导出</button>
             <button type="button" class="btn btn-line" id="btnBack">← 返回选型</button>
           </div>
-          <div class="customer-form no-print">
+          <div class="customer-form no-print"><div class="field"><label>汇率 / 為替<input id="quoteRate" type="number" min="0" step="any" placeholder="1 JPY → CNY"></label></div>
             <div class="field"><label>客户名称 / お名前</label><input id="customerName" type="text" placeholder="（选填）"></div>
             <div class="field"><label>联系电话 / 電話番号</label><input id="customerPhone" type="text" placeholder="（选填）"></div>
             <div class="field"><label>备注 / 備考</label><input id="customerNote" type="text" placeholder="（选填）"></div>
           </div>
-          <article class="survey-doc doc-clean" id="quoteDoc"></article>
+          <article class="survey-doc" id="quoteDoc"></article>
         </section>
 
       </div>
@@ -151,15 +156,16 @@
   </footer>
 
   <!-- 数据（顺序：数据 → 工具 → 引擎 → UI） -->
-  <script src="data/products.js"></script>
-  <script src="js/price.js"></script>
-  <script src="js/quote.js"></script>
-  <script src="js/wizard.js?v=261220-livefix"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      window.LIDEA.wizard.init(window.LIDEA_DATA);
-    });
-  </script>
+  <dialog id="viewer">
+    <div><strong id="caption"></strong><button id="zoom">放大 / 縮小</button><button id="close">关闭 ×</button></div>
+    <section><img id="detail" alt=""></section>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="data/products.js?v=20261220-lidea"></script>
+  <script src="data/plans.js?v=20261220-lidea"></script>
+  <script src="js/quote.js?v=20261220-lidea"></script>
+  <script src="js/wizard.js?v=20261220-lidea"></script>
+  <script src="../js/toto-selector.js?v=20261220-lidea" data-series="Lidea"></script>
 
   <!-- 业余时间提示（进入即弹出，点击「知道了」关闭） -->
   <div id="hobbyNotice" class="uc-wrap" aria-hidden="true">
@@ -186,85 +192,13 @@
       var wrap = document.getElementById('hobbyNotice');
       if (!wrap) return;
       function show() { wrap.classList.add('show'); wrap.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; }
-      function hide() {
-        wrap.classList.remove('show'); wrap.setAttribute('aria-hidden', 'true'); document.body.style.overflow = '';
-        if (typeof window.__promoShow === 'function') window.__promoShow();
-      }
+      function hide() { wrap.classList.remove('show'); wrap.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; }
       var btn = wrap.querySelector('[data-close]');
       if (btn) btn.addEventListener('click', hide);
       wrap.addEventListener('click', function (e) { if (e.target === wrap) hide(); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.keyCode === 27) hide(); });
       window.__hobbyShow = show;   // 密码解锁后再弹「业余时间制作」提示
       show();
-    })();
-  </script>
-
-  <!-- 官方限时优惠（进入系统时弹出，二选一） -->
-  <div id="promoNotice" class="pm-wrap" aria-hidden="true">
-    <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
-      <div class="pm-icon">🎁</div>
-      <h3 class="pm-title" id="pmTitle">官方限时优惠</h3>
-      <p class="pm-amount">150,000 日元</p>
-      <p class="pm-text">是否使用本次优惠？<br><span class="pm-sub">使用后将从税前总价中扣除该金额，再计算含税价与人民币价格。<br>今回のキャンペーンを適用しますか？</span></p>
-      <div class="pm-btns">
-        <button type="button" class="pm-btn pm-yes" id="pmUse">使用优惠</button>
-        <button type="button" class="pm-btn pm-no" id="pmSkip">不使用</button>
-      </div>
-    </div>
-  </div>
-  <style>
-    .pm-wrap{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(33,31,27,.55);padding:20px;}
-    .pm-wrap.show{display:flex;}
-    .pm-card{background:#f6f4ef;color:#211f1b;max-width:440px;width:100%;border-radius:14px;padding:30px 32px 26px;text-align:center;box-shadow:0 18px 50px rgba(33,31,27,.35);border:1px solid #d8d2c6;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,sans-serif;}
-    .pm-icon{font-size:38px;line-height:1;margin-bottom:8px;}
-    .pm-title{font-family:Georgia,"Songti SC","SimSun",serif;font-size:22px;letter-spacing:.06em;margin:0 0 6px;color:#211f1b;}
-    .pm-amount{font-family:Georgia,"Songti SC","SimSun",serif;font-size:26px;letter-spacing:.04em;color:#a65b33;margin:0 0 10px;font-weight:700;}
-    .pm-text{margin:0;font-size:14px;line-height:1.75;color:#211f1b;}
-    .pm-sub{font-size:12.5px;color:#6b655c;}
-    .pm-btns{display:flex;gap:12px;justify-content:center;margin-top:20px;}
-    .pm-btn{padding:10px 26px;border-radius:999px;font-size:14px;letter-spacing:.1em;cursor:pointer;font-family:inherit;border:1px solid transparent;}
-    .pm-yes{background:#a65b33;color:#f6f4ef;}
-    .pm-yes:hover{background:#8f4a27;}
-    .pm-no{background:transparent;color:#6b655c;border-color:#c9c2b4;}
-    .pm-no:hover{background:#ece7dc;}
-    @media print{.pm-wrap{display:none!important;}}
-  </style>
-  <script>
-    (function () {
-      var wrap = document.getElementById('promoNotice');
-      if (!wrap) return;
-      var shown = false, decided = false;
-      function show() {
-        if (decided || wrap.classList.contains('show')) return;
-        shown = true;
-        wrap.classList.add('show');
-        wrap.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-      }
-      function hide() {
-        wrap.classList.remove('show');
-        wrap.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-      }
-      function choose(use) {
-        decided = true;
-        try {
-          if (window.LIDEA && window.LIDEA.quote) window.LIDEA.quote.setPromo(use);
-          if (window.LIDEA && window.LIDEA.wizard) { window.LIDEA.wizard.renderAll(); window.LIDEA.wizard.renderQuote(); }
-        } catch (e) { /* 静默降级 */ }
-        hide();
-      }
-      document.getElementById('pmUse').addEventListener('click', function () { choose(true); });
-      document.getElementById('pmSkip').addEventListener('click', function () { choose(false); });
-      wrap.addEventListener('click', function (e) { if (e.target === wrap) choose(false); });
-      window.__promoShow = function () { setTimeout(show, 220); };
-      // 兜底：若「业余时间」提示未出现（例如被跳过），进入后直接弹优惠
-      window.addEventListener('load', function () {
-        setTimeout(function () {
-          var hobby = document.getElementById('hobbyNotice');
-          if (!shown && !decided && (!hobby || !hobby.classList.contains('show'))) show();
-        }, 900);
-      });
     })();
   </script>
 
@@ -336,6 +270,6 @@
       show();
     })();
   </script>
-  <script src="../js/wow-char.js?v=261220-livefix" data-skill-links="site" data-sect="bathroom" defer></script>
+  <script src="../js/wow-char.js?v=261220-livefix" data-skill-links="site" data-sect="kitchen" defer></script>
 </body>
 </html>
