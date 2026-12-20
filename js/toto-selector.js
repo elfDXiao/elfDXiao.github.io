@@ -5,9 +5,10 @@
   const spage = document.currentScript.dataset.series === 'SPAGE'
   const lidea = document.currentScript.dataset.series === 'Lidea'
   const bath = spage || lidea
-  const lixil = bath || document.currentScript.dataset.series === 'NS/SP'
-  const shower = lixil || document.currentScript.dataset.series === 'Shower Room'
-  const catalog = lidea ? lideaCatalog() : spage ? spageCatalog() : lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  const selevia = document.currentScript.dataset.series === 'SELEVIA'
+  const guided = selevia || bath || document.currentScript.dataset.series === 'NS/SP'
+  const shower = guided || document.currentScript.dataset.series === 'Shower Room'
+  const catalog = selevia ? seleviaCatalog() : lidea ? lideaCatalog() : spage ? spageCatalog() : guided ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
   const plans = catalog.plans || window.totoPlans
   const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
   let steps = catalog.steps
@@ -179,6 +180,7 @@
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
         : '') +
+      (selevia ? q.groups.filter((g) => g.key === 'planSize').map(block).join('') : '') +
       '<div class="choices plans">' +
       plans
         .map((p) =>
@@ -195,7 +197,7 @@
         .join('') +
       '</div></div>' +
       q.groups
-        .filter((g) => !lixil && ['pos', 'stand'].includes(g.key))
+        .filter((g) => !guided && ['pos', 'stand'].includes(g.key))
         .map(block)
         .join('')
     )
@@ -344,19 +346,20 @@
     const old = q
     if (bath) $('toast').hidden = true
     if (key === 'plan') {
+      if (selevia && planId !== id) planPosition = {}
       if (bath && planId !== id) planPosition = { excluded: state.excluded, campaign: lidea ? q.sel.campaign : 'off' }
       planId = id
     } else if (planId) {
       planPosition[key] = id
       if (lidea && key === 'campaign') state = { ...state, campaign: id }
       if (bath && key === 'excluded') state = { ...state, excluded: id, campaign: 'off' }
-    } else if (key === 'size' || key === 'type' || (lixil && key === 'family') || (spage && key === 'install')) {
+    } else if (key === 'size' || key === 'type' || (guided && key === 'family') || (spage && key === 'install')) {
       if (state[key] === id) return
       const next = lidea
         ? { size: state.size, type: state.type, region: state.region, excluded: state.excluded, campaign: state.campaign, [key]: id }
         : spage
         ? { install: state.install, size: state.size, type: state.type, region: state.region, excluded: state.excluded, [key]: id }
-        : lixil
+        : guided
         ? { family: state.family, region: state.region, ...(key === 'family' ? {} : { size: state.size, type: state.type, pos: state.pos }), [key]: id }
         : { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
       if (
@@ -375,7 +378,7 @@
       }
       state = { ...state, [key]: id }
       if (key === 'layout' && id !== '0' && old.sel.layout === '0') delete state.surround
-      if (shower && !lixil && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
+      if (shower && !guided && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
         delete state.faucet
       if (key === 'door') delete state.finish
       if (lidea && key === 'layout' && id !== '0' && old.sel.wall === 'LE301') state.wall = 'HN301'
@@ -423,14 +426,14 @@
       extras = []
       planId = ''
       mode = 'free'
-      go(lixil ? 0 : 1)
+      go(guided ? 0 : 1)
     } else if (m) {
       if (bath && m === 'plans' && !planId) {
         planPosition = { excluded: state.excluded, campaign: lidea ? state.campaign : 'off' }
         if (lidea) cold = state.region === 'C'
       }
       mode = m
-      planId = m === 'plans' ? planId || (lixil && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
+      planId = m === 'plans' ? planId || (guided && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
       render()
     } else if (c != null) {
       cold = c === '1'
@@ -585,7 +588,7 @@
   $('quoteDoc').onclick = (e) => {
     const b = e.target.closest('[data-edit]')
     if (b) {
-      step = lixil && planId ? 0 : +b.dataset.edit
+      step = guided && planId ? 0 : +b.dataset.edit
       tab('wizard')
     }
   }

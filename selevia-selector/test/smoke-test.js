@@ -1,0 +1,82 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { sizes } = require('../data/products')
+const { build, steps, plans } = require('../js/quote')()
+const img = (id) => assert(fs.existsSync(path.join(__dirname, '../img', id + '.webp')), String(id))
+steps.forEach((s) => s.pages.forEach(img))
+const check = (q) => {
+  assert.equal(q.total, q.basic + q.lines.reduce((a, l) => a + l.price, 0))
+  assert.equal(q.inc, q.total + Math.round(q.total * 0.1))
+  assert.equal(build(q.sel).total, q.total)
+  for (const group of q.groups) {
+    assert(!group.pick.reason)
+    for (const o of group.options) if (o.img) img(o.img)
+  }
+}
+assert.equal(build().total, 1361000)
+assert.equal(build().rmb, null)
+assert.equal(build({}, [], 0.05).rmb, 52399) // ¥1,497,100 incl. tax
+assert.equal(plans.length, 19)
+let count = 0
+for (const p of plans) {
+  img(p.id)
+  img(p.page)
+  const q = build({ plan: p.id })
+  assert.equal(q.total, p.total, p.id)
+  for (const [i, k] of p.amounts.entries()) {
+    const size = sizes[i][0]
+    const config = build({ plan: p.id, planSize: size })
+    assert.equal(config.total, k * 1000, p.id + ' ' + size)
+    assert.equal(config.sel.size, size)
+    if (config.sel.reference) assert(['Stylish', 'Support', 'PLAN09', 'PLAN11'].includes(p.id), p.id)
+    check(config)
+    count++
+  }
+}
+const sample = build({ plan: 'PLAN09' })
+assert.equal(build({ ...sample.sel, towel: 'M' }).total, 2481000)
+assert.equal(build({ size: '1216', tub: 'R', lid: 'F', jet: '4' }).sel.tub, 'J')
+assert.equal(build({ tub: 'R', pan: 'D', jet: '4', bathTap: 'S' }).sel.extension, 'E')
+assert.equal(build({ tub: 'R', pan: 'D', jet: '4', bathTap: 'S' }).sel.bathTap, 'Z')
+assert.equal(build({ counter: 'N', faucet: 'OH' }).sel.pipes, 'H')
+assert.equal(build({ counter: 'N', faucet: 'OH' }).sel.mirror, 'Z')
+assert.equal(build({ region: 'G' }).sel.pipes, 'W')
+assert.equal(build({ mirror: 'W', coating: 'A' }).sel.rail, 'M')
+assert.equal(build({ door: 'J' }).sel.door, 'A')
+assert.equal(build({ layout: 'AC', wall: 'GG', surround: 'KW' }).total, 1292000)
+assert.equal(build({ layout: 'AR', surround: 'AA', ceiling: 'BW' }).sel.ceiling, 'UA')
+assert.equal(build({ fan: 'R', light: 'D', hanger: 'B', door: 'C' }).sel.hanger, 'Z')
+assert.equal(build({}, [{ label: 'custom', price: 2000 }]).total, 1363000)
+assert.equal(build({ size: '1620', shift: '1' }).opt, -1000)
+assert.equal(build({ height: '2', mirror: 'W', light: 'M', fan: 'S', window: 'big' }).sel.light, 'P')
+assert.equal(build({ parts: ['BA32-KKNNNNN', 'BA43-KKNNNNN'] }).opt, 7000)
+assert.equal(build({ door: 'E', secondDoor: 'B' }).opt, 162000)
+assert.equal(build({ pan: 'D', tub: 'R', jet: '4', size: '1620' }).sel.extension, 'L')
+for (const [size, k] of sizes) {
+  assert.equal(build({ size }).total, k * 1000)
+  for (const pos of ['R', 'CR'])
+    for (const height of ['N', 'S', 'H', 'T', 'R', 'L', '1', '2', '6', '7'])
+      for (const region of ['G', 'I']) {
+        const state = {
+          size,
+          pos,
+          height,
+          region,
+          door: 'M',
+          pan: 'D',
+          counter: 'N',
+          faucet: 'OH',
+          bathTap: 'J',
+          jet: '2',
+          light: 'P',
+          window: 'big',
+          frame: 'A6',
+          support: 'short',
+          mirror: 'W',
+          hanger: 'N',
+        }
+        check(build(state))
+      }
+}
+console.log('SELEVIA', count, 'priced plan/size combinations, 7 sizes and dependencies OK')
