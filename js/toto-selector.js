@@ -2,9 +2,10 @@
   'use strict'
   const $ = (id) => document.getElementById(id)
   const a = document.currentScript.dataset.series === 'Sazana'
-  const lixil = document.currentScript.dataset.series === 'NS/SP'
+  const spage = document.currentScript.dataset.series === 'SPAGE'
+  const lixil = spage || document.currentScript.dataset.series === 'NS/SP'
   const shower = lixil || document.currentScript.dataset.series === 'Shower Room'
-  const catalog = lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  const catalog = spage ? spageCatalog() : lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
   const plans = catalog.plans || window.totoPlans
   const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
   let steps = catalog.steps
@@ -42,6 +43,11 @@
     steps = q.steps || catalog.steps
     step = Math.min(step, steps.length - 1)
     if (!planId) state = q.sel
+    if (spage) {
+      if (planId) planPosition.campaign = q.sel.campaign
+      $('sumPromo').textContent = q.promo ? diff(q.promo) : '—'
+      renderSpageCampaign($('campaignBox'), q, word)
+    }
     const values = {
       Type: q.typeLabel || q.sel.type,
       Size: q.sel.size,
@@ -63,6 +69,7 @@
     '</span>' +
     nums.map((n) => '<button data-img="' + n + '">P.' + n + '</button>').join('') +
     '</div>'
+  const imagePath = (img) => spage && String(img).startsWith('img/') ? img : 'img/' + img + '.webp'
   function card(key, id, name, desc, price, img, on, reason, tag = '') {
     return (
       '<div class="choice"><button class="opt-card' +
@@ -77,7 +84,7 @@
       '" ' +
       (reason ? 'disabled' : '') +
       '>' +
-      (img ? '<img class="sample" src="img/' + img + '.webp" alt="' + escape(name) + '">' : '') +
+      (img ? '<img class="sample" src="' + imagePath(img) + '" alt="' + escape(name) + '">' : '') +
       '<span class="inside"><b class="opt-name">' +
       escape(name) +
       '</b>' +
@@ -126,11 +133,11 @@
           const price = o.reason
             ? ''
             : type
-              ? yen(base(o.id, q.sel.size))
-              : k === 'size' || !showCode || (!o.price && (!o.code || k === 'color'))
+              ? yen(o.basePrice ?? base(o.id, q.sel.size))
+              : k === 'size' || (spage && k === 'install') || (!showCode && !(spage && o.price)) || (!o.price && (!o.code || k === 'color'))
                 ? ''
                 : diff(o.price)
-          return card(k, o.id, title, sub, price, o.img, g.pick.id === o.id, o.reason, showCode ? o.code : '')
+          return card(k, o.id, title, sub, price, o.img, g.multi ? q.sel[k].includes(o.id) : g.pick.id === o.id, o.reason, showCode ? o.code : '')
         })
         .join('') +
       '</div></section>'
@@ -331,24 +338,32 @@
   function choose(key, id) {
     const old = q
     if (key === 'plan') {
+      if (spage && planId !== id) planPosition = { excluded: state.excluded }
       planId = id
     } else if (planId) {
       planPosition[key] = id
-    } else if (key === 'size' || key === 'type' || (lixil && key === 'family')) {
+      if (spage && key === 'excluded') state = { ...state, excluded: id, campaign: 'off' }
+    } else if (key === 'size' || key === 'type' || (lixil && key === 'family') || (spage && key === 'install')) {
       if (state[key] === id) return
-      const next = lixil
+      const next = spage
+        ? { install: state.install, size: state.size, type: state.type, region: state.region, excluded: state.excluded, [key]: id }
+        : lixil
         ? { family: state.family, region: state.region, ...(key === 'family' ? {} : { size: state.size, type: state.type, pos: state.pos }), [key]: id }
         : { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
       if (
         (q.opt ||
           extras.length ||
-          (shower && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
+          (shower && !spage && q.groups.some((g) => g.step >= 2 && g.pick.id !== g.standard))) &&
         !confirm(word('切换后会恢复对应标配并清除手填项，继续吗？|基本仕様に戻して追加明細を消去しますか？'))
       )
         return
       state = next
       extras = []
     } else {
+      if (Array.isArray(state[key])) {
+        const selected = state[key]
+        id = selected.includes(id) ? selected.filter((v) => v !== id) : [...selected, id]
+      }
       state = { ...state, [key]: id }
       if (key === 'layout' && id !== '0' && old.sel.layout === '0') delete state.surround
       if (shower && !lixil && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
@@ -358,14 +373,20 @@
       if (key === 'clean' && old.sel.clean === 'JLH11') delete state.drain
     }
     render()
-    const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && old.sel[g.key] !== g.pick.id)
-    if (changed.length && !['size', 'type', 'plan', 'family'].includes(key))
+    const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && String(old.sel[g.key]) !== g.pick.id)
+    if (spage && old.promo && !q.promo && key !== 'campaign')
+      tell(word('配置已变更，原优惠已取消。|仕様変更により割引を解除しました。'))
+    else if (changed.length && !['size', 'type', 'plan', 'family', 'install'].includes(key))
       tell(word('已联动调整 |連動変更 ') + changed.map((g) => word(g.title)).join('、'))
     if (key === 'plan') scrollApp()
+    if (spage && q.offer.active && q.sel.excluded === 'no' && !q.promo &&
+        ((!old.offer.ceramic && q.offer.ceramic) || (!old.offer.aqua && q.offer.aqua))) {
+      tell(word('可在页面上方或报价单选择 15 万日元优惠。|ページ上部または見積書で15万円引きを選択できます。'))
+    }
   }
   function show(img, title) {
     $('caption').textContent = title || brand + ' ' + series + ' · P.' + img
-    $('detail').src = 'img/' + img + '.webp'
+    $('detail').src = imagePath(img)
     $('detail').alt = $('caption').textContent
     $('viewer').classList.remove('large')
     $('viewer').showModal()
@@ -391,6 +412,7 @@
       mode = 'free'
       go(lixil ? 0 : 1)
     } else if (m) {
+      if (spage && m === 'plans' && !planId) planPosition = { excluded: state.excluded }
       mode = m
       planId = m === 'plans' ? planId || (lixil && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
       render()
@@ -462,6 +484,7 @@
   function totals() {
     return [
       [tr('选项合计|オプション'), q.opt],
+      ...(q.promo ? [[tr('活动优惠|割引'), q.promo]] : []),
       [tr('未税日元|税抜円'), q.total],
       [tr('含税日元|税込円') + ' (10%)', q.inc],
       ...(q.rmb === null
@@ -551,6 +574,20 @@
     }
   }
   for (const id of ['customerName', 'customerPhone', 'customerNote']) $(id).oninput = renderQuote
+  function refreshOffer() {
+    const prev = q.promo
+    update()
+    if (quote) renderQuote()
+    if (prev && !q.promo) tell(word('优惠已过期，报价已更新。|割引期間終了のため再計算しました。'))
+  }
+  if (spage) {
+    window.addEventListener('beforeprint', refreshOffer)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshOffer() })
+    setInterval(() => {
+      const current = catalog.offerPeriod(Date.now())
+      if (q.offer.active !== current.active || q.offer.started !== current.started) refreshOffer()
+    }, 30000)
+  }
   $('btnPrint').onclick = () => window.print()
   $('btnCsv').onclick = () => {
     const cell = (x) => {
@@ -558,6 +595,7 @@
       if (typeof x === 'string' && /^\s*[=+@\-]/.test(v)) v = "'" + v
       return '"' + v.replace(/"/g, '""') + '"'
     }
+    if (spage) refreshOffer()
     const csv = exportRows()
       .map((r) => r.map(cell).join(','))
       .join('\r\n')
@@ -568,6 +606,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
   }
   $('sumCopy').onclick = async () => {
+    if (spage) refreshOffer()
     const text = exportRows()
       .map((r) => r.join('\t'))
       .join('\n')

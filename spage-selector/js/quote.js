@@ -1,974 +1,1071 @@
-/**
- * quote.js — LIXIL SPAGE（スパージュ）选型报价系统：维度配置 + 状态 + 计价引擎 + 组合约束
- *
- * 纯逻辑（无 DOM 依赖），供 wizard.js 调用；挂 window.SPAGE.quote。
- * 依赖：window.SPAGE_DATA（products.js，由 spage-data.json 生成）、window.SPAGE.price
- *
- * 计价模型（全部手册价为税抜き）：
- *   本体価格（税抜）= 標準仕様価格（meta.typeBasePrices[タイプ][サイズ][設置 U/M]） + Σ选项差价
- *   税込 = 本体 × 1.10（消費税10%）
- *   人民币含安装价 = 税込 × 汇率 × meta.rmbRate（0.75）—— 系数仅在计算代码中，页面不显示算式
- *
- * 条件键 priceByType（非タイプ字符键）按当前选择解析：
- *   aqua_feil    A/U・A/M（タイプ A × 設置）——精确键 `${type}/${install}` 优先
- *   water_pipe   FaucetNone/WallFaucet（浴槽側水栓 有無）
- *   shower_head  ThermoMetal/ShowerSystem 等（水栓種）
- *   其余：タイプ字符匹配（P/C/S/V/A 或组键，price.js priceByTypeValue）
- */
-(function () {
-  'use strict';
-
-  var DATA = null;
-  var P = null;
-
-  /* ---------------- 步骤元数据（16 步：0-15） ---------------- */
-  var STEPS = [
-    { n: 0, title: 'サイズ・タイプ・設置', titleZh: '尺寸·型号·設置', note: 'サイズ（11種）・タイプ（P/C/S/V/A）・設置（戸建U/マンションM）＋地域を選択し、標準仕様価格（タイプ×サイズ×設置矩阵）を決定。', noteZh: '选择尺寸（11 種）、型号（P/C/S/V/A）与設置（戸建 U/マンション M）＋地域，決定標準仕様価格（タイプ×サイズ×設置矩阵）。' },
-    { n: 1, title: 'ドア位置・下部据付', titleZh: '门位置·基础', note: 'ドア位置（RL/LR/RC/LC＋移動）、ボルト脚/吊架台（戸建・マンション別）、浴槽パン S/W。' },
-    { n: 2, title: '壁パネル', titleZh: '壁面', note: 'Lパネル（プレミアムⅡ/Ⅰ/ハイ）、アーテクトパネル（P/C クラス）、セラミックパネル（グランクラス・長納期）。' },
-    { n: 3, title: '床', titleZh: '地板', note: 'グランフロア 4 種／サッとキレイサーモフロア 6 種。' },
-    { n: 4, title: '浴槽', titleZh: '浴缸', note: 'グランフィット/リクライニング/マルチボード/ハイレスト/ストレートライン×グランザ/パールクォーツ＋排水栓＋握りバー。' },
-    { n: 5, title: 'フロフタ・エプロン', titleZh: '浴缸盖·裙板', note: 'サーモバスS 有無×薄型保温/腰掛付/マルチボード付フタ、フロフタフック、エプロン 4 色。' },
-    { n: 6, title: '天井', titleZh: '天花板', note: '平天井（J/R/P）・内組平天井（E/S/Q）・廻し縁付（K）×壁高 2200/2100/2000/1900。' },
-    { n: 7, title: '換気設備', titleZh: '换气设备', note: '換気乾燥暖房機（100/200V・プラズマクラスター・2/3室）、換気グリル、ランドリーパイプ、洗面室暖房機。' },
-    { n: 8, title: 'ドア', titleZh: '门', note: '折り戸/開き戸/片引戸/2枚引戸＋テンパードア（開き/片引/2枚）＋間仕切りユニット。' },
-    { n: 9, title: 'カウンター・水栓', titleZh: '台面·水龙头', note: 'フローベンチ/まる洗い/なし＋カウンタープッシュ＋洗い場側（S=V シャワーシステム/壁付サーモ）＋ボディハグ＋浴槽側。' },
-    { n: 10, title: 'シャワー・浄水', titleZh: '花洒·净水', note: 'ファインバブルシャワー SPA U/エコアクアPlus＋うるつや浄水＋シャワーフック/スライドフック付握りバー。' },
-    { n: 11, title: '照明', titleZh: '照明', note: 'ダウンライト/調光調色/ライン照明（B面・C面・B・E面）/アクアフィールライト/シャワーライト/フロアライト。' },
-    { n: 12, title: 'ミラー', titleZh: '镜子', note: 'マグネットミラー/タテ長/ワイド/1555/なし＋キレイ鏡。' },
-    { n: 13, title: '収納・マグネット', titleZh: '收纳·磁吸件', note: 'マグネットメタルシェルフ/メタルシェルフ/メタルバスケット＋追加マグネットアイテム。' },
-    { n: 14, title: 'タオル・握りバー', titleZh: '毛巾杆·扶手', note: 'マグネットメタルマルチバー/タオル掛/リング＋握りバー（Ⅰ型/L型）。' },
-    { n: 15, title: '付加オプション', titleZh: '附加选项', note: 'サポートパック/浴室テレビ/アクアフィール/おそうじ浴槽/大開口窓/窓額縁/給水給湯/追いだき/保温材・その他。' }
-  ];
-
-  /* ---------------- 维度配置 ---------------- */
-  var DIMS = [
-    // step 0
-    { id: 'type', step: 0, cat: 'type', kind: 'radio', codes: ['P', 'C', 'S', 'V', 'A'], titleJa: 'タイプ', titleZh: '型号' },
-    { id: 'install', step: 0, cat: 'install', kind: 'radio',
-      basic: { code: 'INSTALL_U', nameJa: '戸建用（U）', nameZh: '户建用（U）' },
-      codes: ['M'], titleJa: '設置', titleZh: '設置' },
-    { id: 'region', step: 0, cat: 'region', kind: 'radio',
-      basic: { code: 'REGION_H', nameJa: '一般地（H）', nameZh: '一般地区（H）' },
-      codes: ['C'], titleJa: '地域区分', titleZh: '地域' },
-    // step 1
-    { id: 'door_position', step: 1, cat: 'door_position', kind: 'radio', codes: 'ALL', titleJa: 'ドア位置', titleZh: '门位置' },
-    { id: 'kudai', step: 1, cat: 'kudai', kind: 'radio', codes: 'ALL', titleJa: 'ボルト脚・吊架台', titleZh: '螺栓脚·吊架台' },
-    { id: 'bathtub_pan', step: 1, cat: 'bathtub_pan', kind: 'radio', codes: ['W', 'S'], titleJa: '浴槽パン', titleZh: '浴室防水底盘' },
-    { id: 'aqua_feil', step: 1, cat: 'aqua_feil', kind: 'radio', codes: ['K53', 'N'], titleJa: 'アクアフィール（肩湯・腰湯）', titleZh: '肩汤·腰汤（Aqua Feel）' },
-    // step 2
-    { id: 'wall', step: 2, cat: 'wall', kind: 'radio', codes: 'ALL', titleJa: '壁パネル', titleZh: '壁面' },
-    // step 3
-    { id: 'floor', step: 3, cat: 'floor', kind: 'radio', codes: 'ALL', titleJa: '床', titleZh: '地板' },
-    // step 4
-    { id: 'bt_shape', step: 4, cat: 'bathtub', kind: 'radio', codes: ['FULL', 'WIDE', 'GRF', 'RECW', 'REC', 'MULTI', 'HI', 'STR'], titleJa: '浴槽形状', titleZh: '浴缸形状' },
-    { id: 'bt_material', step: 4, cat: 'bathtub', kind: 'radio', codes: ['AG98', 'AG28', 'AG08', 'AG09', 'AG02', 'CN1', 'CW1'], titleJa: '浴槽材質・カラー', titleZh: '浴缸材质·色' },
-    { id: 'bt_drain', step: 4, cat: 'bathtub', kind: 'radio', codes: ['3', '5'], titleJa: '浴槽排水栓', titleZh: '浴缸排水栓' },
-    { id: 'bt_bar', step: 4, cat: 'bathtub', kind: 'radio', codes: ['2', 'N'], titleJa: '浴槽内握りバー', titleZh: '浴缸内扶手' },
-    { id: 'bt_headrest', step: 4, cat: 'bathtub', kind: 'radio', none: true, codes: ['HR1', 'HR2', 'HR8'], titleJa: 'ヘッドレスト', titleZh: '头枕' },
-    // step 5
-    { id: 'bt_lid', step: 5, cat: 'bathtub', kind: 'radio', codes: ['A', 'NTHER', 'D', 'E', 'F', 'G', 'H', 'J', 'L', 'K', 'Q'], titleJa: 'フロフタ', titleZh: '浴缸盖' },
-    { id: 'bt_lidhook', step: 5, cat: 'bathtub', kind: 'radio', none: true, codes: ['FHOOK'], titleJa: 'フロフタフック', titleZh: '浴缸盖挂钩' },
-    { id: 'bt_apron', step: 5, cat: 'bathtub', kind: 'radio', codes: ['EPG', 'EPH', '3EP', '2EP'], titleJa: 'エプロン', titleZh: '裙板' },
-    // step 6
-    { id: 'ceiling', step: 6, cat: 'ceiling', kind: 'radio', codes: 'ALL', titleJa: '天井', titleZh: '天花板' },
-    // step 7
-    { id: 'fan', step: 7, cat: 'fan', kind: 'radio',
-      basic: { code: 'FAN_BASIC', nameJa: '天井換気扇（基本）', nameZh: '天井换气扇（基本）' },
-      codes: 'ALL', titleJa: '換気設備', titleZh: '换气设备' },
-    // step 8
-    { id: 'door', step: 8, cat: 'door', kind: 'radio',
-      basic: { code: 'DOOR_BASIC', nameJa: '折り戸 800（基本仕様）', nameZh: '折叠门 800（基本）' },
-      codes: ['コ1', 'ケ2', 'ケ4', 'ケ5', 'J1', 'K1', 'L1', 'M1', 'J2', 'J4', 'L4', 'J5', 'R7', 'F1', 'FE', 'P1', 'P9', 'V1', 'V9', 'T7', 'TA'],
-      titleJa: 'ドア', titleZh: '门' },
-    { id: 'door_color', step: 8, cat: 'door', kind: 'radio', codes: ['4', '2', '3', '6', '5', '8'], titleJa: 'ドアカラー', titleZh: '门色' },
-    { id: 'door_handle', step: 8, cat: 'door', kind: 'radio', codes: ['D', 'E', 'C'], titleJa: '開き戸ハンドル', titleZh: '开门把手' },
-    { id: 'door_extra', step: 8, cat: 'door', kind: 'multi', codes: ['S51', 'A60'], titleJa: 'ドアオプション', titleZh: '门附加件' },
-    { id: 'partition_unit', step: 8, cat: 'partition_unit', kind: 'radio', none: true, codes: 'ALL', titleJa: '間仕切りユニット', titleZh: '隔断单元' },
-    // step 9
-    { id: 'counter', step: 9, cat: 'counter', kind: 'radio',
-      basic: { code: 'COUNTER_BASIC', nameJa: 'カウンター（タイプ別基本）', nameZh: '台面（按型号）' },
-      codes: ['YW', 'YV', 'XU', 'XV', 'NN'], titleJa: 'カウンター', titleZh: '台面' },
-    { id: 'faucet', step: 9, cat: 'faucet', kind: 'radio',
-      basic: { code: 'FAUCET_BASIC', nameJa: '基本水栓（タイプ別）', nameZh: '基本水龙头（按型号）' },
-      codes: ['H3', 'H4', 'Q4', 'Q5', 'QS', 'QT', 'M1', 'M2'], titleJa: '洗い場側水栓', titleZh: '洗手区水龙头' },
-    { id: 'body_hug', step: 9, cat: 'faucet', kind: 'radio', codes: ['A', 'B'], titleJa: 'ボディハグシャワー', titleZh: '环抱式花洒' },
-    { id: 'tub_faucet', step: 9, cat: 'faucet', kind: 'radio',
-      basic: { code: 'TUB_NONE', nameJa: '浴槽側水栓なし（NN）', nameZh: '无浴缸侧水龙头（NN）' },
-      codes: ['BV', 'BW', 'BR', 'BT'], titleJa: '浴槽側水栓', titleZh: '浴缸侧水龙头' },
-    { id: 'faucet_misc', step: 9, cat: 'faucet', kind: 'multi', codes: ['A80', 'A81'], titleJa: '取付脚断熱カバー', titleZh: '安装脚隔热罩' },
-    // step 10
-    { id: 'shower_head', step: 10, cat: 'shower_head', kind: 'radio',
-      basic: { code: 'SHOWER_BASIC', nameJa: 'シャワーヘッド（基本）', nameZh: '花洒头（基本）' },
-      codes: 'ALL', titleJa: 'シャワーヘッド', titleZh: '花洒头' },
-    { id: 'shower_hook', step: 10, cat: 'shower_hook', kind: 'radio', codes: 'ALL', titleJa: 'シャワーフック・スライドバー', titleZh: '花洒挂钩·滑杆' },
-    { id: 'urutuya', step: 10, cat: 'urutuya', kind: 'radio',
-      basic: { code: 'URU_BASIC', nameJa: 'うるつや浄水（タイプ別基本）', nameZh: '润泽净水（按型号）' },
-      codes: ['A', 'N'], titleJa: 'うるつや浄水', titleZh: '润泽净水' },
-    { id: 'hose_hook', step: 10, cat: 'shower_hose_hook', kind: 'radio', none: true, codes: 'ALL', titleJa: 'シャワーホースフック', titleZh: '花洒软管挂钩' },
-    // step 11
-    { id: 'lighting', step: 11, cat: 'lighting', kind: 'radio',
-      basic: { code: 'LIGHT_BASIC', nameJa: '照明（基本）', nameZh: '照明（基本）' },
-      codes: 'ALL', titleJa: '照明', titleZh: '照明' },
-    // step 12
-    { id: 'mirror', step: 12, cat: 'mirror', kind: 'radio', codes: 'ALL', titleJa: 'ミラー', titleZh: '镜子' },
-    // step 13
-    { id: 'storage', step: 13, cat: 'storage', kind: 'radio',
-      codes: ['UD', 'UT', 'VD', 'VT', 'SS', 'TS', 'SC', 'TC', '2G', '3G', '2T', '3T', '2V', '2W', '4F', '4S', 'L2', 'L3', '2Q', '3Q', '2E', '2M', 'M4', '4R', 'NN'],
-      titleJa: '収納棚', titleZh: '收纳架' },
-    { id: 'magnet', step: 13, cat: 'storage', kind: 'multi',
-      codes: ['A40', 'A53', 'A39', 'A52', 'M04', 'M05', 'A70', 'A71', 'A83', 'A84', 'M06', 'M07', 'A75', 'A76', 'M10', 'M11', 'A88', 'A89', 'A96', 'A97', 'M09', 'A98', 'A99', 'M03'],
-      titleJa: '追加マグネットアイテム', titleZh: '追加磁吸件' },
-    // step 14
-    { id: 'towel', step: 14, cat: 'towel', kind: 'radio', codes: 'ALL', titleJa: 'タオル掛', titleZh: '毛巾杆' },
-    { id: 'grip_bar', step: 14, cat: 'grip_bar', kind: 'radio', none: true, codes: 'ALL', titleJa: '握りバー', titleZh: '扶手' },
-    // step 15
-    { id: 'support_pack', step: 15, cat: 'support_pack', kind: 'radio', none: true, codes: 'ALL', titleJa: 'サポートパック', titleZh: '支援套装' },
-    { id: 'bathroom_tv', step: 15, cat: 'bathroom_tv', kind: 'multi', codes: 'ALL', titleJa: '浴室テレビ', titleZh: '浴室电视' },
-    { id: 'osouji', step: 15, cat: 'osouji', kind: 'multi', codes: 'ALL', titleJa: 'おそうじ浴槽・IoT', titleZh: '自动清洁浴缸·IoT' },
-    { id: 'window_frame', step: 15, cat: 'window_frame', kind: 'multi', codes: 'ALL', titleJa: '大開口窓・窓額縁', titleZh: '大开口窗·窗框' },
-    { id: 'water_pipe', step: 15, cat: 'water_pipe', kind: 'radio', codes: 'ALL', titleJa: '給水給湯配管', titleZh: '给水给汤配管' },
-    { id: 'oidaki', step: 15, cat: 'oidaki', kind: 'radio', none: true, codes: 'ALL', titleJa: '追いだき加工', titleZh: '追焚加工' },
-    { id: 'misc_options', step: 15, cat: 'misc_options', kind: 'multi', codes: 'ALL', titleJa: '保温材・その他', titleZh: '保温材·其他' }
-  ];
-
-  /* ---------------- 状态 ---------------- */
-  var state = {
-    step: 0,
-    size: '1620',            // 尺寸 code（默认 1620）
-    doorPos: 'RL',           // ドア位置（默认 RL）
-    sel: {},                 // { dimId: option code }   radio 维度
-    multi: {},               // { dimId: { code: true } }  multi 维度
-    sub: {},                 // { wall_pattern: 花纹 code, wall_base: ベース code }  壁パネル花纹＋四面墙板色选择
-    rate: null,              // 汇率（1日元=人民币）
-    campaign: null,          // null | ceramic | aqua；仅可应用一项
-    quoteHead: { no: '', date: '', valid: '', customer: '', address: '', dealer: '', person: '', remark: '' },
-    lang: 'both'
-  };
-
-  /* ---------------- 工具 ---------------- */
-  function cat(id) { return DATA.categories.find(function (c) { return c.id === id; }); }
-  function dim(id) { return DIMS.find(function (d) { return d.id === id; }); }
-  function catOpts(d) { var c = cat(d.cat); return c ? c.options : []; }
-  function codesOf(d) {
-    if (Array.isArray(d.codes)) return d.codes.slice();
-    return catOpts(d).map(function (o) { return o.code; }).filter(function (code) {
-      return d.id !== 'water_pipe' || !isFaucetCover(code);
-    });
+// Printed pages from the November 2026 SPAGE lineup. Unit: pre-tax JPY.
+function spageCatalog() {
+  const browser = typeof module === 'undefined'
+  const { prices, factor, doorRows, patterns, options } = browser
+    ? spageProducts
+    : require('../data/products.js')
+  const plans = browser ? spagePlans : require('../data/plans.js')
+  const steps = [
+    ['尺寸与型号|サイズ・タイプ', [132]],
+    ['浴缸与肩汤|浴槽・アクアフィール', [139, 140, 141, 163, 166]],
+    ['墙板|壁パネル', [134, 135, 136, 137]],
+    ['地板与安装|床・据付', [138, 133]],
+    ['浴盖与裙板|フロフタ・エプロン', [142, 143]],
+    ['吊顶与换气|天井・換気', [144, 145]],
+    ['门位与门型|ドア位置・ドア', [133, 146, 147, 148, 149, 150]],
+    ['台面与龙头|カウンター・水栓', [151, 152, 153]],
+    ['花洒与滑杆|シャワー・フック', [154, 155, 156]],
+    ['照明|照明', [156, 157, 158]],
+    ['镜子与收纳|ミラー・収納', [159, 160, 161]],
+    ['扶手与影音|握りバー・テレビ', [162, 164, 165]],
+    ['管线与追焚|給水・追いだき', [133, 174, 175]],
+    ['门窗与梁|額縁・梁', [169, 170, 171, 172, 173]],
+    ['附加项目|オプション', [166, 167, 168, 176, 177]],
+  ].map(([name, pages]) => ({ name, pages }))
+  const labels = {
+    P: '雨淋顶喷与长凳台面|アクアレイン・フローベンチ',
+    C: '长凳台面与按压龙头|フローベンチ・プッシュ水栓',
+    S: 'OG1 淋浴系统|シャワーシステム',
+    V: 'Granza 浴缸|グランザ浴槽',
+    A: 'Pearl Quartz 直线浴缸|パールクォーツ浴槽',
   }
-  function isFaucetCover(code) { return code === 'A80' || code === 'A81'; }
-  function opt(dimId, code) {
-    if (dimId === 'water_pipe' && isFaucetCover(code)) return null;
-    var d = dim(dimId);
-    if (!d) return null;
-    var list = catOpts(d);
-    for (var i = 0; i < list.length; i++) {
-      if (String(list[i].code) === String(code)) return list[i];
-    }
-    return null;
-  }
-  function selOpt(dimId) {
-    var c = state.sel[dimId];
-    return c == null ? null : opt(dimId, c);
-  }
-  function sizeOption() {
-    return cat('size') ? cat('size').options.find(function (o) { return o.code === state.size; }) : null;
-  }
-
-  function typeCode() {
-    var o = selOpt('type');
-    return o ? o.code : ((DATA.meta.basePlan && DATA.meta.basePlan.type) || 'P');
-  }
-  function sizeCode() { return state.size || '1620'; }
-  function installCode() {
-    var o = selOpt('install');
-    return o ? o.code : ((DATA.meta.basePlan && DATA.meta.basePlan.install) || 'U');
-  }
-  function doorPosCode() {
-    var c = state.sel.door_position;
-    return c ? c : 'RL';
-  }
-  function typeGroup() { return P.typeGroupOf(typeCode()); }
-
-  /* ---------------- 壁パネル花纹（wallPatterns，47 柄） ---------------- */
-  /** wall 选项 code → 花纹 class（第一段选项的 class 组） */
-  var WALL_CLASS = {
-    '0': 'プレミアムⅡ', '1': 'プレミアムⅠ', '2': 'ハイクラス',
-    '1B': 'プレミアムⅡ', '2B': 'プレミアムⅡ', '1A': 'プレミアムⅠ', '2A': 'プレミアムⅠ',
-    '1H': 'ハイクラス', '2H': 'ハイクラス',
-    'PALL': 'アーテクトP', 'CALL': 'アーテクトC',
-    'GRB': 'グランクラス(セラミック)', 'GRC': 'グランクラス(セラミック)',
-    'PP': 'アーテクトP', 'CC': 'アーテクトC'
-  };
-  /** wall 选项 code → 張り方（prices 键） */
-  var WALL_FURI = {
-    '0': '全面張り', '1': '全面張り', '2': '全面張り', 'PALL': '全面張り', 'CALL': '全面張り',
-    '1B': 'アクセントB面', '2B': 'アクセントC面', '1A': 'アクセントB面', '2A': 'アクセントC面',
-    '1H': 'アクセントB面', '2H': 'アクセントC面', 'GRB': 'アクセントB面', 'GRC': 'アクセントC面',
-    'PP': 'アクセントB面', 'CC': 'アクセントB面', 'CH': 'アクセントB面'
-  };
-  function wallPatterns() { return (DATA.wallPatterns && DATA.wallPatterns.patterns) || []; }
-  function wallPattern(code) {
-    return wallPatterns().find(function (p) { return String(p.code) === String(code); }) || null;
-  }
-  /** 当前 wall 选项对应花纹 class（未选返回 null） */
-  function wallClassOfOption() {
-    var c = state.sel.wall;
-    return c ? (WALL_CLASS[c] || null) : null;
-  }
-  /** 当前张り方（prices 键） */
-  function wallFuriOfOption() {
-    var c = state.sel.wall;
-    return c ? (WALL_FURI[c] || '全面張り') : '全面張り';
-  }
-  /** 壁パネルベース（四面墙板色）公共表（meta.wallBases，5 種） */
-  function wallBases() {
-    return (DATA.meta && DATA.meta.wallBases) || [
-      { code: 'HN986', name_ja: 'クルムホワイト', name_zh: '云纹白', cls: 'high' },
-      { code: 'HT613', name_ja: 'スタッコベージュ', name_zh: '灰泥米色', cls: 'high' },
-      { code: 'HT614', name_ja: 'モルティオダーク', name_zh: '墨灰暗纹', cls: 'high' },
-      { code: 'HT611', name_ja: 'シルバーグレー', name_zh: '银灰', cls: 'high' },
-      { code: 'HN301', name_ja: '鏡面ホワイト', name_zh: '镜面白', cls: 'high' }
-    ];
-  }
-  /** 当前ベース（四面墙板色；默认第一个） */
-  function wallBase() {
-    if (state.sub.wall_base) return state.sub.wall_base;
-    var bs = wallBases();
-    var def = null;
-    for (var i = 0; i < bs.length; i++) { if (bs[i].default) { def = bs[i].code; break; } }
-    return def || (bs.length ? bs[0].code : 'HN986');
-  }
-  /** 花纹品番：全面 → partNumbers['全面張り']；アクセント → partNumbers['アクセントベース=' + 所选ベース名] */
-  function wallPatternPartNo(pat, furi) {
-    if (!pat || !pat.partNumbers) return '';
-    if (furi === '全面張り') return pat.partNumbers['全面張り'] || '';
-    // 按所选ベース（四面墙板色）取码
-    var base = wallBase();
-    var baseName = '';
-    var bs = wallBases();
-    for (var i = 0; i < bs.length; i++) { if (bs[i].code === base) { baseName = bs[i].name_ja; break; } }
-    var key = baseName ? 'アクセントベース=' + baseName + '/' + base : null;
-    if (key && pat.partNumbers[key]) return pat.partNumbers[key];
-    // 兜底：第一个アクセントベース键
-    var keys = Object.keys(pat.partNumbers);
-    for (var j = 0; j < keys.length; j++) {
-      if (keys[j].indexOf('アクセントベース') === 0) return pat.partNumbers[keys[j]] || '';
-    }
-    return '';
-  }
-  /** 花纹净差：pattern.prices[張り方] − 类级 priceDiff（同 class 柄价格一致时净差 0） */
-  function wallPatternContribution() {
-    var wallCode = state.sel.wall;
-    var patCode = state.sub.wall_pattern;
-    if (!wallCode || !patCode) return 0;
-    var pat = wallPattern(patCode);
-    if (!pat || !pat.prices) return 0;
-    var furi = wallFuriOfOption();
-    var p = pat.prices[furi];
-    if (p == null) return 0;   // 该张り方不可（セラミック全面 null）
-    var wallOpt = opt('wall', wallCode);
-    var base = (wallOpt && typeof wallOpt.priceDiff === 'number') ? wallOpt.priceDiff : 0;
-    return P.toAmount(p) - base;
-  }
-
-  /** 基本セット価格（meta.typeBasePrices[タイプ][サイズ][設置]）＋寒冷地加价 */
-  function basePrice() {
-    var tbp = DATA.meta.typeBasePrices;
-    var v = 0;
-    if (tbp) {
-      var bySize = tbp[typeCode()];
-      if (bySize) {
-        var um = bySize[sizeCode()];
-        if (um && typeof um[installCode()] === 'number') v = um[installCode()];
+  const sizes = ['1624', '1622', '1620', '1618', '1616', '1418', '1416', '1318', '1317', '1316', '1216']
+  const dims = Object.fromEntries(
+    sizes.map((s) => [s, [Number(s.slice(0, 2)) * 100, Number(s.slice(2)) * 100]]),
+  )
+  const base = (type, size, install) => prices[type]?.[size]?.[install]
+  const option = (id, label, price = 0, img = null, reason = '', code = id) => ({
+    id,
+    label,
+    price,
+    img,
+    reason,
+    code,
+  })
+  const off = () => option('off', '不选|なし', 0, null, '', '')
+  const invalid = '与当前配置不兼容|現在の仕様では選択不可'
+  const offerStart = Date.parse('2026-11-02T00:00:00+09:00'),
+    offerEnd = Date.parse('2027-04-01T00:00:00+09:00')
+  const offerPeriod = (now) => ({ active: now >= offerStart && now < offerEnd, started: now >= offerStart })
+  function build(input = {}, extras = [], rate = 0, now = Date.now()) {
+    const plan = plans.find((p) => p.id === input.plan)
+    if (plan)
+      input = {
+        ...plan.choices,
+        type: plan.type,
+        install: plan.install,
+        size: plan.size,
+        pos: plan.pos,
+        region: input.cold ? 'C' : 'H',
+        campaign: input.campaign,
+        excluded: input.excluded,
       }
+    const groups = [],
+      lines = [],
+      issues = [],
+      sel = {}
+    function record(step, title, pick) {
+      if (pick.id !== 'off')
+        lines.push({ step, title, label: pick.label, code: pick.code, price: pick.price })
     }
-    if (selIs('region', 'C')) v += 5000;
-    return v;
-  }
+    function group(step, key, title, opts, standard = opts[0].id, note = '') {
+      const enabled = (id) => opts.find((o) => o.id === id && !o.reason)
+      const pick = enabled(input[key]) || enabled(standard) || opts.find((o) => !o.reason)
+      if (!pick) throw Error('No enabled option in ' + key)
+      groups.push({ step, key, title, options: opts, standard, pick, note })
+      sel[key] = pick.id
+      if (!['type', 'size', 'install'].includes(key)) record(step, title, pick)
+      return pick.id
+    }
+    function multi(step, key, title, opts, note = '') {
+      if (!opts.some((o) => !o.reason)) return
+      const picked = opts.filter((o) => !o.reason && input[key]?.includes(o.id))
+      sel[key] = picked.map((o) => o.id)
+      picked.forEach((o) => record(step, title, o))
+      groups.push({
+        step,
+        key,
+        title,
+        options: opts,
+        multi: true,
+        pick: { id: sel[key].join(',') },
+        standard: '',
+        note,
+      })
+    }
+    const add = (step, key, title, opt) => group(step, key, title, [off(), opt]) !== 'off'
+    const install = group(0, 'install', '安装场景|設置', [
+      option('U', '独栋住宅|戸建用'),
+      option('M', '公寓住宅|マンション用'),
+    ])
+    const apt = install === 'M'
+    const size = group(
+      0,
+      'size',
+      '浴室内尺寸|浴室内寸',
+      sizes.map((s) =>
+        option(
+          s,
+          dims[s].join(' × ') + ' mm',
+          0,
+          'img/handbook/size-' + s + '.jpg',
+          base('C', s, install) ? '' : apt ? '仅独栋|戸建専用' : '仅公寓|マンション専用',
+        ),
+      ),
+      '1620',
+    )
+    const type = group(
+      0,
+      'type',
+      '型号|タイプ',
+      Object.keys(labels).map((k) => ({
+        ...option(
+          k,
+          labels[k],
+          0,
+          'img/feat/type_' + k + '.jpg',
+          base(k, size, install) ? '' : '不支持此尺寸|サイズ対象外',
+        ),
+        basePrice: base(k, size, install),
+      })),
+      'P',
+    )
+    const cold =
+      group(0, 'region', '地区|地域', [
+        option('H', '一般地区|一般地'),
+        option('C', '寒冷地区|寒冷地', 5000),
+      ]) === 'C'
+    const A = type === 'A',
+      P = type === 'P',
+      S = type === 'S',
+      PC = P || type === 'C',
+      VA = A || type === 'V',
+      big = ['1624', '1622'].includes(size),
+      mini = size === '1216',
+      width = size.slice(0, 2),
+      narrow = width === '13' || mini
+    function row(cat, id, override, reason = '', code = id) {
+      const [key, name, img, raw] = options[cat].find((o) => o[0] === id)
+      const value = override === undefined ? raw : override
+      const amount = value && typeof value === 'object' ? (value[type + '/' + install] ?? value[type]) : value
+      return option(key, name, amount ?? 0, img, reason || (amount == null ? invalid : ''), code)
+    }
+    const rows = (cat, ids) => ids.split(' ').map((id) => row(cat, id))
+    const bath = (...args) => row('bathtub', ...args)
+    const shape = group(
+      1,
+      'shape',
+      '浴缸形状|浴槽形状',
+      options.bathtub
+        .slice(0, 8)
+        .map(([id, , , , list]) =>
+          bath(
+            id,
+            0,
+            list.includes(size) && A === (id === 'STR') ? '' : '受型号或尺寸限制|タイプ・サイズ対象外',
+            '',
+          ),
+        ),
+      A ? 'STR' : size === '1624' ? 'FULL' : size === '1622' ? 'WIDE' : narrow ? 'HI' : 'GRF',
+    )
+    const wide = ['WIDE', 'RECW'].includes(shape)
+    const tubCode = { FULL: 'V', WIDE: 'W', GRF: 'U', RECW: 'G', REC: 'H', MULTI: 'R', HI: 'Q', STR: 'C' }[
+      shape
+    ]
+    const material = group(
+      1,
+      'material',
+      '浴缸材质与颜色|浴槽材質・カラー',
+      (A ? ['CW1', 'CN1'] : ['AG98', 'AG28', 'AG08', 'AG09', 'AG02']).map((id, i) =>
+        bath(id, undefined, '', tubCode + (A ? ['6', '7'] : ['G', '1', '2', 'H', '3'])[i] + ' · ' + id),
+      ),
+      A ? 'CW1' : type === 'V' ? 'AG08' : 'AG98',
+    )
+    const rest =
+      material === 'CN1' ||
+      material === 'AG02' ||
+      (material === 'AG28' && !['FULL', 'WIDE', 'GRF'].includes(shape))
+        ? '2'
+        : material === 'AG09' || (material === 'AG98' && !['FULL', 'WIDE', 'GRF'].includes(shape))
+          ? '8'
+          : '1'
+    group(1, 'headrest', '头枕配色|ヘッドレスト', [bath('HR' + rest, 0, '', rest)])
+    const aqua =
+      group(
+        1,
+        'aqua',
+        'Aqua Feel 肩汤与腰汤|アクアフィール',
+        [
+          option(
+            'K53',
+            '肩汤、肩颈按摩、腰汤|肩湯・肩ほぐし湯・腰ほぐし湯',
+            A ? (apt ? 259000 : 229000) : 0,
+            'img/feat/aquafeel.jpg',
+          ),
+          option('N', '不安装|なし', A ? 0 : apt ? -259000 : -229000),
+        ],
+        A ? 'N' : 'K53',
+        A
+          ? '选配后自动匹配防水底盘，活动期间可手动选择优惠。|浴槽パンを自動選択。キャンペーンは別途選択。'
+          : '本型号标配 Aqua Feel，不适用肩汤优惠。|標準装備のためアクアフィール割引対象外。',
+      ) === 'K53'
+    const clean = add(
+      1,
+      'clean',
+      '自动清洗|おそうじ浴槽',
+      row(
+        'osouji',
+        'K55',
+        199000,
+        cold || !['GRF', 'WIDE', 'STR'].includes(shape) || (A && aqua)
+          ? '需一般地和指定浴缸，A 型不可同时选肩汤|一般地・指定浴槽のみ、Aは肩湯と併用不可'
+          : '',
+      ),
+    )
+    group(1, 'drain', '排水栓|浴槽排水栓', [bath(clean ? '5' : '3', 0)])
+    const reuse = add(
+      1,
+      'reuse',
+      '洗衣用水|ふろ水利用',
+      row('misc_options', 'K13', 59000, cold || aqua || (clean && A) ? invalid : ''),
+    )
+    const pan =
+      group(
+        1,
+        'pan',
+        '浴缸防水底盘|浴槽パン',
+        [
+          option('W', '带底盘|浴槽パンあり', A && !apt && !clean ? 100000 : 0, 'img/feat/bathtub_pan_00.jpg'),
+          option(
+            'S',
+            '无底盘|浴槽パンなし',
+            A ? 0 : -100000,
+            'img/feat/bathtub_pan_01.jpg',
+            apt || aqua || clean || reuse
+              ? '公寓、肩汤、自动清洗或余水利用需底盘|マンション・選択設備はパン必須'
+              : '',
+          ),
+        ],
+        A && !apt && !aqua && !clean && !reuse ? 'S' : 'W',
+      ) === 'W'
+    group(
+      1,
+      'tubBar',
+      '浴缸内扶手|浴槽内握りバー',
+      [bath('2', mini ? 37000 : 0), bath('N', mini ? 0 : -37000, !mini && !A ? invalid : '')],
+      mini ? 'N' : '2',
+    )
+    const ceramicReason = !apt && mini ? '独栋 1216 不适用|戸建1216不可' : ''
+    const layout = group(
+      2,
+      'layout',
+      '墙板铺贴|壁パネル',
+      [
+        option('0', '四面同色|全面張り', 0, 'img/feat/wall_00.jpg'),
+        option('1', 'B 面跳色 · 器具侧|アクセント B面', 0, 'img/feat/wall_03.jpg'),
+        option('2', 'C 面跳色 · 浴缸侧|アクセント C面', 0, 'img/feat/wall_04.jpg'),
+        option('B', '陶瓷墙板 · B 面|セラミック B面', 0, 'img/handbook/wall-ST01UB.jpg', ceramicReason),
+        option('C', '陶瓷墙板 · C 面|セラミック C面', 0, 'img/handbook/wall-KR03UB.jpg', ceramicReason),
+      ],
+      '0',
+      '陶瓷方案按周边墙板计价，优惠需另行选择。|セラミックはベース別価格。割引は別途選択。',
+    )
+    const ceramic = ['B', 'C'].includes(layout),
+      cerB = layout === 'B',
+      full = layout === '0'
+    const imgWall = (id) => 'img/handbook/wall-' + id + '.jpg'
+    const available = patterns.filter(
+      ([id, , , , , codes]) =>
+        ceramic === /UB$/.test(id) && (full || Object.keys(codes).some((k) => k !== 'full')),
+    )
+    const wall = group(
+      2,
+      'wall',
+      full ? '墙板花色|壁柄' : '主墙花色|アクセントパネル',
+      available.map(([id, name, cl, all, accent, codes]) => {
+        const first = Object.keys(codes).find((k) => k !== 'full')
+        const bg = codes[input.surround] ? input.surround : first
+        const price = full
+          ? all
+          : ceramic
+            ? bg === 'HF333'
+              ? 310000
+              : 460000
+            : cl === 'アーテクトC' && !bg.startsWith('HD')
+              ? 10000
+              : accent
+        return option(id, name + ' · ' + cl, price, imgWall(id), '', id + ' · ' + codes[full ? 'full' : bg])
+      }),
+      ceramic ? 'ST01UB' : 'HF333',
+    )
+    const pattern = patterns.find((p) => p[0] === wall)
+    if (!full)
+      group(
+        2,
+        'surround',
+        '周边墙板|ベースパネル',
+        Object.keys(pattern[5])
+          .filter((k) => k !== 'full')
+          .map((id) => {
+            const p = patterns.find((p) => p[0] === id)
+            const change =
+              ceramic && id === 'HF333'
+                ? -150000
+                : pattern[2] === 'アーテクトC' && !id.startsWith('HD')
+                  ? -80000
+                  : 0
+            return option(
+              id,
+              p[1] + (change ? ' · ' + (ceramic ? '¥310,000' : '¥10,000') : ''),
+              0,
+              imgWall(id),
+            )
+          }),
+        undefined,
+        '主墙卡片已计入组合差价，更换周边墙板会重新计价。|組合せ差額はアクセント側に計上。',
+      )
+    if (ceramic)
+      issues.push(
+        '陶瓷墙板交期增加约 3 周，磁吸件请装在其他墙面。|セラミックは納期＋3週間。磁石は他の壁に設置。',
+      )
+    const floor = group(
+      3,
+      'floor',
+      '地板|床',
+      options.floor.map(([id]) =>
+        row(
+          'floor',
+          id,
+          undefined,
+          id.startsWith('E') && ['1416', '1318', '1316', '1216'].includes(size) ? invalid : '',
+        ),
+      ),
+      A ? 'GC' : 'GU',
+    )
+    const gran = floor.startsWith('E')
+    const mount = group(
+      3,
+      'mount',
+      '安装方式|据付方法',
+      (apt ? ['F', 'G'] : ['B', 'W', 'A', 'C', '7', '4', '6', 'R', 'S', 'T']).map((id) => {
+        const bracket = ['4', '6', 'R', 'S', 'T'].includes(id)
+        const price = gran
+          ? size === '1624'
+            ? 175000
+            : size === '1620'
+              ? 95000
+              : 85000
+          : (size === '1624' ? 95000 : size === '1620' ? 55000 : mini ? 35000 : 45000) +
+            (['4', '6'].includes(id) ? 0 : id === 'T' ? 10000 : 5000)
+        return row('kudai', id, bracket ? price : id === 'G' ? 2000 : 0)
+      }),
+    )
+    const suspended = ['4', '6', 'R', 'S', 'T'].includes(mount)
+    group(3, 'glue', '地脚胶|接着剤', [row('kudai', 'S26', 0), row('kudai', 'S42', 0, aqua ? invalid : '')])
+    const thermo =
+      group(4, 'thermo', '浴缸保温|保温仕様', [
+        bath('A', 0),
+        bath('NTHER', mini ? -44000 : width === '16' ? -48000 : -46000, clean ? invalid : '', 'N'),
+      ]) === 'A'
+    if (thermo) {
+      group(4, 'lid', '浴缸盖|フロフタ', [
+        bath('D', 0),
+        bath('E', 5000),
+        bath('F', wide ? 9000 : 6000, shape === 'FULL' || clean ? invalid : ''),
+        bath('G', wide ? 14000 : 11000, shape === 'FULL' || clean ? invalid : ''),
+        ...['H', 'J'].map((id) =>
+          bath(id, id === 'H' ? 40000 : 45000, !['GRF', 'REC', 'HI'].includes(shape) || clean ? invalid : ''),
+        ),
+        ...['L', 'K', 'Q'].map((id) => bath(id, 50000, shape !== 'MULTI' ? invalid : '')),
+      ])
+      group(4, 'lidHook', '挂钩|フロフタフック', [bath('FHOOK', 0, '', 'E')])
+    }
+    group(
+      4,
+      'apron',
+      '裙板|エプロン',
+      ['EPG', 'EPH', '3EP', '2EP'].map((id, i) => bath(id, i < 2 ? 0 : -40000, '', ['G', 'H', '3', '2'][i])),
+    )
+    const standardCeil = (A ? 'E' : VA ? 'S' : 'R') + (apt ? '0' : '2')
+    const ceiling = group(
+      5,
+      'ceiling',
+      '吊顶与壁高|天井・壁高',
+      options.ceiling.map(([id]) => {
+        const o = row(
+          'ceiling',
+          id,
+          undefined,
+          ceramic && (/^[ESQK]/.test(id) || id.endsWith('9'))
+            ? '陶瓷墙需普通平顶且壁高至少 2000|セラミックは平天井・壁高2000以上'
+            : '',
+        )
+        const name = { J: '白色', P: '黑色', R: '暖灰', S: '暖灰', Q: '黑色', E: '白色', K: '白色带边' }[
+          id[0]
+        ]
+        o.label =
+          (/^[JPR]/.test(id) ? '平顶' : '内装平顶') +
+          ' · ' +
+          name +
+          ' · ' +
+          (id[1] === '9' ? 1900 : 2000 + Number(id[1]) * 100) +
+          '|' +
+          o.label.split('|')[1]
+        return o
+      }),
+      ceramic ? (A ? 'J' : 'R') + (apt ? '0' : '2') : standardCeil,
+    )
+    const h = ceiling[1] === '9' ? 1900 : 2000 + Number(ceiling[1]) * 100
+    const fan = group(
+      5,
+      'fan',
+      '换气设备|換気設備',
+      options.fan
+        .slice(0, 12)
+        .map(([id]) =>
+          row(
+            'fan',
+            id,
+            undefined,
+            (big && ['PA', 'QA', 'FA', 'GA'].includes(id)) || (id === 'CA' && (!apt || big)) ? invalid : '',
+          ),
+        ),
+    )
+    const dryer = ['PA', 'QA', 'RA', 'TA', 'FA', 'GA'].includes(fan)
+    const pole = row('fan', 'A55', dryer ? 0 : { 16: 15100, 14: 14600, 13: 14100, 12: 13600 }[width])
+    if (dryer) group(5, 'pole', '随附晾衣杆|付属ランドリーパイプ', [pole])
+    else add(5, 'pole', '晾衣杆|ランドリーパイプ', pole)
+    add(5, 'heater', '洗面室暖风机|洗面室暖房機', row('lighting', 'K58', 93700))
 
-  function isVirtualBasic(code) {
-    return code === 'INSTALL_U' || code === 'REGION_H' || code === 'PAN_S' || code === 'FAUCET_BASIC' ||
-      code === 'TUB_NONE' || code === 'SHOWER_BASIC' || code === 'URU_BASIC' || code === 'LIGHT_BASIC' ||
-      code === 'DOOR_BASIC' || code === 'FAN_BASIC' || code === 'COUNTER_BASIC';
-  }
-  function virtualBasicOf(d) { return d.basic ? d.basic : null; }
+    // P.149, positions without displacement have an additional 1000 mm door column.
+    const doors = options.door.slice(0, 22)
+    const doorHeight = (id) =>
+      ['P9', 'V9', 'TA'].includes(id) ? 2200 : ['ケ2', 'ケ5', 'J2', 'J5'].includes(id) ? 1900 : 2000
+    const longSide = big || (size === '1620' && !wide)
+    function fits(pos, id) {
+      const offset = { '': 0, S: 8, N: 15, T: 22, M: 29 }[pos.slice(2)]
+      const index =
+        pos[1] === 'C'
+          ? (PC ? 4 : 8) + ['16', '14', '13', '12'].indexOf(width)
+          : longSide
+            ? 0
+            : size.endsWith('18') || size === '1620'
+              ? 1
+              : size === '1317'
+                ? 2
+                : 3
+      const col = [
+        ['ケ4', 'ケ5'],
+        ['ケ1', 'コ1', 'ケ2'],
+        ['J4', 'L4', 'J5'],
+        ['J1', 'K1', 'L1', 'M1', 'J2', 'P1', 'P9'],
+        ['F1'],
+        ['FE'],
+        ['T7', 'TA'],
+        ['R7', 'V1', 'V9'],
+      ].findIndex((a) => a.includes(id))
+      if (doorHeight(id) > h || (mount === 'T' && col >= 4) || (offset && col === 6)) return false
+      return doorRows[index][offset + col - (offset && col === 7 ? 1 : 0)] === '1'
+    }
+    const pos = group(
+      6,
+      'pos',
+      '门位|ドア位置',
+      options.door_position.map(([id]) =>
+        row('door_position', id, id.length === 3 ? 9000 : 0, doors.some(([d]) => fits(id, d)) ? '' : invalid),
+      ),
+    )
+    const shift = pos.length > 2
+    const door = group(
+      6,
+      'door',
+      '门型|ドア',
+      doors.map(([id]) =>
+        row(
+          'door',
+          id,
+          undefined,
+          fits(pos, id) ? '' : '请核对门位、壁高与尺寸|ドア位置・壁高・サイズを確認',
+        ),
+      ),
+    )
+    const small = ['ケ4', 'ケ5', 'J4', 'L4', 'J5'].includes(door),
+      slide = /^[RFVT]/.test(door),
+      glass = /^[LMPVT]/.test(door)
+    group(
+      6,
+      'finish',
+      '门框颜色|ドアカラー',
+      rows('door', door.startsWith('P') ? '6 5 8' : /^[VT]/.test(door) ? '6 5' : '4 2 3'),
+    )
+    if (/^[JKLM]/.test(door))
+      group(
+        6,
+        'handle',
+        '门把手|ドアハンドル',
+        [
+          row('door', 'D', 0, glass ? invalid : ''),
+          row('door', 'E', glass ? 0 : 15000),
+          row('door', 'C', glass ? 10000 : 25000),
+        ],
+        glass ? 'E' : 'D',
+      )
+    add(6, 'doorBar', '门上毛巾架|ドア外タオル掛', row('door', 'A60', small ? 8800 : 9000))
+    add(6, 'doorVent', '门配件|ドア部材', row('door', 'S51', undefined, glass ? invalid : ''))
+    const partition =
+      group(6, 'partition', '固定窗隔断|間仕切りユニット', [
+        off(),
+        ...options.partition_unit.map(([id], i) => {
+          const ok =
+            pos[1] === 'C'
+              ? !PC && (i < 2 ? width === '16' : i < 4 ? width === '14' : true)
+              : i >= 4 && longSide
+          return row(
+            'partition_unit',
+            id,
+            undefined,
+            ok && !small && !shift && !slide && doorHeight(door) === (i >= 9 ? 2200 : 2000) ? '' : invalid,
+          )
+        }),
+      ]) !== 'off'
+    const counter = group(
+      7,
+      'counter',
+      '洗浴台面|カウンター',
+      PC
+        ? ['YW', 'YV'].map((id) => row('counter', id, 0))
+        : [
+            row('counter', 'NN', 0),
+            ...(VA
+              ? [
+                  option('NY', '无台面 · 龙头高 585 mm|カウンターなし・水栓高さ585'),
+                  ...['XU', 'XV'].map((id) => row('counter', id, 75000, cerB ? invalid : '')),
+                ]
+              : []),
+          ],
+    )
+    const faucet = group(
+      7,
+      'faucet',
+      '洗浴区龙头|洗い場水栓',
+      PC
+        ? [row('counter', P ? 'K3' : 'K4', 0)]
+        : (S ? ['H3', 'H4', 'Q4', 'Q5'] : ['QS', 'QT', 'Q4', 'Q5', 'M1', 'M2']).map((id) => {
+            const o = row('faucet', id)
+            if (cold) o.price += S ? { H4: 10000, Q4: 1300, Q5: 11300 }[id] || 0 : id === 'Q5' ? 10000 : 0
+            return o
+          }),
+    )
+    const hug = S && faucet.startsWith('Q')
+    if (hug)
+      group(7, 'hug', '必配 Body Hug|ボディハグシャワー', rows('faucet', faucet === 'Q5' ? 'B' : 'A B'))
+    const tubTap =
+      group(
+        7,
+        'tubTap',
+        '浴缸龙头|浴槽側水栓',
+        rows('faucet', 'NN BV BW BR BT').map((o, i) => ({
+          ...o,
+          reason: i && ['H', 'J', 'L', 'K', 'Q'].includes(sel.lid) ? invalid : '',
+          price: o.price + (cold ? [0, 3300, 13300, 3300, 3300][i] : 0),
+        })),
+      ) !== 'NN'
+    if (VA || hug) add(7, 'tapGuard', '洗浴区隔热罩|洗い場カバー', row('faucet', 'A80'))
+    if (tubTap) add(7, 'bathGuard', '浴缸侧隔热罩|浴槽側カバー', row('faucet', 'A81'))
+    const black = ['H4', 'Q5'].includes(faucet)
+    const headKey = PC
+      ? counter === 'YV'
+        ? 'PC_black'
+        : 'PC_beige'
+      : S
+        ? black
+          ? 'S_black'
+          : 'S_metal'
+        : black
+          ? 'VA_thermblack'
+          : faucet === 'M2'
+            ? 'VA_pushblack'
+            : 'VA_other'
+    const head = group(
+      8,
+      'head',
+      '手持花洒|シャワー',
+      options.shower_head.map(([id, , , v]) =>
+        row('shower_head', id, v[headKey], P && id === 'ME' ? invalid : ''),
+      ),
+      PC ? 'SF' : black ? 'RD' : S ? 'RF' : 'QF',
+    )
+    const dark = head.endsWith('D')
+    const hooks = PC
+      ? { GC: 0, HC: 6000, GD: -5000, HD: 1000 }
+      : S
+        ? hug
+          ? { GB: 33000, HB: 39000, GC: 30000, HC: 36000 }
+          : { NN: 0 }
+        : A
+          ? { BA: 0, GB: 28000, HB: 34000, GC: 25000, HC: 31000 }
+          : { GB: 0, HB: 6000, GC: -3000, HC: 3000 }
+    const rail = group(
+      8,
+      'rail',
+      '滑杆与挂钩|シャワーフック',
+      Object.entries(hooks).map(([id, v]) =>
+        row(
+          'shower_hook',
+          id,
+          v,
+          (dark && id !== 'NN' && !id.startsWith('H')) ||
+            (h === 1900 && (PC ? ['GC', 'HC'] : ['GB', 'HB']).includes(id))
+            ? invalid
+            : '',
+        ),
+      ),
+    )
+    const filter =
+      VA &&
+      group(8, 'filter', '净水花洒|うるつや浄水', [
+        row('urutuya', 'N'),
+        row(
+          'urutuya',
+          'A',
+          15000,
+          black || dark || !rail.startsWith('G') || (tubTap && ['REC', 'RECW', 'MULTI'].includes(shape))
+            ? '需金属色滑杆和兼容的花洒、龙头|メタル調バー・対応水栓が必要'
+            : '',
+        ),
+      ]) === 'A'
+    if (!S)
+      group(
+        8,
+        'hose',
+        '花洒软管座|ホースフック',
+        PC
+          ? ['2', '4'].map((id) => row('shower_hose_hook', id, 0, dark && id === '2' ? invalid : ''))
+          : filter
+            ? [row('shower_hose_hook', 'N', -3500)]
+            : [
+                row('shower_hose_hook', '5', 0, cerB ? invalid : ''),
+                row('shower_hose_hook', '2', -500, dark ? invalid : ''),
+                row('shower_hose_hook', '4', -500),
+              ],
+      )
 
-  /* ---------------- 条件键上下文（非タイプ字符键） ---------------- */
-  function currentFaucetKind() {
-    var c = state.sel.faucet;
-    if (c === 'H3' || c === 'H4') return 'ShowerSystem';
-    if (c === 'Q5' || c === 'M2') return 'BlackFaucet';
-    return 'ThermoMetal';   // 默认壁付サーモ（GA2 等）
-  }
-  function currentBathtubFaucet() {
-    var c = state.sel.tub_faucet;
-    return (c === 'BV' || c === 'BW' || c === 'BR' || c === 'BT') ? 'WallFaucet' : 'FaucetNone';
-  }
-  function currentUru() {
-    return selIs('urutuya', 'A') ? 'UruAri' : 'UruNashi';
-  }
-  /** シャワーヘッド価格键：タイプ×水栓組合せ（手册P.154 矩阵列） */
-  function showerHeadKey() {
-    var t = typeCode(), f = state.sel.faucet;
-    if (t === 'P' || t === 'C') return 'PC_beige';   // P/C 基本＝カウンタープッシュ〈ベージュ〉
-    if (t === 'S') return (f === 'H4' || f === 'Q5') ? 'S_black' : 'S_metal';
-    if (f === 'M2') return 'VA_pushblack';           // プッシュ水栓〈ブラック〉①
-    if (f === 'Q5') return 'VA_thermblack';          // 壁付サーモ（OG1）〈ブラック〉②
-    return 'VA_other';                               // ①②以外の水栓
-  }
-  /** フロフタ価格键：浴槽形状组（手册P.142 矩阵列） */
-  function lidShapeKey() {
-    var s = state.sel.bt_shape;
-    if (s === 'FULL' || s === 'HI') return 'LidFull';
-    if (s === 'WIDE' || s === 'RECW') return 'LidWide';
-    if (s === 'STR') return /^13/.test(sizeCode()) ? 'LidFull' : 'LidMain';
-    return 'LidMain';   // GRF/REC/MULTI
-  }
-  /** 当前门型 code（基本虚拟项＝ケ1） */
-  function doorCode() { var c = state.sel.door; return (!c || c === 'DOOR_BASIC') ? 'ケ1' : c; }
-  /** 把手价格键：开き戸是否强化玻璃（手册P.146 两列） */
-  function doorGlassKey() { var c = doorCode(); return (c === 'L1' || c === 'M1' || c === 'L4') ? 'DoorGlass' : 'DoorNonGlass'; }
-  /** 门外毛巾架价格键：开き戸幅 800/700（手册P.146） */
-  function doorWidthKey() { var c = doorCode(); return (c === 'J2' || c === 'J4' || c === 'L4' || c === 'J5') ? 'Door700' : 'Door800'; }
-  /** 条件键 priceByType 解析（返回数字/文本或 null） */
-  function contextPrice(option, dimId) {
-    if (!option || !option.priceByType) return null;
-    var p = option.priceByType;
-    var t = typeCode(), inst = installCode();
-    // 通用：タイプ/設置 精确键（如 P/U・A/M —— bathtub_pan/aqua_feil 等）
-    var exact = t + '/' + inst;
-    if (Object.prototype.hasOwnProperty.call(p, exact)) return p[exact];
-    if (dimId === 'aqua_feil') {
-      // 键 A/U・A/M：タイプ A × 設置 精确匹配；其余タイプ字符匹配
-      if (Object.prototype.hasOwnProperty.call(p, t)) return p[t];
-      var best = null, bestLen = Infinity;
-      Object.keys(p).forEach(function (k) {
-        if (k.indexOf(t) === 0 && k.length < bestLen) { best = p[k]; bestLen = k.length; }
-      });
-      return best;
-    }
-    var key = null;
-    if (dimId === 'water_pipe') key = currentBathtubFaucet();
-    else if (dimId === 'shower_head') key = showerHeadKey();
-    else if (dimId === 'bt_lid') key = lidShapeKey();
-    else if (dimId === 'shower_hook') key = currentUru();
-    else if (dimId === 'door_handle') key = doorGlassKey();
-    else if (dimId === 'door_extra') key = doorWidthKey();
-    if (key == null) return null;
-    return Object.prototype.hasOwnProperty.call(p, key) ? p[key] : null;
-  }
-
-  /* ---------------- 计价 ---------------- */
-
-  function radioContribution(dimId, code) {
-    if (isVirtualBasic(code)) return 0;
-    var o = opt(dimId, code);
-    if (!o) return null;
-    if (o.priceByTypeSize) {
-      var sv = P.priceByTypeSizeValue(o, typeCode(), sizeCode());
-      return sv == null ? null : P.toAmount(sv);
-    }
-    if (o.priceByType) {
-      var cv = contextPrice(o, dimId);
-      if (cv != null) return P.toAmount(cv);
-      var tv = P.priceByTypeValue(o, typeCode());
-      if (tv != null) return P.toAmount(tv);
-      return null;
-    }
-    return P.priceFor(o, typeCode(), sizeCode());
-  }
-
-  /** 卡片价格摘要（上下文感知：水栓/形状/設置条件键 + priceByTypeSize） */
-  function optionPriceSummary(dimId, code) {
-    if (isVirtualBasic(code)) return { text: '基本仕様', type: 'basic' };
-    var o = opt(dimId, code);
-    if (!o) return { text: '—', type: 'empty' };
-    if (typeof o.priceDiff === 'number') {
-      return o.priceDiff === 0 ? { text: '基本仕様', type: 'basic' } : { text: P.fmtDiff(o.priceDiff), type: 'num' };
-    }
-    var v = null;
-    if (o.priceByTypeSize) v = P.priceByTypeSizeValue(o, typeCode(), sizeCode());
-    else if (o.priceByType) {
-      v = contextPrice(o, dimId);
-      if (v == null) v = P.priceByTypeValue(o, typeCode());
-    }
-    if (v != null) {
-      var n = P.toAmount(v);
-      if (n != null) return n === 0 ? { text: '基本仕様', type: 'basic' } : { text: P.fmtDiff(n), type: 'num' };
-      return { text: String(v), type: 'text' };
-    }
-    if (o.priceByType || o.priceByTypeSize) return { text: '—', type: 'na' };
-    return P.optionPriceSummary(o, typeCode(), sizeCode());
-  }
-
-  function contributionFor(dimId) {
-    var d = dim(dimId);
-    if (!d) return null;
-    switch (d.kind) {
-      case 'radio': {
-        var c = state.sel[dimId];
-        if (c == null) return null;
-        var base = radioContribution(dimId, c);
-        if (dimId === 'wall') {
-          var extra = wallPatternContribution();
-          if (extra !== 0) return (base == null ? 0 : base) + extra;
+    const rw = big ? 58000 : mini ? 74000 : 66000
+    const lightPrices = PC
+      ? {
+          SW: 0,
+          RW: mini ? -50000 : -30000,
+          GP: mini ? -124000 : -rw - 30000,
+          SX: big ? -10000 : 10000,
+          UY: 90000,
         }
-        return base;
-      }
-      case 'multi': {
-        var m = state.multi[dimId];
-        if (!m) return null;
-        var total = 0, allNull = true;
-        Object.keys(m).forEach(function (code) {
-          if (!m[code]) return;
-          var v = radioContribution(dimId, code);
-          if (v == null) return;
-          total += v; allNull = false;
-        });
-        return allNull ? null : total;
-      }
-      default: return null;
-    }
-  }
-
-  function describe(dimId) {
-    var d = dim(dimId);
-    var out = { nameZh: '', nameJa: '', code: '', model: '', diff: null, extra: '' };
-    if (!d) return out;
-    switch (d.kind) {
-      case 'radio': {
-        var c = state.sel[dimId];
-        if (c == null) return out;
-        var vb = virtualBasicOf(d);
-        if (vb && vb.code === c) {
-          out.nameZh = vb.nameZh; out.nameJa = vb.nameJa; out.code = vb.code; out.diff = 0;
-          return out;
-        }
-        var o = opt(dimId, c);
-        if (!o) return out;
-        out.nameZh = o.name_zh || o.name_ja || '';
-        out.nameJa = o.name_ja || '';
-        out.code = o.code || '';
-        out.model = o.selectMark || '';
-        // 壁パネル：附加花纹名与品番
-        if (dimId === 'wall') {
-          var pc = state.sub.wall_pattern;
-          if (pc) {
-            var pat = wallPattern(pc);
-            if (pat) {
-              out.nameZh += '・' + (pat.name_zh || pat.code);
-              out.nameJa += '・' + (pat.name_ja || pat.code);
-              out.extra = pat.patternNo + (pat.finish ? '・' + pat.finish : '') +
-                (pat.lightingLimited ? ' ⚠照明限定' : '') +
-                (pat.longLeadTime ? ' 納期+' + (typeof pat.longLeadTime === 'string' ? pat.longLeadTime : '1週間') : '');
-              out.model = wallPatternPartNo(pat, wallFuriOfOption());
-            }
+      : S
+        ? { RW: 0, GP: mini ? -94000 : -rw, SW: 30000, SX: big ? 20000 : 40000, UY: 120000 }
+        : {
+            GP: 0,
+            RW: rw,
+            SW: mini ? 124000 : rw + 30000,
+            SX: big ? 78000 : mini ? 134000 : 106000,
+            UY: mini ? 214000 : rw + 120000,
+            YC: mini ? -27200 : -55200,
+            YH: mini ? -27200 : -55200,
+            YA: big ? -54400 : mini ? 1600 : -26400,
+            Yイ: big ? -54400 : mini ? 1600 : -26400,
           }
+    const light = group(
+      9,
+      'light',
+      '主照明|照明',
+      Object.entries(lightPrices).map(([id, v]) =>
+        row(
+          'lighting',
+          id,
+          v,
+          (id === 'GP' && (P || (S && !hug))) ||
+            (['SX', 'SW', 'UY'].includes(id) && !/^[JPR]/.test(ceiling)) ||
+            (id.startsWith('Y') && !/^[JEK]/.test(ceiling)) ||
+            (['YC', 'YH'].includes(id) && !size.endsWith('16'))
+            ? invalid
+            : '',
+        ),
+      ),
+    )
+    const slim = light.startsWith('Y'),
+      dim = !slim && light !== 'GP'
+    if (slim && (pattern[6] || patterns.find((p) => p[0] === sel.surround)?.[6]))
+      group(9, 'extraLight', '花色必配筒灯|追加ダウンライト必須', [row('lighting', 'HP', 28000)])
+    if (P) group(9, 'rainLight', '顶喷照明|シャワーライト', [row('lighting', 'K61', 0)])
+    group(
+      9,
+      'aquaLight',
+      '肩汤照明|アクアフィールライト',
+      [
+        row('lighting', 'K60', VA ? 60000 : 0, !aqua || !dim ? invalid : ''),
+        row('lighting', 'K60N', VA ? 0 : -60000),
+      ],
+      VA || !dim || !aqua ? 'K60N' : 'K60',
+    )
+    if (PC)
+      group(
+        9,
+        'floorLight',
+        '地板照明|フロアライト',
+        [row('lighting', 'K62', 0, dim ? '' : invalid), row('lighting', 'K62N', -60000)],
+        dim ? 'K62' : 'K62N',
+      )
+    add(
+      9,
+      'spot',
+      '射灯|アクアスポット',
+      row(
+        'lighting',
+        'K41',
+        50000,
+        dim && !((mini && dryer) || (P && wide && size === '1620' && ['FA', 'GA'].includes(fan)))
+          ? ''
+          : invalid,
+      ),
+    )
+    const shortC = type === 'C' && narrow
+    const mirrors = S
+      ? { NN: 0, EA: 10000 }
+      : {
+          NN: 0,
+          GD: 44000,
+          AA: 12700,
+          AE: 24500,
+          AG: 22500,
+          CA: size === '1624' ? 73500 : big || size === '1620' ? 45500 : size.endsWith('16') ? 37500 : 41500,
         }
-        out.diff = contributionFor(dimId);
-        return out;
-      }
-      case 'multi': {
-        var m = state.multi[dimId];
-        if (!m) return out;
-        var names = [], diffs = 0, allNull = true;
-        Object.keys(m).forEach(function (code) {
-          if (!m[code]) return;
-          var o = opt(dimId, code);
-          if (!o) return;
-          names.push(o.name_zh || o.name_ja || code);
-          var v = radioContribution(dimId, code);
-          if (v != null) { diffs += v; allNull = false; }
-        });
-        if (!names.length) return out;
-        out.nameZh = names.join('＋');
-        out.nameJa = names.join('＋');
-        out.diff = allNull ? null : diffs;
-        return out;
-      }
-      default: return out;
+    const mirror = group(
+      10,
+      'mirror',
+      '镜子|ミラー',
+      Object.entries(mirrors).map(([id, v]) =>
+        row(
+          'mirror',
+          id,
+          v,
+          (id === 'EA' && hug) ||
+            (id === 'GD' && VA && cerB) ||
+            (id === 'AE' && (h < 2200 || slim)) ||
+            (id === 'AG' && (h === 1900 || slim)) ||
+            (id === 'CA' && rail === 'BA') ||
+            (shortC && pos[1] === 'C' && id !== 'NN')
+            ? invalid
+            : '',
+        ),
+      ),
+    )
+    if (!['NN', 'GD'].includes(mirror))
+      add(10, 'antiFog', '防雾加工|キレイ鏡', row('mirror', 'KIREI_C', 10000))
+    const racks = VA
+      ? [
+          19900, 48800, 19900, 48800, 0, 0, 57800, 57800, -15900, -4900, -3900, 13100, -11900, 10100, -900,
+          27100, 2100, 22100, 14100, 40100, 8100, 30100, 28100, 56100, -37900,
+        ]
+      : [
+          0,
+          28900,
+          0,
+          28900,
+          -19900,
+          -19900,
+          null,
+          null,
+          -35800,
+          -24800,
+          -23800,
+          -6800,
+          -31800,
+          -9800,
+          -20800,
+          7200,
+          -17800,
+          2200,
+          -5800,
+          20200,
+          -11800,
+          10200,
+          8200,
+          36200,
+          -57800,
+        ]
+    const storage = group(
+      10,
+      'storage',
+      '收纳架|収納',
+      options.storage
+        .slice(0, 25)
+        .map(([id], i) =>
+          row(
+            'storage',
+            id,
+            racks[i],
+            (PC && width === '14' && mirror !== 'NN' && pos[1] === 'C' && ![4, 5, 24].includes(i)) ||
+              (i < 8 && VA && cerB) ||
+              ((shortC || S) && [4, 5].includes(i)) ||
+              (shortC && i >= 16 && i < 24)
+              ? invalid
+              : '',
+          ),
+        ),
+      VA ? (cerB ? '2G' : 'SS') : 'UD',
+    )
+    const towel = group(
+      10,
+      'towel',
+      '毛巾架|タオル掛',
+      rows('towel', 'H J T U G E N').map((o) => ({
+        ...o,
+        reason:
+          o.id !== 'N' &&
+          mirror !== 'NN' &&
+          (shortC || (PC && width === '14' && !['SS', 'TS', 'NN'].includes(storage)))
+            ? invalid
+            : '',
+      })),
+    )
+    multi(
+      10,
+      'shelves',
+      '追加收纳与磁吸件 · 多选|追加収納・複数可',
+      options.storage.slice(25).map(([id]) => row('storage', id)),
+    )
+    multi(
+      11,
+      'bars',
+      '扶手与加固件 · 多选|握りバー・補強材',
+      options.grip_bar.slice(0, -1).map(([id]) => row('grip_bar', id)),
+    )
+    add(11, 'shelf', '置物架|棚', row('grip_bar', 'A54'))
+    const supportOK =
+      !P &&
+      !S &&
+      !big &&
+      !wide &&
+      h > 1900 &&
+      !shift &&
+      !partition &&
+      !filter &&
+      !tubTap &&
+      !['AE', 'AG'].includes(mirror) &&
+      ['E', 'N'].includes(towel) &&
+      ['GC', 'HC'].includes(rail) &&
+      (!VA || counter.startsWith('X')) &&
+      !cerB
+    group(11, 'support', '安全辅助套装|サポートパック', [
+      off(),
+      ...['B35', 'B37'].map((id) =>
+        row(
+          'support_pack',
+          id,
+          width === '16' || mini ? 99000 : 89000,
+          supportOK ? '' : '请核对 P.162 安装条件、毛巾环与 800L 滑杆|取付条件はP.162を参照',
+        ),
+      ),
+    ])
+    if (add(11, 'tv', '浴室电视|浴室テレビ', row('bathroom_tv', 'K56')))
+      add(11, 'tvPart', '电视配件|テレビ部材', row('bathroom_tv', 'K57'))
+    const pipe = pan ? 'D' : 'A',
+      tapPipe = pan ? 'エ' : 'ウ'
+    const pipes = {
+      [pipe]: tubTap ? 15000 : 0,
+      ...(tubTap ? { [tapPipe]: 0 } : {}),
+      J: 0,
+      S: tubTap ? 12000 : 6000,
+      [pan ? 'F' : 'B']: tubTap ? 118000 : 59000,
     }
-  }
-
-  // LIXIL 日本面向客户的活动日期。右端为 4 月 1 日 00:00 JST（不含）。
-  var CAMPAIGN = {
-    start: Date.parse('2026-11-02T00:00:00+09:00'),
-    end: Date.parse('2027-04-01T00:00:00+09:00'),
-    discount: 150000,
-    ceramic: { zh: '陶瓷壁板', ja: 'セラミックパネル', code: 'PROMO150-CERAMIC' },
-    aqua: { zh: 'Aqua Feel 肩汤／腰汤', ja: 'アクアフィール', code: 'PROMO150-AQUA' }
-  };
-  function campaignStatus(now) {
-    var time = now == null ? Date.now() : Number(now);
-    var active = time >= CAMPAIGN.start && time < CAMPAIGN.end;
-    var model = (DATA.meta.typeBasePrices || {})[typeCode()];
-    var size = model && model[sizeCode()];
-    var valid = !!size && typeof size[installCode()] === 'number';
-    var wallCode = state.sel.wall;
-    var ceramic = valid && ceramicWall() && !!opt('wall', wallCode) && !disabledReason('wall', wallCode);
-    var aqua = valid && typeCode() === 'A' && selIs('aqua_feil', 'K53') &&
-      !!opt('aqua_feil', 'K53') && !disabledReason('aqua_feil', 'K53');
-    var eligible = { ceramic: active && ceramic, aqua: active && aqua };
-    var selected = (state.campaign === 'ceramic' || state.campaign === 'aqua') && eligible[state.campaign]
-      ? state.campaign : null;
-    return { active: active, notStarted: time < CAMPAIGN.start, valid: valid, type: typeCode(), eligible: eligible, selected: selected };
-  }
-  function setCampaign(key, now) {
-    var status = campaignStatus(now);
-    state.campaign = (key === 'aqua' || key === 'ceramic') && status.eligible[key] ? key : null;
-    return state.campaign;
-  }
-  function clearIneligibleCampaign(now) {
-    if (state.campaign && !campaignStatus(now).selected) state.campaign = null;
-  }
-
-  // A80/A81 是龙头隔热罩（手册印刷页 153），不是给排水选型（页 174）。
-  function migrateLegacyFaucetCovers() {
-    var code = state.sel.water_pipe;
-    if (!isFaucetCover(code)) return;
-    delete state.sel.water_pipe;
-    if (!state.multi.faucet_misc) state.multi.faucet_misc = {};
-    state.multi.faucet_misc[code] = true;
-  }
-
-  /** 汇总计算 */
-  function computeQuote(now) {
-    migrateLegacyFaucetCovers();
-    var base = sizeOption();
-    var basePriceValue = basePrice();
-    var total = basePriceValue;
-    var lines = [];
-    var unknown = [];
-    lines.push({
-      step: 0, stepZh: STEPS[0].titleZh, stepJa: STEPS[0].title,
-      nameZh: '標準仕様 ' + (base ? (base.name_zh || base.code) : sizeCode()) + ' ' + typeCode() + 'タイプ' +
-        (installCode() === 'M' ? '（マンション）' : '（戸建）') + (selIs('region', 'C') ? '・寒冷地' : ''),
-      nameJa: base ? base.name_ja + ' ' + typeCode() + 'タイプ' + (installCode() === 'M' ? '（マンション）' : '（戸建）') + (selIs('region', 'C') ? '・寒冷地' : '') : sizeCode(),
-      code: sizeCode() + typeCode(),
-      model: productNo(), extra: '取付・設置費別（不含安装费）',
-      diff: 0, base: true
-    });
-    DIMS.forEach(function (d) {
-      if (d.step === 0) return;
-      var desc = describe(d.id);
-      if (!desc.nameZh && !desc.nameJa) return;
-      var diff = desc.diff;
-      if (diff == null) {
-        unknown.push({ dimId: d.id, name: desc.nameZh || desc.nameJa, detail: desc.extra });
-        return;
-      }
-      total += diff;
+    group(
+      12,
+      'water',
+      '给水管线|給水給湯',
+      Object.entries(pipes).map(([id, v]) =>
+        row(
+          'water_pipe',
+          id,
+          v,
+          (id === pipe && tubTap && (PC || size === '1624')) || (id === 'J' && !apt) || (id === 'S' && cerB)
+            ? invalid
+            : '',
+        ),
+      ),
+      tubTap ? tapPipe : pipe,
+    )
+    group(
+      12,
+      'oidaki',
+      '追焚加工|追いだき加工',
+      [
+        off(),
+        ...(pan ? ['4B', '3H', '2G', '2E', '3G', '3E', '4C', '4S'] : ['1C', '2B', '4A']).map((id) =>
+          row(
+            'oidaki',
+            id,
+            undefined,
+            (id === '4S' && !apt) || (['2G', '3G'].includes(id) && (clean || (aqua && width !== '16')))
+              ? invalid
+              : '',
+          ),
+        ),
+      ],
+      plan || (input.oidaki && input.oidaki !== 'off') ? (pan ? '4B' : '1C') : 'off',
+    )
+    const largeFrame = ['F60', 'F61', 'G13']
+    const largeBlocked = A || ['C', '2'].includes(layout) || light === 'SX'
+    const win = group(13, 'window', '窗框|窓額縁', [
+      off(),
+      ...options.window_frame
+        .filter(([id]) => !['KOUKYO1', 'F11'].includes(id))
+        .map(([id]) =>
+          row(
+            'window_frame',
+            id,
+            undefined,
+            (/^F(6[5-9]|70)$/.test(id) && (narrow || largeBlocked || !/^[JPR][02]$/.test(ceiling))) ||
+              (largeFrame.includes(id) && (largeBlocked || width !== '16' || !/^[JPR]2$/.test(ceiling)))
+              ? invalid
+              : '',
+          ),
+        ),
+    ])
+    multi(13, 'windowParts', '窗框配件|窓部材', [
+      row('window_frame', 'F11', 5900),
+      row('window_frame', 'KOUKYO1', 26100, largeFrame.includes(win) ? '' : invalid),
+    ])
+    const misc = (ids) => rows('misc_options', ids)
+    group(13, 'doorFrame', '门框|ドア額縁', [off(), ...misc('S90 S92 S93 S94 S95 S08')])
+    multi(13, 'trim', '门套配件|ドア額縁部材', misc('S96 S97'))
+    const beam = group(
+      13,
+      'beam',
+      '梁与斜顶|梁欠き',
+      [
+        off(),
+        ...misc('C01 C02 C33'),
+        row('misc_options', 'S79', width === '16' ? 35000 : 33500),
+        row(
+          'misc_options',
+          'S80',
+          size === '1622' ? 60000 : size === '1620' ? 40000 : 35000,
+          size === '1624' ? invalid : '',
+        ),
+      ].map((o) =>
+        o.id !== 'off' && ['SW', 'SX', 'UY'].includes(light)
+          ? { ...o, reason: '与线形灯不兼容|ライン照明不可' }
+          : o,
+      ),
+    )
+    if (beam.startsWith('S'))
+      add(13, 'beamDark', '梁板颜色|梁パネル色', option('dark', '深色梁板|ダーク系', 82000))
+    add(14, 'iot', '智能互联|IoT', row('osouji', 'K59', 50000))
+    group(14, 'standardInsulation', '标配保温|標準保温', [
+      option(
+        'included',
+        '吊顶、墙板及洗浴区地板保温材|天井・壁・洗い場床防水パン保温材',
+        0,
+        null,
+        '',
+        'S16 / S98 / S18',
+      ),
+    ])
+    multi(14, 'insulation', '保温与气密|保温・気密', [
+      row('misc_options', 'S19', 6000, apt ? invalid : ''),
+      row('misc_options', 'S20', cold ? 0 : 3000, apt && !cold ? invalid : ''),
+      row(
+        'misc_options',
+        'S21',
+        size === '1624' || (wide && size === '1620') ? 11000 : 10000,
+        apt ? invalid : '',
+      ),
+    ])
+    group(14, 'feet', '调节脚|調整脚', [
+      off(),
+      ...['S56', 'S57', 'S58', 'S59'].map((id) =>
+        row('misc_options', id, id === 'S59' ? 7900 : gran ? 14900 : 5900, suspended ? invalid : ''),
+      ),
+    ])
+    multi(14, 'other', '配管与安装辅件|配管・据付部材', [
+      ...misc('S24 S25 S55 TENJYO S46 S12 S31 S87 S88 T01 T02 CS200 CS100 CS50 SETCHAKU KOUBA'),
+      row('misc_options', 'S13', 30000, aqua ? invalid : ''),
+    ])
+    if (!plan) lines.push(...extras)
+    else
+      lines.unshift({
+        step: 0,
+        title: '实景方案|セットプラン',
+        label: plan.id,
+        code: 'P.' + plan.page,
+        price: 0,
+      })
+    const basic = base(type, size, install),
+      opt = lines.reduce((sum, l) => sum + l.price, 0)
+    sel.excluded = input.excluded === 'yes' ? 'yes' : 'no'
+    const offer = { ...offerPeriod(now), ceramic, aqua: A && aqua }
+    sel.campaign =
+      offer.active &&
+      sel.excluded === 'no' &&
+      ['ceramic', 'aqua'].includes(input.campaign) &&
+      offer[input.campaign]
+        ? input.campaign
+        : 'off'
+    const promo = sel.campaign === 'off' ? 0 : -150000
+    if (promo) {
+      const wallOffer = sel.campaign === 'ceramic'
       lines.push({
-        step: d.step, stepZh: STEPS[d.step].titleZh, stepJa: STEPS[d.step].title,
-        nameZh: desc.nameZh, nameJa: desc.nameJa, code: desc.code, model: desc.model,
-        extra: desc.extra, diff: diff, base: false
-      });
-    });
-    var selectedCampaign = campaignStatus(now).selected;
-    var promo = selectedCampaign ? -CAMPAIGN.discount : 0;
-    if (selectedCampaign) {
-      var campaignItem = CAMPAIGN[selectedCampaign];
-      total += promo;
-      lines.push({
-        step: 16, stepZh: '官方优惠', stepJa: '公式キャンペーン',
-        nameZh: 'SPAGE 上市官方优惠（' + campaignItem.zh + '）',
-        nameJa: '新スパージュ発売記念キャンペーン（' + campaignItem.ja + '）',
-        code: campaignItem.code, model: '', extra: 'メーカー希望小売価格より −¥150,000（税抜）', diff: promo, base: false
-      });
+        step: wallOffer ? 2 : 1,
+        title: '日本官网活动优惠|発売記念割引',
+        label: wallOffer ? '陶瓷墙板|セラミックパネル' : 'A 型肩汤|Aタイプ アクアフィール',
+        code: 'PROMO150-' + sel.campaign.toUpperCase(),
+        price: promo,
+      })
+      issues.push(
+        '日本活动试算，截至 2027.03.31（含当日），适用性以经销商确认为准。|日本国内キャンペーン試算。2027年3月31日まで。適用は販売店にご確認ください。',
+      )
     }
-    var tax = Math.round(total * (DATA.meta.taxRate || 0.10));
-    var totalInc = total + tax;
-    // 大陆地区价格（人民币含安装费）= 日元税込 × 汇率 × rmbRate(0.75)；无有效汇率时为 null
-    var rmbRate = (DATA.meta.rmbRate != null) ? DATA.meta.rmbRate : 0.75;
-    var rmbAllIn = (state.rate && state.rate > 0) ? Math.round(totalInc * state.rate * rmbRate) : null;
+    const total = basic + opt + promo,
+      inc = total + Math.round(total * 0.1)
+    const model =
+      'BA' +
+      install +
+      (pan ? 'W' : 'S') +
+      '-' +
+      size +
+      'L' +
+      (gran ? 'A' : 'B') +
+      type +
+      (size === '1620' && ['GRF', 'REC', 'MULTI'].includes(shape) ? '2' : '') +
+      '-C+' +
+      sel.region +
+      pos
     return {
-      base: base, basePrice: basePriceValue,
-      lines: lines, unknown: unknown,
-      totalEx: total, tax: tax, totalInc: totalInc, promo: promo,
-      rmbAllIn: rmbAllIn,
-      size: sizeCode(), type: typeCode(), doorPos: doorPosCode(), install: installCode()
-    };
+      sel,
+      groups,
+      lines,
+      issues,
+      basic,
+      opt,
+      promo,
+      offer,
+      total,
+      inc,
+      rmb: rate > 0 ? Math.round(inc * rate * factor) : null,
+      model,
+      plan,
+      dimensions: dims[size],
+      typeLabel: type + ' · ' + install,
+    }
   }
-
-  /** 本体品番：BAU{W/S}/BAMW-サイズタイプ-C+H(C)ドア位置（简化：省略壁パネルL/床A/浴槽2 段；未选パン默认 W 有パン） */
-  function productNo() {
-    var pan = 'W';
-    if (selIs('bathtub_pan', 'S')) pan = 'S';
-    var pre = installCode() === 'M' ? 'BAM' + pan : 'BAU' + pan;
-    return pre + '-' + sizeCode() + typeCode() + '-C+H(C)' + doorPosCode();
+  return {
+    series: 'SPAGE',
+    brand: 'LIXIL',
+    edition: '2026.11',
+    plans,
+    steps,
+    prices,
+    base,
+    build,
+    offerPeriod,
   }
-
-  /* ---------------- 组合约束 ---------------- */
-
-  function selected(dimId) { return state.sel[dimId] != null; }
-  function selIs(dimId, codes) {
-    var c = state.sel[dimId];
-    if (c == null) return false;
-    var list = Array.isArray(codes) ? codes : [codes];
-    return list.indexOf(c) >= 0;
-  }
-  function multiHas(dimId, codes) {
-    var m = state.multi[dimId];
-    if (!m) return false;
-    var list = Array.isArray(codes) ? codes : [codes];
-    return list.some(function (c) { return m[c]; });
-  }
-  function typeIs(codes) {
-    var list = Array.isArray(codes) ? codes : [codes];
-    return list.indexOf(typeCode()) >= 0;
-  }
-  function sizeIs(codes) {
-    var list = Array.isArray(codes) ? codes : [codes];
-    return list.indexOf(sizeCode()) >= 0;
-  }
-
-  /** セラミックパネル（wall GRB/GRC/GRBP/GRCP）选中判断 */
-  function ceramicWall() {
-    return selIs('wall', 'GRB') || selIs('wall', 'GRC') || selIs('wall', 'GRBP') || selIs('wall', 'GRCP');
-  }
-
-  /**
-   * 判断某维度某选项是否禁用；返回 reason 字符串或 null。
-   * 规则：数据 schema 限定 + 研究文档 §4 关键互斥/必须搭配硬编码。
-   */
-  function disabledReason(dimId, code) {
-    if (dimId === 'water_pipe' && isFaucetCover(code)) return '隔热罩请在水龙头选项中选择 / 取付脚断熱カバーは水栓で選択';
-    var d = dim(dimId);
-    if (!d) return null;
-    var isVB = isVirtualBasic(code);
-    var isPattern = (dimId === 'wall' && wallPattern(code) != null);   // 壁パネル花纹 code（不在 wall 分类）
-    var o = opt(dimId, code);
-    if (!o && !isVB && !isPattern) return null;
-    var size = sizeCode();
-    var type = typeCode();
-
-    // ---- 数据 schema 限定 ----
-    if (!isVB && o) {
-      if (Array.isArray(o.sizes)) {
-        var okS = false;
-        for (var i = 0; i < o.sizes.length; i++) {
-          if (P.sizeKeyMatches(o.sizes[i], size)) { okS = true; break; }
-        }
-        if (!okS) return '该选项不适用于 ' + size + ' 尺寸';
-      }
-      if (Array.isArray(o.types) && o.types.indexOf(type) < 0) return '该选项不适用于 ' + type + ' タイプ';
-      if (o.install && o.install !== installCode()) return '该选项仅限戸建用（U）設置';
-      if (o.priceByTypeSize) {
-        if (P.priceByTypeSizeValue(o, type, size) == null) return '该タイプ/サイズでは選択不可';
-      }
-      if (o.priceByType) {
-        var cv = contextPrice(o, dimId);
-        if (cv == null) {
-          var tv = P.priceByTypeValue(o, type);
-          if (tv == null) return '该タイプ/条件下不可选';
-        }
-      }
-    }
-    if (dimId === 'type') {
-      var tbp = DATA.meta.typeBasePrices;
-      if (tbp && tbp[code] && tbp[code][size] && tbp[code][size][installCode()] == null) {
-        return '该タイプ无 ' + size + ' 尺寸/' + installCode() + ' 設置定价';
-      }
-    }
-    if (dimId === 'install') {
-      var ic = (code === 'INSTALL_U') ? 'U' : code;   // 虚拟基本项映射回真实設置码
-      var tbp2 = DATA.meta.typeBasePrices;
-      if (tbp2 && tbp2[type] && tbp2[type][size] && tbp2[type][size][ic] == null) {
-        return size + ' 尺寸不提供 ' + (ic === 'M' ? 'マンション用' : '戸建用');
-      }
-    }
-
-    // ---- 门色 × 门型（手册P.146-148：①非钢化・②钢化平开・③钢化推拉；其余固定S白） ----
-    if (dimId === 'door_color') {
-      var dc = doorCode();
-      if (dc === 'P1' || dc === 'P9') { if (['6', '5', '8'].indexOf(code) < 0) return '钢化玻璃平开门仅可选门色②'; }
-      else if (dc === 'V1' || dc === 'V9' || dc === 'T7' || dc === 'TA') { if (['6', '5'].indexOf(code) < 0) return '钢化玻璃推拉门仅可选门色③'; }
-      else if (['ケ1', 'コ1', 'J1', 'K1', 'L1', 'M1', 'R7', 'F1', 'FE'].indexOf(dc) >= 0) { if (['4', '2', '3'].indexOf(code) < 0) return '该门型仅可选门色①'; }
-      else return '该门型颜色固定S白/WM';
-    }
-    // ---- 把手 × 门型（仅开き戸；标准推拉把手不适用强化玻璃） ----
-    if (dimId === 'door_handle') {
-      var dh = doorCode();
-      var isOpen = ['J1', 'K1', 'J2', 'J4', 'J5'].indexOf(dh) >= 0;
-      var isGlass = ['L1', 'M1', 'L4'].indexOf(dh) >= 0;
-      if (!isOpen && !isGlass) return '仅开き戸可选把手';
-      if (code === 'D' && isGlass) return '强化玻璃门不可选标准推拉把手';
-    }
-    // ---- 门附加件 × 门型 ----
-    if (dimId === 'door_extra') {
-      var de = doorCode();
-      var isTemper = ['P1', 'P9', 'V1', 'V9', 'T7', 'TA'].indexOf(de) >= 0;
-      if (code === 'S51' && isTemper) return '钢化玻璃门不可选开闭换气口';
-      if (code === 'A60' && ['J1', 'K1', 'J2', 'J4', 'J5', 'L1', 'M1', 'L4'].indexOf(de) < 0) return '门外毛巾架仅限开き戸';
-    }
-
-    // ---- 浴槽カラー × 浴槽形状（グランザ色はストレートライン不可；パールクォーツはストレートライン専用） ----
-    if (dimId === 'bt_material') {
-      var bsh = state.sel.bt_shape;
-      if (/^AG/.test(code) && bsh === 'STR') return 'グランザカラーはストレートライン浴槽では選択不可';
-      if ((code === 'CW1' || code === 'CN1') && bsh && bsh !== 'STR') return 'パールクォーツはストレートライン浴槽専用';
-    }
-
-    // ---- フロフタ形状制限（腰掛付＝GRF/REC/HI；マルチボード付＝MULTI） ----
-    if (dimId === 'bt_lid') {
-      var lsh = state.sel.bt_shape;
-      if ((code === 'H' || code === 'J') && lsh && ['GRF', 'REC', 'HI'].indexOf(lsh) < 0) return '腰掛付保温フタはグランフィット/リクライニング/ハイレスト浴槽専用';
-      if ((code === 'L' || code === 'K' || code === 'Q') && lsh && lsh !== 'MULTI') return 'マルチボード付保温フタはマルチボード浴槽専用';
-    }
-
-    // ---- アクアフィール/おそうじ → 浴槽パンあり ----
-    var needPan = selIs('aqua_feil', 'K53') || multiHas('osouji', 'K55');
-    if (needPan && dimId === 'bathtub_pan' && code === 'PAN_S') return 'アクアフィール/おそうじ浴槽选择时浴槽パン须あり（W）';
-    if (dimId === 'aqua_feil' && code === 'K53' && !selIs('bathtub_pan', 'W')) {
-      return '须先选上方「浴室防水底盘」带底盘（W）';
-    }
-
-    // ---- セラミックパネル × マグネットアイテム / 内組平天井 / まる洗いカウンター ----
-    var ceramic = ceramicWall();
-    if (ceramic && dimId === 'magnet') return 'セラミックパネル时マグネットアイテム不可';
-    if (ceramic && dimId === 'storage' && (code === 'UD' || code === 'VD' || code === 'SS' || code === 'TS')) {
-      return 'セラミックパネル时マグネットメタルシェルフ不可';
-    }
-    if (ceramic && dimId === 'ceiling' && (code.indexOf('E') === 0 || code.indexOf('S') === 0 || code.indexOf('Q') === 0 || code.indexOf('K') === 0)) {
-      return 'セラミックパネル时内組平天井不可';
-    }
-    if (ceramic && dimId === 'counter' && code === 'XU') return 'セラミックパネル时まる洗いカウンター不可';
-
-    // ---- P タイプはダウンライト（GP）不可 ----
-    if (dimId === 'lighting' && code === 'GP' && type === 'P') return 'P タイプ时ダウンライト不可（調光調色を選択）';
-
-    // ---- アクアフィールライト（K60）→ パンあり+アクアフィール+調光調色 ----
-    if (dimId === 'lighting' && code === 'K60' && !selIs('aqua_feil', 'K53')) return 'アクアフィールライト需アクアフィール';
-    if (dimId === 'lighting' && code === 'K60' && !selIs('bathtub_pan', 'W') && !state.sel.bathtub_pan) return 'アクアフィールライト需浴槽パンあり';
-
-    // ---- サポートパック（V・A）→ まる洗いカウンター必須 ----
-    if (dimId === 'support_pack' && (type === 'P' || type === 'S')) return 'サポートパック仅 C/V/A タイプ';
-    if (dimId === 'counter' && code === 'XU' && !selIs('support_pack', ['B35', 'B37']) && (type === 'V' || type === 'A')) {
-      // 提示性：V/A サポートパック时须まる洗い；反向：サポートパック选择时须まる洗い
-    }
-    if ((type === 'V' || type === 'A') && selIs('support_pack', ['B35', 'B37']) && dimId === 'counter' && code !== 'XU' && code !== 'COUNTER_BASIC') {
-      return 'サポートパック（V/A）时カウンター须まる洗い';
-    }
-
-    // ---- シャワーシステム（H3/H4）関連 ----
-    var showerSys = selIs('faucet', ['H3', 'H4']);
-    if (showerSys && dimId === 'counter' && code === 'XU') return 'シャワーシステム时不可选まる洗いカウンター';
-
-    // ---- ワイドミラー × 浴室テレビ ----
-    var wideMirror = selIs('mirror', 'CA');
-    if (wideMirror && dimId === 'bathroom_tv') return 'ワイドミラー时浴室テレビ不可';
-
-    // ---- 兼用水栓/浴槽側 ----
-    if (dimId === 'tub_faucet' && selIs('faucet', ['H3', 'H4'])) return 'シャワーシステム时浴槽側水栓不可';
-
-    // ---- グランフロア 尺寸限定（1416/1318/1316/1216 不可） ----
-    if (dimId === 'floor' && (code === 'EA' || code === 'EB' || code === 'ED' || code === 'EC') &&
-        /^1416|^1318|^1316|^1216/.test(size)) {
-      return 'グランフロア不适用于 ' + size;
-    }
-
-    // ---- 大開口室内窓 13□□/1216/A タイプ不可 ----
-    if (dimId === 'window_frame' && /^F6[5-9]|^F70/.test(code) && (/^13/.test(size) || size === '1216' || type === 'A')) {
-      return '大開口室内窓不适用于当前型号/尺寸';
-    }
-
-    // ---- 壁パネル花纹约束（code 为花纹时校验 class/張り方匹配当前 wall 选项） ----
-    if (dimId === 'wall') {
-      var patCheck = wallPattern(code);
-      if (patCheck) {
-        var needClass = wallClassOfOption();
-        if (needClass && patCheck.class !== needClass) {
-          return '该花纹不适用于当前クラス';
-        }
-        var furiCheck = wallFuriOfOption();
-        if (patCheck.prices && patCheck.prices[furiCheck] == null) {
-          return '该花纹不提供' + furiCheck;
-        }
-      }
-    }
-
-    if (isVB) return null;
-    return null;
-  }
-
-  /** 选中某维度选项后的自动修复 */
-  function autoFix(dimId, code) {
-    if (dimId === 'door') {   // 换门型：门色/把手/附加件适用性变化，清空重选
-      delete state.sel.door_color; delete state.sel.door_handle; delete state.multi.door_extra;
-    }
-    if (dimId === 'bathtub_pan' && (code === 'S' || code === 'PAN_S')) {   // 无底盘→肩汤不可用
-      if (state.sel.aqua_feil === 'K53') delete state.sel.aqua_feil;
-    }
-    if (dimId === 'aqua_feil' && code === 'K53') {
-      if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
-    }
-    if (dimId === 'osouji' && code === 'K55') {
-      if (!state.sel.bathtub_pan || state.sel.bathtub_pan === 'PAN_S') state.sel.bathtub_pan = 'W';
-    }
-    clearIneligibleCampaign();
-  }
-
-  /** 尺寸卡片备用价：当前タイプ/設置无价时，返回该尺寸可用的价格（优先当前タイプ，其次最低タイプ） */
-  function sizeAltPrice(code) {
-    var tbp = DATA.meta.typeBasePrices;
-    if (!tbp) return null;
-    var t = typeCode(), inst = installCode();
-    // 0) 当前タイプ当前設置有价 → 直接返回
-    if (tbp[t] && tbp[t][code] && typeof tbp[t][code][inst] === 'number') {
-      return { price: tbp[t][code][inst], type: t, install: inst };
-    }
-    // 1) 当前タイプ另一設置
-    var otherInst = inst === 'M' ? 'U' : 'M';
-    if (tbp[t] && tbp[t][code] && typeof tbp[t][code][otherInst] === 'number') {
-      return { price: tbp[t][code][otherInst], type: t, install: otherInst };
-    }
-    // 2) 其他タイプ最低价（当前設置优先，其次另一設置）
-    var best = null;
-    var keys = Object.keys(tbp);
-    for (var i = 0; i < keys.length; i++) {
-      var ft = keys[i];
-      if (ft === t) continue;
-      var bySize = tbp[ft];
-      if (!bySize || !bySize[code]) continue;
-      var v = bySize[code][inst];
-      if (typeof v === 'number' && (!best || v < best.price)) {
-        best = { price: v, type: ft, install: inst };
-      }
-    }
-    if (!best) {
-      // 3) 其他タイプ另一設置
-      for (var j = 0; j < keys.length; j++) {
-        var ft2 = keys[j];
-        if (ft2 === t) continue;
-        var bySize2 = tbp[ft2];
-        if (!bySize2 || !bySize2[code]) continue;
-        var v2 = bySize2[code][otherInst];
-        if (typeof v2 === 'number' && (!best || v2 < best.price)) {
-          best = { price: v2, type: ft2, install: otherInst };
-        }
-      }
-    }
-    return best;
-  }
-
-  /** 尺寸切换（wizard 调用）：自动修复タイプ/設置（该尺寸无定价时） */
-  function setSize(code) {
-    state.size = code;
-    var tbp = DATA.meta.typeBasePrices;
-    var t = typeCode(), inst = installCode();
-    if (tbp && tbp[t] && tbp[t][code] && tbp[t][code][inst] == null) {
-      // 试另一設置
-      var otherInst = inst === 'M' ? 'U' : 'M';
-      if (tbp[t][code] && tbp[t][code][otherInst] != null) {
-        state.sel.install = otherInst;
-      } else {
-        // 换タイプ（与卡片显示的最低可用一致）
-        var alt = sizeAltPrice(code);
-        if (alt) {
-          state.sel.type = alt.type;
-          if (alt.install && alt.install !== inst) state.sel.install = alt.install;
-        } else {
-          var fallback = ['C', 'S', 'V', 'P', 'A'];
-          for (var i = 0; i < fallback.length; i++) {
-            var f = fallback[i];
-            if (tbp[f] && tbp[f][code] && tbp[f][code][inst] != null) { state.sel.type = f; break; }
-          }
-        }
-      }
-    }
-    clearIneligibleCampaign();
-  }
-
-  /* ---------------- 漢数字（合计大写） ---------------- */
-  var KANJI = ['零', '壱', '弐', '参', '肆', '伍', '陸', '柒', '捌', '玖'];
-  function seg4(n) {
-    if (n === 0) return '零';
-    var digs = [Math.floor(n / 1000) % 10, Math.floor(n / 100) % 10, Math.floor(n / 10) % 10, n % 10];
-    var units = ['仟', '佰', '拾', ''];
-    var r = '', prevZero = false;
-    for (var i = 0; i < 4; i++) {
-      var dgt = digs[i];
-      if (dgt > 0) {
-        if (prevZero && r) r += '零';
-        r += KANJI[dgt] + units[i];
-        prevZero = false;
-      } else {
-        prevZero = true;
-      }
-    }
-    return r;
-  }
-  function kanjiYen(n) {
-    n = Math.round(Number(n) || 0);
-    if (n < 0) return 'マイナス' + kanjiYen(-n);
-    if (n === 0) return '零円';
-    var yi = Math.floor(n / 100000000);
-    var man = Math.floor((n % 100000000) / 10000);
-    var rest = n % 10000;
-    var s = '';
-    if (yi > 0) s += seg4(yi) + '億';
-    if (man > 0) s += seg4(man) + '万';
-    else if (yi > 0 && rest > 0) s += '零';
-    if (rest > 0 || (yi === 0 && man === 0)) s += seg4(rest);
-    return s + '円';
-  }
-
-  /* ---------------- CSV ---------------- */
-  function toCSV() {
-    var r = computeQuote();
-    var rows = [['見積No', state.quoteHead.no], ['日付', state.quoteHead.date], ['有効期限', state.quoteHead.valid],
-      ['顧客名', state.quoteHead.customer], ['施工住所', state.quoteHead.address],
-      ['販売店/担当', (state.quoteHead.dealer || '') + ' ' + (state.quoteHead.person || '')],
-      ['本体品番', productNo()],
-      ['サイズ', r.size], ['タイプ', r.type], ['設置', r.install], ['ドア位置', r.doorPos],
-      ['', ''], ['区分', '品名（日）', '品名（中）', '記号', '型番', '仕様', '差額(税抜)', '金額']];
-    r.lines.forEach(function (l) {
-      rows.push([l.stepZh, l.nameJa, l.nameZh, l.code, l.model, l.extra,
-        l.base ? '' : l.diff, l.base ? String(r.basePrice) : String(l.diff)]);
-    });
-    rows.push(['', '', '', '', '', '本体価格（税抜）', r.totalEx]);
-    rows.push(['', '', '', '', '', '消費税（10%）', r.tax]);
-    rows.push(['', '', '', '', '', '税込合計', r.totalInc]);
-    var csv = rows.map(function (row) {
-      return row.map(function (v) {
-        v = String(v == null ? '' : v);
-        return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-      }).join(',');
-    }).join('\r\n');
-    return '\ufeff' + csv;
-  }
-
-  /* ---------------- 对外 API ---------------- */
-  window.SPAGE = window.SPAGE || {};
-  window.SPAGE.quote = {
-    init: function (data) { DATA = data; P = window.SPAGE.price; },
-    STEPS: STEPS, DIMS: DIMS,
-    state: state,
-    cat: cat, dim: dim, opt: opt, selOpt: selOpt,
-    codesOf: codesOf, catOpts: catOpts,
-    virtualBasicOf: virtualBasicOf, isVirtualBasic: isVirtualBasic,
-    wallPatterns: wallPatterns, wallPattern: wallPattern,
-    wallClassOfOption: wallClassOfOption, wallFuriOfOption: wallFuriOfOption,
-    wallPatterns: wallPatterns, wallPattern: wallPattern, wallBases: wallBases, wallBase: wallBase,
-    wallPatternPartNo: wallPatternPartNo, wallPatternContribution: wallPatternContribution,
-    typeCode: typeCode, sizeCode: sizeCode, typeGroup: typeGroup, basePrice: basePrice,
-    installCode: installCode, doorPosCode: doorPosCode,
-    productNo: productNo,
-    campaign: CAMPAIGN, campaignStatus: campaignStatus, setCampaign: setCampaign, clearIneligibleCampaign: clearIneligibleCampaign,
-    computeQuote: computeQuote, contributionFor: contributionFor, describe: describe,
-    disabledReason: disabledReason, autoFix: autoFix, setSize: setSize, sizeAltPrice: sizeAltPrice,
-    optionPriceSummary: optionPriceSummary, radioContribution: radioContribution,
-    kanjiYen: kanjiYen, toCSV: toCSV,
-    reset: function () {
-      state.sel = {}; state.multi = {}; state.sub = {}; state.campaign = null;
-      state.size = '1620';
-    },
-    setQuoteHead: function (k, v) { state.quoteHead[k] = v; },
-    setRate: function (v) {
-      var n = Number(v);
-      state.rate = isFinite(n) && n > 0 ? n : null;
-    },
-    getRate: function () { return state.rate; }
-  };
-})();
+}
+if (typeof module !== 'undefined') module.exports = spageCatalog
