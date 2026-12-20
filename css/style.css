@@ -579,6 +579,13 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.35; }
   .hero-vertical { display: none; }
 }
 
+@media (max-width: 720px) {
+  body:has(.product-grid, .select-grid) .wchar-wrap .wtip { display: none; }
+}
+@media (max-width: 380px) {
+  body:has(.product-grid, .select-grid) .nav .brand small { display: none; }
+}
+
 /* 减少动态效果 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1105,3 +1112,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.35; }
   .pano-stage { aspect-ratio: 4 / 3; }
   .pano-hint { display: none; }
 }
+/* Keep the vanity visible in the landscape crops of the portrait catalog. */
+:is(.select-thumb, .product-thumb) img[src$="cleanup-vanity-2610.jpg"] { object-position: center 92%; }
+.product-body .price .download-link + span { display: inline-block; }
+.product-body > .download-link { margin-top: 8px; }

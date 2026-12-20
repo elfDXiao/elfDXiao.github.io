@@ -30,7 +30,7 @@
     { id: 'wh',   n: '定制案例',   m: '等级 5/5 · 被动', d: '从户型到每一格柜体：木作、柜体、门窗、五金，按各地施工习惯出图。', cd: '施法时间：即时 · 冷却：无', href: 'furniture.html' },
     { id: 'bath', n: '浴室案例',   m: '等级 5/5 · 被动', d: '日系整体浴室的落位、给排水与电气点位一次说完，实拍全景对照。', cd: '施法时间：即时 · 冷却：无', href: 'bathroom.html' },
     { id: 'db',   n: '产品资料库', m: '等级 5/5 · 被动', d: '系统厨房、整体卫浴等产品资料，按分类检索可查。', cd: '施法时间：即时 · 冷却：无', href: 'database.html' },
-    { id: 'kt',   n: '选型系统',   m: '等级 5/5 · 主动', d: '日系厨房与整体浴室在线选型，中日双语对照，选完直接出全含报价。', cd: '施法时间：1 个工作日 · 冷却：无', href: 'kitchen.html' },
+    { id: 'kt',   n: '选型系统',   m: '等级 5/5 · 主动', d: '厨房、整体浴室与洗面柜在线选型，中日双语对照，生成配置清单与报价。', cd: '施法时间：1 个工作日 · 冷却：无', href: 'kitchen.html' },
     { id: 'doc',  n: '卡拉赞图书馆',   m: '等级 5/5 · 被动', d: '需求调查 → 测量 → 方案 → 报价 → 施工 → 验收，成套文档在线确认可导出。', cd: '施法时间：即时 · 冷却：无', href: 'docs.html' },
     { id: 'lab',  n: '地精实验室', m: '等级 1/5 · 主动', d: '自研小工具与仿真：暖通、声环境、电器、无障碍、灯光五棵天赋树，上线一个就点亮一格。', cd: '施法时间：即时 · 冷却：无', href: 'lab.html' }
   ];
@@ -44,7 +44,7 @@
     furniture: { face: 'img/wow/portraits/furniture.jpg', name: '定制案例', sub: 'WHOLE-HOUSE CUSTOM', now: 'wh',
                  role: '把户型图变成能施工的图：每一面墙、每一格柜都有交代' },
     kitchen:   { face: 'img/wow/portraits/kitchen.jpg', name: '选型系统', sub: 'SELECTOR', now: 'kt',
-                 role: '日系厨房 / 整体浴室在线选型：中日双语，选完直接出全含报价' },
+                 role: '厨房、整体浴室与洗面柜在线选型，中日双语，生成配置清单和报价' },
     studio:    { face: 'img/wow/portraits/studio.jpg', name: '设计案例', sub: 'STUDIO CASES', now: 'st',
                  role: '真实项目实景与造价：看得见做过的房子，也看得见花过的钱' },
     bathroom:  { face: 'img/wow/portraits/bathroom.jpg', name: '浴室案例', sub: 'UNIT BATHROOM · CHINA', now: 'bath',

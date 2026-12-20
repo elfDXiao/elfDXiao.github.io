@@ -1,0 +1,315 @@
+#mainTabs {
+  scroll-margin-top: 90px;
+}
+#app .measure {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+#app .measure label {
+  flex: 1;
+  min-width: 100px;
+  font-size: 13px;
+}
+.measure input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #ae9058;
+  background: #fffbed;
+  color: var(--ink);
+  padding: 8px;
+}
+.measure button {
+  min-height: 39px;
+}
+#wizTip:not(:empty) {
+  padding: 10px;
+  color: #872c11;
+}
+#app .inside {
+  gap: 3px;
+}
+#app .sample {
+  aspect-ratio: 1.38;
+  object-fit: contain;
+  background: #faf8f4;
+}
+#app .families .sample {
+  object-fit: cover;
+}
+#app .families .choice:nth-child(n + 6) .sample {
+  object-fit: contain;
+  background: #fff;
+}
+#app .families .opt-name,
+#app .plans .opt-name {
+  font: 600 16px/1.35 var(--serif);
+}
+#app .plans .sample {
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #f7f5ed;
+}
+#app .field-door .sample {
+  object-fit: cover;
+  aspect-ratio: 2.5;
+}
+#app .field-pos .sample {
+  object-fit: contain;
+}
+#app .field-door .choices,
+#app .field-w .choices {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#app .opt-card .opt-note,
+#app .opt-card .opt-name,
+#app .dim-title,
+#app .step-note,
+#app .sum-row .v {
+  font-family: 'Microsoft YaHei', system-ui, sans-serif;
+}
+#app .opt-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+#app .opt-card.disabled {
+  opacity: 0.7;
+}
+#app .compact .inside {
+  padding-block: 8px;
+}
+#app .choices:has(> .choice:only-child) {
+  grid-template-columns: minmax(0, 240px);
+}
+#app .opt-block .choice:has(~ .choice img):not(:has(img)) .inside,
+#app .choice:not(:has(img)) .inside {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+#app .opt-card:not(:has(img)) .opt-price {
+  margin-top: 0;
+}
+#app .opt-price {
+  font:
+    600 13px/1.4 'Microsoft YaHei',
+    sans-serif;
+}
+#app .sum-row .v {
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#app .sum-row .k {
+  flex-shrink: 0;
+}
+#app .sum-total .v {
+  font-size: 17px;
+}
+.ruler {
+  display: flex;
+  height: 35px;
+  background: #73501d;
+  border: 1px solid #ba954c;
+  color: #fff2c5;
+}
+.ruler span {
+  border-right: 1px solid #e3cd94;
+  text-align: center;
+  line-height: 33px;
+  font-size: 13px;
+}
+.ruler .extra {
+  background: #443015;
+}
+.dimension {
+  font-size: 13px;
+  text-align: center;
+  margin: 5px auto 13px;
+}
+#app .dl-box p {
+  margin-top: 9px;
+}
+#app .enlarge {
+  cursor: zoom-in;
+}
+#app .opt-card {
+  padding: 0;
+}
+#app .quote-table td:nth-child(2) {
+  font-family: Consolas, monospace;
+}
+#app #quoteDoc p {
+  line-height: 1.7;
+}
+@media (max-width: 720px) {
+  #app .field-door .choices,
+  #app .field-w .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #app .measure label {
+    flex-basis: 42%;
+  }
+  #app .measure {
+    gap: 6px;
+  }
+  #app .measure button {
+    flex: 1;
+  }
+  #app .sample {
+    aspect-ratio: 1.15;
+  }
+  #app .opt-card .opt-name {
+    font-size: 13px;
+  }
+  #app .wizard-buttons button {
+    min-height: 41px;
+  }
+  #app .wiz-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #app .quote-table :is(td, th):nth-child(3) {
+    width: 12%;
+  }
+  #app .quote-table :is(td, th):last-child {
+    width: 24%;
+  }
+  #app .quote-table :is(td, th):nth-child(2) {
+    width: 34%;
+  }
+  #app .tab-btn {
+    font-size: 12px;
+    letter-spacing: 0;
+    padding: 9px 5px;
+  }
+}
+@media print {
+  #app #quoteDoc p {
+    line-height: 1.4;
+  }
+  #app .quote-table td button {
+    font: inherit;
+  }
+  body,
+  body main,
+  #app,
+  #app .container {
+    background: white !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body::before,
+  body::after,
+  .wchar-wrap,
+  #view-wizard,
+  #hobbyNotice {
+    display: none !important;
+  }
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px auto;
+}
+.swatches button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.swatches img {
+  width: 100%;
+  height: 112px;
+  object-fit: contain;
+  background: #fff;
+  cursor: zoom-in;
+}
+.swatches button:nth-child(2) img {
+  object-fit: cover;
+}
+.specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 22px;
+  margin: 16px 0 24px;
+}
+.specs div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px dotted #ad9668;
+  padding: 4px 0;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.specs dt {
+  font:
+    13px 'Microsoft YaHei',
+    sans-serif;
+  color: #79603b;
+  flex-shrink: 0;
+}
+.specs dd {
+  margin: 0;
+  text-align: right;
+  font:
+    13px 'Microsoft YaHei',
+    sans-serif;
+}
+@media screen and (max-width: 720px) {
+  .specs {
+    grid-template-columns: 1fr;
+  }
+  .swatches {
+    grid-template-columns: 1fr 1fr;
+  }
+  .swatches img {
+    height: 82px;
+  }
+}
+@media print {
+  #app #quoteDoc .swatches {
+    margin: 8px auto;
+    break-inside: avoid;
+  }
+  #app #quoteDoc .swatches img {
+    height: 90px;
+  }
+  #app #quoteDoc .swatches button {
+    font-size: 11px;
+  }
+  #app #quoteDoc .specs {
+    gap: 1px 15px;
+    margin: 8px auto 12px;
+  }
+  #app #quoteDoc .specs :is(dt, dd) {
+    font-size: 11px;
+  }
+  #app #quoteDoc .specs div {
+    padding: 3px 0;
+  }
+  #app #quoteDoc .quote-table {
+    font-size: 12px;
+  }
+  #app #quoteDoc .quote-table :is(th, td) {
+    padding: 5px;
+  }
+}
+#app .plan-link {
+  display: block;
+  font:
+    14px/1.55 'Microsoft YaHei',
+    sans-serif;
+  color: #724613;
+  border-bottom: 1px solid #9b7737;
+  margin-bottom: 14px;
+}
