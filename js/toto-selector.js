@@ -2,10 +2,12 @@
   'use strict'
   const $ = (id) => document.getElementById(id)
   const a = document.currentScript.dataset.series === 'Sazana'
-  const shower = document.currentScript.dataset.series === 'Shower Room'
-  const catalog = shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
+  const lixil = document.currentScript.dataset.series === 'NS/SP'
+  const shower = lixil || document.currentScript.dataset.series === 'Shower Room'
+  const catalog = lixil ? lixilShowerCatalog() : shower ? showerCatalog() : totoCatalog(a, window.totoPlans)
   const plans = catalog.plans || window.totoPlans
-  const { series, steps, build, base } = catalog
+  const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
+  let steps = catalog.steps
   const escape = (x) =>
     String(x ?? '').replace(
       /[&<>"']/g,
@@ -37,11 +39,13 @@
   }
   function update() {
     q = build(planId ? { plan: planId, cold, ...planPosition } : state, extras, Number($('rate').value))
+    steps = q.steps || catalog.steps
+    step = Math.min(step, steps.length - 1)
     if (!planId) state = q.sel
     const values = {
-      Type: q.sel.type,
+      Type: q.typeLabel || q.sel.type,
       Size: q.sel.size,
-      Door: q.sel.pos + ' · ' + q.sel.stand,
+      Door: q.sel.stand ? q.sel.pos + ' · ' + q.sel.stand : q.sel.pos,
       Base: yen(q.basic),
       Opt: yen(q.opt),
       JPY: yen(q.total),
@@ -169,7 +173,7 @@
           card(
             'plan',
             p.id,
-            p.id + ' · ' + p.type + ' ' + p.size,
+            p.id + ' · ' + (p.family ? p.family + ' ' : '') + p.type + ' ' + p.size,
             'P.' + p.page,
             yen(cold ? p.cold : p.total),
             p.id,
@@ -179,7 +183,7 @@
         .join('') +
       '</div></div>' +
       q.groups
-        .filter((g) => ['pos', 'stand'].includes(g.key))
+        .filter((g) => !lixil && ['pos', 'stand'].includes(g.key))
         .map(block)
         .join('')
     )
@@ -330,9 +334,11 @@
       planId = id
     } else if (planId) {
       planPosition[key] = id
-    } else if (key === 'size' || key === 'type') {
+    } else if (key === 'size' || key === 'type' || (lixil && key === 'family')) {
       if (state[key] === id) return
-      const next = { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
+      const next = lixil
+        ? { family: state.family, region: state.region, ...(key === 'family' ? {} : { size: state.size, type: state.type, pos: state.pos }), [key]: id }
+        : { size: state.size, type: state.type, pos: state.pos, stand: state.stand, [key]: id }
       if (
         (q.opt ||
           extras.length ||
@@ -345,7 +351,7 @@
     } else {
       state = { ...state, [key]: id }
       if (key === 'layout' && id !== '0' && old.sel.layout === '0') delete state.surround
-      if (shower && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
+      if (shower && !lixil && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
         delete state.faucet
       if (key === 'door') delete state.finish
       if (key === 'color' && !a) delete state.head
@@ -353,12 +359,12 @@
     }
     render()
     const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && old.sel[g.key] !== g.pick.id)
-    if (changed.length && !['size', 'type', 'plan'].includes(key))
+    if (changed.length && !['size', 'type', 'plan', 'family'].includes(key))
       tell(word('已联动调整 |連動変更 ') + changed.map((g) => word(g.title)).join('、'))
     if (key === 'plan') scrollApp()
   }
   function show(img, title) {
-    $('caption').textContent = title || 'TOTO ' + series + ' · P.' + img
+    $('caption').textContent = title || brand + ' ' + series + ' · P.' + img
     $('detail').src = 'img/' + img + '.webp'
     $('detail').alt = $('caption').textContent
     $('viewer').classList.remove('large')
@@ -383,10 +389,10 @@
       extras = []
       planId = ''
       mode = 'free'
-      go(1)
+      go(lixil ? 0 : 1)
     } else if (m) {
       mode = m
-      planId = m === 'plans' ? planId || plans[0].id : ''
+      planId = m === 'plans' ? planId || (lixil && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
       render()
     } else if (c != null) {
       cold = c === '1'
@@ -446,7 +452,7 @@
     return [
       [
         tr('基本规格|基本仕様'),
-        q.sel.type + ' ' + q.sel.size + ' · ' + (shower ? d.join(' × ') : d[0] + ' × ' + d[1]) + ' mm',
+        (q.typeLabel || q.sel.type) + ' ' + q.sel.size + ' · ' + (shower ? d.join(' × ') : d[0] + ' × ' + d[1]) + ' mm',
         q.model,
         q.basic,
       ],
@@ -468,14 +474,14 @@
   }
   const notes = () => [
     tr(
-      '2026.12 版 · 日元标价另计组装费。金额仅供参考，订购前请核对安装条件、配套件与供货时间。|2026.12 版・組立費別途。発注前に取付条件、部材と納期をご確認ください。',
+      edition + ' 版 · 日元标价另计组装费。金额仅供参考，订购前请核对安装条件、配套件与供货时间。|' + edition + ' 版・組立費別途。発注前に取付条件、部材と納期をご確認ください。',
     ),
     ...q.issues.map((x) => tr(x)),
     ...(!planId && extras.length ? [tr('手填项目未经自动适配核对。|追加明細は要確認。')] : []),
   ]
   function exportRows() {
     return [
-      ['TOTO ' + series, stamp(), q.model],
+      [brand + ' ' + series, stamp(), q.model],
       ['客户 / お名前', '电话 / 電話', '备注 / 備考'],
       customer(),
       heading(),
@@ -487,7 +493,7 @@
   function renderQuote() {
     const fields = customer().map(escape)
     $('quoteDoc').innerHTML =
-      '<header><small>TOTO　/　' +
+      '<header><small>' + brand + '　/　' +
       series.toUpperCase() +
       '　·　' +
       stamp() +
@@ -540,7 +546,7 @@
   $('quoteDoc').onclick = (e) => {
     const b = e.target.closest('[data-edit]')
     if (b) {
-      step = +b.dataset.edit
+      step = lixil && planId ? 0 : +b.dataset.edit
       tab('wizard')
     }
   }
@@ -557,7 +563,7 @@
       .join('\r\n')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-    link.download = series + '-' + q.model + '-' + stamp() + '.csv'
+    link.download = series.replace('/', '-') + '-' + q.model + '-' + stamp() + '.csv'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
   }
