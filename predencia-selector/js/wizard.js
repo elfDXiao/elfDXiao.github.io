@@ -23,6 +23,7 @@
 
   /* ---------------- 双语 ---------------- */
   function t(zh, ja) {
+    if (!ja || zh === ja) return esc(zh);
     if (LANG === 'ja') return esc(ja);
     if (LANG === 'zh') return esc(zh);
     return esc(zh) + ' <span class="ja">' + esc(ja) + '</span>';
@@ -33,6 +34,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function tp(zh, ja) {
+    if (!ja || zh === ja) return zh;
     if (LANG === 'ja') return ja;
     if (LANG === 'zh') return zh;
     return zh + ' / ' + ja;
@@ -90,6 +92,7 @@
       if (tgt.hasAttribute('data-size')) { return; }
       if (tgt.hasAttribute('data-pitari-col')) {
         Q.state.pitariCol = tgt.getAttribute('data-pitari-col');
+        Q.state.pitariWidth = Number(tgt.getAttribute('data-width'));
         renderStep(); renderSummary();
         return;
       }
@@ -219,6 +222,7 @@
 
   /* ---------------- 主渲染 ---------------- */
   function renderAll() {
+    if (window.selectorLabels) window.selectorLabels(tp);
     renderStepper();
     renderStep();
     renderSummary();
@@ -267,7 +271,10 @@
       });
       if (!dims.length) html += '<p class="muted">' + t('该步骤暂无选择项。', 'このステップに選択項目はありません。') + '</p>';
     }
+    var sourcePages = Q.isPitari() ? [[110], [110], [66, 67, 68, 69], [70, 71], [72], [73, 74, 75, 76, 77], [117, 118, 119, 120, 121, 122], [123, 124, 125], [128], [126, 127, 129], [130], [131]] : [[36], [64, 65], [66, 67, 68, 69], [70, 71], [72], [73, 74, 75, 76, 77], [78, 79, 80, 81, 82, 83, 84, 85], [86, 87], [88, 89, 90, 91], [92, 93, 94, 95], [96, 97, 98, 99], [100, 101, 102]];
     els.body.innerHTML = html;
+    if (window.selectorGuide) window.selectorGuide(els.body, sourcePages[st.n], LANG);
+
 
     var lastStep = Q.STEPS.length - 1;
     if (els.btnPrev) els.btnPrev.hidden = (st.n === 0);
@@ -282,7 +289,7 @@
     // モード選択
     var md = Q.dim('mode');
     html += '<div class="opt-block" data-dim="mode">' +
-      '<div class="dim-title">' + t('尺寸模式 / サイズモード', 'サイズモード') + '</div>' +
+      '<div class="dim-title">' + t('尺寸模式', 'サイズモード') + '</div>' +
       '<div class="sub-row">';
     Q.codesOf(md).forEach(function (code) {
       var o = Q.opt('mode', code);
@@ -344,7 +351,7 @@
 
     // 浴槽行（9 種）
     html += '<div class="opt-block" data-dim="pitari_row">' +
-      '<div class="dim-title">' + t('浴槽行 / 浴槽行', '浴槽行（形状×奥行）') + '</div>' +
+      '<div class="dim-title">' + t('浴缸形状与进深', '浴槽行（形状×奥行）') + '</div>' +
       '<div class="opt-grid">';
     m.rows.forEach(function (r, i) {
       var code = 'R' + i;
@@ -359,20 +366,22 @@
 
     // 間口区分（13 種）
     html += '<div class="opt-block" data-dim="pitari_col">' +
-      '<div class="dim-title">' + t('間口区分 / 间口分区', '間口区分') + '</div>' +
+      '<div class="dim-title">' + t('开间宽度', '間口区分') + '</div>' +
       '<div class="opt-grid">';
     m.cols.forEach(function (c, i) {
-      var code = 'C' + i;
-      var on = Q.state.pitariCol === code ? ' on' : '';
-      var priceTxt = typeof m.rows[Q.pitariRowIdx()].prices[i] === 'number' ? P.yen(m.rows[Q.pitariRowIdx()].prices[i]) : tp('—', '—');
-      html += '<label class="opt-card' + on + '">' +
-        '<input type="radio" name="pitari_col" data-pitari-col="' + code + '"' + (on ? ' checked' : '') + '>' +
-        '<span class="opt-name">' + esc(c.name_ja) + '<em>' + esc('間口 ' + c.name_ja + 'mm') + '</em></span>' +
-        '<span class="opt-price">' + priceTxt + '</span></label>';
+      var priceTxt = P.yen(m.rows[Q.pitariRowIdx()].prices[i]);
+      c.name_ja.split('/').forEach(function (width) {
+        var on = Q.state.pitariCol === c.code && Number(width) === Q.state.pitariWidth;
+        html += '<label class="opt-card' + (on ? ' on' : '') + '">' +
+          '<input type="radio" name="pitari_col" data-pitari-col="' + c.code + '" data-width="' + width + '"' + (on ? ' checked' : '') + '>' +
+          '<span class="opt-name">' + width + ' mm' +
+          (Number(width) > 2150 ? '<em>' + t('仅独栋非低床型', 'マンション・階上低床不可') + '</em>' : '') +
+          '</span><span class="opt-price">' + priceTxt + '</span></label>';
+      });
     });
     html += '</div></div>';
 
-    html += '<p class="base-meta">※ ' + t('ぴったりサイズは受注生産品（納期要問合せ）。価格は人造大理石製カウンターあり・洗い場側水栓タイプ基準（税抜・取付費別）。間口2175〜2450 はマンション・階上低床タイプ非対応。', 'ぴったりサイズは受注生産品。価格は人造大理石カウンターあり基準（税抜・取付費別）。間口2175〜2450 はマンション・階上低床タイプ非対応。') + '</p>';
+    html += '<p class="base-meta">※ ' + t('定制产品需确认交期。价表以人造大理石台面和洗浴区龙头为准，未含税及安装费。公寓及楼上低床型开间最大 2150 mm。', 'ぴったりサイズは受注生産品。価格は人造大理石カウンターあり基準（税抜・取付費別）。間口2175〜2450 はマンション・階上低床タイプ非対応。') + '</p>';
     return html;
   }
 
@@ -614,8 +623,8 @@
   function renderSummary() {
     var r = Q.computeQuote();
     var optTotal = r.totalEx - r.basePrice;
-    if (els.sumType) els.sumType.textContent = r.plan;
-    if (els.sumSize) els.sumSize.textContent = Q.isPitari() ? (Q.pitariColName() + '×' + Q.state.pitariRow) : r.size;
+    if (els.sumType) els.sumType.textContent = Q.isPitari() ? tp('按尺寸定制', 'ぴったりサイズ') : tp('基本配置', 'ベーシック構成');
+    if (els.sumSize) els.sumSize.textContent = Q.isPitari() ? (Q.pitariColName() + ' mm × ' + Q.pitariRowName()) : r.size;
     if (els.sumBase) els.sumBase.textContent = P.yen(r.basePrice);
     if (els.sumOpt) els.sumOpt.textContent = optTotal !== 0 ? P.yen(optTotal) : '—';
     if (els.sumJPY) els.sumJPY.textContent = P.yen(r.totalEx);
@@ -635,15 +644,15 @@
 
     html += '<div class="doc-header">' +
       '<div class="doc-brand">elf_D老肖的世界<span>DESIGN STUDIO</span></div>' +
-      '<h1>' + t('報 价 单', '見 積 書') + '</h1>' +
-      '<div class="doc-sub">TAKARA STANDARD プレデンシア（Predencia）／ 系统浴室</div>' +
+      '<h1>' + t('报 价 单', '見 積 書') + '</h1>' +
+      '<div class="doc-sub">TAKARA STANDARD プレデンシア（Predencia）／ ' + t('整体浴室', 'システムバス') + '</div>' +
       '<div class="doc-meta">' +
-      '<span>' + t('日期 / 日付：', '日付：') + esc(head.date || dateNow()) + '</span>' +
-      '<span>' + t('尺寸 / サイズ：', 'サイズ：') + esc(Q.isPitari() ? (Q.pitariColName() + '×' + Q.pitariRowName()) : r.size) + '</span>' +
-      '<span>' + t('构成 / 構成：', '構成：') + esc(Q.isPitari() ? 'ぴったりサイズ' : r.plan) + '</span>' +
-      '<span>' + t('品番 / 品番：', '品番：') + esc(Q.productNo()) + '</span>' +
-      (head.customer ? '<span>' + t('客户 / お客様：', 'お客様：') + esc(head.customer) + '</span>' : '') +
-      (head.phone ? '<span>' + t('电话 / TEL：', 'TEL：') + esc(head.phone) + '</span>' : '') +
+      '<span>' + t('日期', '日付') + '　' + esc(head.date || dateNow()) + '</span>' +
+      '<span>' + t('尺寸', 'サイズ') + '　' + esc(Q.isPitari() ? (Q.pitariColName() + ' mm × ' + Q.pitariRowName()) : r.size) + '</span>' +
+      '<span>' + t('构成', '構成') + '　' + esc(els.sumType.textContent) + '</span>' +
+      '<span>' + t('品番', '品番') + '　' + esc(Q.productNo()) + '</span>' +
+      (head.customer ? '<span>' + t('客户', 'お客様') + '　' + esc(head.customer) + '</span>' : '') +
+      (head.phone ? '<span>' + t('电话', 'TEL') + '　' + esc(head.phone) + '</span>' : '') +
       '</div></div>';
 
     var byStep = {};
@@ -654,44 +663,43 @@
       html += '<div class="doc-section">' +
         '<div class="doc-sec-title"><span>' + t('STEP ' + s, 'STEP ' + s) + '</span>' + (s === '0' ? t('尺寸选择', 'サイズ選択') : t(zh, ja)) + '</div>' +
         '<table class="quote-table"><thead><tr>' +
-        '<th>' + t('品名', '品名') + '</th><th>' + t('記号', '記号') + '</th><th>' + t('型番', '型番') + '</th><th>' + t('仕様', '仕様') + '</th><th class="num">' + t('金额(税抜)', '金額(税抜)') + '</th>' +
+        '<th>' + t('品名', '品名') + '</th><th>' + t('代号', '記号') + '</th><th>' + t('型号', '型番') + '</th><th>' + t('规格', '仕様') + '</th><th class="num">' + t('未税金额', '金額(税抜)') + '</th>' +
         '</tr></thead><tbody>';
       lines.forEach(function (l) {
-        var nameCell = l.base
-          ? '<b>' + esc(l.nameZh) + '</b><div class="ja">' + esc(l.nameJa) + '</div>'
-          : esc(l.nameZh) + '<div class="ja">' + esc(l.nameJa) + '</div>';
+        var nameCell = t(l.nameZh, l.nameJa);
+        if (l.base) nameCell = '<b>' + nameCell + '</b>';
         var amount = l.base ? P.yen(r.basePrice) : (l.diff > 0 ? '＋' : l.diff < 0 ? '－' : '') + P.yen(Math.abs(l.diff));
         html += '<tr>' +
           '<td>' + nameCell + '</td>' +
-          '<td>' + esc(l.code || '') + '</td>' +
-          '<td>' + esc(l.model || '') + '</td>' +
+          '<td data-label="' + tp('代号', '記号') + '">' + esc(l.code || '') + '</td>' +
+          '<td data-label="' + tp('型号', '型番') + '">' + esc(l.model || '') + '</td>' +
           '<td>' + esc(l.extra || '') + '</td>' +
-          '<td class="num">' + amount + '</td></tr>';
+          '<td class="num" data-label="' + tp('未税日元', '税抜円') + '">' + amount + '</td></tr>';
       });
       html += '</tbody></table></div>';
     });
 
     html += '<div class="doc-section">' +
-      '<div class="doc-sec-title"><span>SUM</span>' + t('合计 / 合計', '合計') + '</div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（税抜）/ 本体価格（税抜）', '本体価格（税抜）') + '</div><div class="doc-a">' + P.yen(r.totalEx) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('消費税（10%）/ 消费税（10%）', '消費税（10%）') + '</div><div class="doc-a">' + P.yen(r.tax) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（税込）/ 税込合計', '税込合計') + '</div><div class="doc-a">' + P.yen(r.totalInc) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('合計（漢数字大写）', '合計（漢数字）') + '</div><div class="doc-a">' + esc(Q.kanjiYen(r.totalInc)) + '</div></div>' +
-      '<div class="doc-row big accent"><div class="doc-q">' + t('大陆地区价格（人民币 · 已含安装人工费）/ 中国本土価格（据付人工費込み）', '中国本土価格（据付人工費込み）') + '</div>' +
+      '<div class="doc-sec-title"><span>SUM</span>' + t('合计', '合計') + '</div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（未税）', '本体価格（税抜）') + '</div><div class="doc-a">' + P.yen(r.totalEx) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('消费税（10%）', '消費税（10%）') + '</div><div class="doc-a">' + P.yen(r.tax) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（含税）', '税込合計') + '</div><div class="doc-a">' + P.yen(r.totalInc) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（大写）', '合計（漢数字）') + '</div><div class="doc-a">' + esc(Q.kanjiYen(r.totalInc)) + '</div></div>' +
+      '<div class="doc-row big accent"><div class="doc-q">' + t('大陆地区价格（人民币 · 已含安装人工费）', '中国本土価格（据付人工費込み）') + '</div>' +
       '<div class="doc-a">' + (r.rmbAllIn != null ? '¥' + Number(r.rmbAllIn).toLocaleString() : t('请输入汇率', '為替を入力してください')) + '</div></div>' +
       '</div>';
 
     if (r.unknown.length) {
-      html += '<div class="doc-section"><div class="doc-sec-title"><span>⚠</span>' + t('未计价项 / 未計上', '未計上') + '</div>' +
+      html += '<div class="doc-section"><div class="doc-sec-title"><span>⚠</span>' + t('未计价项', '未計上') + '</div>' +
         '<div class="doc-row"><div class="doc-q">' + t('以下项价格未标注/需查表，未计入合计：', '以下の項目は価格未記載のため合計に含まれません：') +
         r.unknown.map(function (u) { return esc(u.name); }).join('、') + '</div></div></div>';
     }
 
     html += '<div class="doc-footer">' +
-      '<p>' + t('※ 所示价格为不含税参考价，最终以 TAKARA STANDARD 正式見積書为准', '※ 表示価格は税抜きの参考価格です。正式な見積はお見積書でご確認ください') + '</p>' +
-      '<p>※ ' + t('套装价は取付・設置費別（不含安装费）', '套装価格（取付・設置費別）') + '</p>' +
-      '<p>※ ' + t('ぴったりサイズは受注生産品（納期要問合せ）', 'ぴったりサイズは受注生産品（納期要問合せ）') + '</p>' +
-      '<p>※ ' + t('大陆地区价格已含安装人工费 / 中国本土価格は据付人工費込み', '中国本土価格は据付人工費込み') + '</p>' +
+      '<p>' + t('※ 所示价格为不含税参考价，最终以 TAKARA STANDARD 正式报价单为准', '※ 表示価格は税抜きの参考価格です。正式な見積はお見積書でご確認ください') + '</p>' +
+      '<p>※ ' + t('日元套装价不含安装费', '套装価格（取付・設置費別）') + '</p>' +
+      '<p>※ ' + t('定制产品需确认交期', 'ぴったりサイズは受注生産品（納期要問合せ）') + '</p>' +
+      '<p>※ ' + t('大陆地区价格已含安装人工费', '中国本土価格は据付人工費込み') + '</p>' +
       (head.remark ? '<p>' + t('備考：' + head.remark, '備考：' + head.remark) + '</p>' : '') +
       '</div>';
 
@@ -708,7 +716,7 @@
     var r = Q.computeQuote();
     var lines = ['【TAKARA STANDARD プレデンシア（Predencia）見積（报价）选型清单】'];
     lines.push('品番：' + Q.productNo());
-    lines.push('尺寸：' + (Q.isPitari() ? (Q.pitariColName() + '×' + Q.pitariRowName()) : r.size) + ' ｜ 构成：' + (Q.isPitari() ? 'ぴったりサイズ' : r.plan));
+    lines.push('尺寸：' + (Q.isPitari() ? (Q.pitariColName() + ' mm × ' + Q.pitariRowName()) : r.size) + ' ｜ 构成：' + (Q.isPitari() ? 'ぴったりサイズ' : r.plan));
     lines.push('—'.repeat(30));
     r.lines.forEach(function (l) {
       lines.push((l.base ? '基准套装  ' : '        ') + l.nameZh + (l.extra ? '（' + l.extra + '）' : '') + (l.base ? '' : '  ' + P.fmtDiff(l.diff)));

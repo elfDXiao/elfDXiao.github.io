@@ -71,6 +71,25 @@
     clearTimeout(timer)
     timer = setTimeout(() => ($('toast').hidden = true), 4200)
   }
+  // Manual rows can also conflict after changing a regular option or switching modes.
+  const partKey = (code) => String(code || '').normalize('NFKC').trim().toUpperCase()
+  function duplicateParts(result) {
+    const codes = new Set(result.lines.filter((x) => !x.manual).map((x) => partKey(x.code)))
+    return result.lines.filter((x) => x.manual && codes.has(partKey(x.code)))
+  }
+  const positive = (result) => Number.isFinite(result.total) && result.total > 0
+  function quoteError() {
+    if (!positive(q)) return word('合计须大于零，请先调整末步手填项|追加明細を見直し、合計を正にしてください')
+    const conflicts = duplicateParts(q)
+    if (conflicts.length)
+      return word('请移除重复的手填品番 |重複する追加明細を削除してください ') + conflicts.map((x) => x.code).join('、')
+    return ''
+  }
+  function canIssue() {
+    const error = quoteError()
+    if (error) tell(error)
+    return !error
+  }
   function update() {
     q = build(planId ? { plan: planId, cold, ...planPosition } : state, extras, Number($('rate').value))
     steps = q.steps || catalog.steps
@@ -94,7 +113,9 @@
       RMB: q.rmb === null ? '—' : '￥' + q.rmb.toLocaleString('en-US'),
     }
     Object.entries(values).forEach(([k, v]) => ($('sum' + k).textContent = v))
-    $('warnings').innerHTML = q.issues.map((x) => '<p>' + escape(tr(x)) + '</p>').join('')
+    const error = quoteError()
+    if (error) $('quoteDoc').textContent = error
+    $('warnings').innerHTML = (error ? [error, ...q.issues] : q.issues).map((x) => '<p>' + escape(tr(x)) + '</p>').join('')
     $('quickQuote').textContent =
       word('报价|見積') + ' ' + (q.rmb === null ? yen(q.total) : 'RMB ' + q.rmb.toLocaleString('en-US'))
   }
@@ -120,6 +141,7 @@
       (reason ? 'disabled' : '') +
       '>' +
       (img ? '<img class="sample" src="' + imagePath(img) + '" alt="' + escape(name) + '">' : '') +
+      (img && key === 'laundry' ? '<span class="rod-count">× ' + (/15$|2A$/.test(id) ? '2' : '1') + '</span>' : '') +
       '<span class="inside"><b class="opt-name">' +
       escape(name) +
       '</b>' +
@@ -142,6 +164,19 @@
         : '') +
       '</div>'
     )
+  }
+  // SELEVIA P.132 and RAKUVIA P.110 (mm).
+  function mirrorSize(id) {
+    const size = q.sel.size
+    const large = ['1620', '1618', '1418'].includes(size)
+    const table = !rakuvia && q.sel.counter === 'B'
+    const wide = rakuvia ? (size === '1620' ? 1690 : large ? 1490 : 1410)
+      : size === '1620' ? 1890 : large ? 1690 : ['1717', '1317'].includes(size) ? 1540 : 1490
+    const s = { S: [250, 888], C: [250, 460], M: [530, 530], H: table ? [large ? 350 : 300, 1150] : [300, 1230],
+      W: [wide, 400], K: [350, 800] }[id]
+    if (!s) return ''
+    if (q.sel.coating === 'A' && id !== 'K') s[0] += 6
+    return 'W' + s[0] + ' × H' + s[1]
   }
   function block(g) {
     const k = g.key
@@ -172,7 +207,7 @@
               : k === 'size' || (fit && k === 'planSize') || (spage && k === 'install') || (!showCode && !((bath || fit) && o.price)) || (!o.price && (!o.code || k === 'color'))
                 ? ''
                 : diff(o.price)
-          return card(k, o.id, title, sub, price, o.img, g.multi ? q.sel[k].includes(o.id) : g.pick.id === o.id, o.reason, showCode ? o.code : '')
+          return card(k, o.id, title, cleanup && k === 'mirror' ? [sub, mirrorSize(o.id)].filter(Boolean).join(' · ') : sub, price, o.img, g.multi ? q.sel[k].includes(o.id) : g.pick.id === o.id, o.reason, showCode ? o.code : '')
         })
         .join('') +
       '</div></section>'
@@ -267,7 +302,51 @@
       '</button></form></section>'
     )
   }
+  function localizeForm() {
+    const text = (selector, label) => {
+      const el = document.querySelector(selector)
+      if (el) el.textContent = tr(label)
+    }
+    text('[data-view="wizard"]', '选型向导|仕様選択')
+    text('[data-view="quote"]', '报价单|見積書')
+    text('label[for="rate"]', '汇率（1 日元折合人民币）|為替レート（1円あたりの人民元）')
+    $('rate').placeholder = word('请手动输入当日汇率|為替レートを入力')
+    text('.rate-hint', cleanup
+      ? '大陆含安装参考价按含税日元 × 汇率 × 0.7 估算。|中国本土の据付人工費込みの概算額（税込円 × レート × 0.7）'
+      : '大陆地区参考价已含安装人工费|中国本土価格は据付人工費込み')
+    text('#sumBox h4', '报价合计|見積合計')
+    const keys = {
+      Type: '类型|タイプ', Size: '尺寸|サイズ', Door: shower && !guided ? '门位与排水|ドア位置・排水' : '门位|ドア位置',
+      Base: '本体价|本体価格', Opt: '选项合计|オプション合計', Promo: '活动优惠|割引',
+      JPY: '日元合计（未税）|円合計（税抜）', Inc: '日元合计（含税）|円合計（税込）',
+      RMB: '大陆参考价（人民币·含安装）|中国本土価格（人民元・据付人工費込）',
+    }
+    for (const [id, label] of Object.entries(keys)) {
+      const node = $('sum' + id)?.closest('.sum-row')?.querySelector('.k')
+      if (node) node.textContent = tr(label)
+    }
+    const rateLabel = $('quoteRate').closest('label')
+    if (rateLabel?.firstChild?.nodeType === 3) rateLabel.firstChild.nodeValue = tr('汇率|為替')
+    for (const [i, label] of ['客户名称|お名前', '联系电话|電話番号', '备注|備考'].entries()) {
+      const input = $(['customerName', 'customerPhone', 'customerNote'][i])
+      input.closest('.field').querySelector('label').textContent = tr(label)
+      input.placeholder = word('（选填）|（任意）')
+    }
+    text('#btnCsv', '⬇ 导出 CSV|⬇ CSV出力')
+    text('#btnPrint', '打印 / PDF|印刷 / PDF')
+    text('#zoom', '放大或缩小|拡大・縮小')
+    text('#close', '关闭 ×|閉じる ×')
+    const title = document.querySelector('.dl-box-title')
+    if (title) title.textContent = brand + ' ' + series + ' · ' + edition + ' ' + tr('手册|カタログ')
+    const dl = document.querySelector('.download-link[href*="pan.baidu.com"]')
+    if (dl) {
+      dl.textContent = tr('下载手册 PDF（百度网盘）|カタログ PDF（百度網盤）')
+      const code = dl.parentElement.querySelector('code')
+      if (code?.previousSibling?.nodeType === 3) code.previousSibling.nodeValue = tr('提取码|パスコード') + '　'
+    }
+  }
   function render() {
+    localizeForm()
     update()
     const set = mode === 'plans'
     $('wizStepper').innerHTML = steps
@@ -364,6 +443,7 @@
     scrollApp()
   }
   function tab(value) {
+    if (value === 'quote' && !canIssue()) return
     quote = value === 'quote'
     document
       .querySelectorAll('[data-view]')
@@ -374,7 +454,8 @@
     scrollApp()
   }
   function choose(key, id) {
-    const old = q
+    const old = q, previousExtras = extras
+    state = { ...state }
     if (bath || fit) $('toast').hidden = true
     if (key === 'plan') {
       if ((cleanup || fit) && planId !== id) planPosition = {}
@@ -416,6 +497,23 @@
       if (lidea && key === 'light') delete state.autoLight
       if (key === 'color' && !a) delete state.head
       if (key === 'clean' && old.sel.clean === 'JLH11') delete state.drain
+    }
+    if (!planId && extras.length) {
+      const test = build(state, extras, Number($('rate').value))
+      const dupes = duplicateParts(test)
+      if (dupes.length) {
+        const parts = dupes.map((x) => x.code + ' ' + diff(x.price)).join('、')
+        if (!confirm(parts + '\n' + word('选配已包含该品番。移除重复手填项并继续？取消将保留原配置。|同じ品番の追加明細を削除しますか？キャンセルで元の仕様を保持します。'))) {
+          state = old.sel
+          return
+        }
+        extras = extras.filter((x) => !dupes.some((d) => partKey(x.code) === partKey(d.code)))
+      }
+      if (!positive(build(state, extras, Number($('rate').value)))) {
+        state = old.sel
+        extras = previousExtras
+        return tell(word('更改后合计不大于零，请先减少手填扣款|合計が0円以下です。値引きを見直してください'))
+      }
     }
     render()
     const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && String(old.sel[g.key]) !== g.pick.id)
@@ -475,7 +573,10 @@
       cold = c === '1'
       render()
     } else if (del != null) {
-      extras.splice(+del, 1)
+      const remaining = extras.filter((_, i) => i !== +del)
+      if (!positive(build(state, remaining, Number($('rate').value))))
+        return tell(word('移除后合计不大于零，请先移除或减少扣款项|削除後は0円以下です。先に値引きを見直してください'))
+      extras = remaining
       render()
     }
   })
@@ -487,7 +588,7 @@
       price = Number(f.get('cost'))
     if (!code || !label || !Number.isInteger(price) || q.total + price <= 0)
       return tell(word('请核对品番、名称和金额|入力内容を確認'))
-    if (q.lines.some((x) => x.code?.toUpperCase() === code.toUpperCase()))
+    if (q.lines.some((x) => partKey(x.code) === partKey(code)))
       return tell(word('已存在相同品番|品番が重複しています'))
     extras.push({ code, label, price, title: '手填项目|追加明細', step: steps.length - 1, manual: true })
     render()
@@ -576,6 +677,7 @@
     ]
   }
   function renderQuote() {
+    if (quoteError()) { $('quoteDoc').textContent = quoteError(); return }
     const fields = customer().map(escape)
     $('quoteDoc').innerHTML =
       '<header><small>' + brand + '　/　' +
@@ -650,7 +752,7 @@
       if (q.offer.active !== current.active || q.offer.started !== current.started || q.offer.body !== current.body) refreshOffer()
     }, 30000)
   }
-  $('btnPrint').onclick = () => window.print()
+  $('btnPrint').onclick = () => { if (canIssue()) window.print() }
   $('btnCsv').onclick = () => {
     const cell = (x) => {
       let v = String(x ?? '')
@@ -658,6 +760,7 @@
       return '"' + v.replace(/"/g, '""') + '"'
     }
     if (bath) refreshOffer()
+    if (!canIssue()) return
     const csv = exportRows()
       .map((r) => r.map(cell).join(','))
       .join('\r\n')
@@ -669,6 +772,7 @@
   }
   $('sumCopy').onclick = async () => {
     if (bath) refreshOffer()
+    if (!canIssue()) return
     const text = exportRows()
       .map((r) => r.join('\t'))
       .join('\n')

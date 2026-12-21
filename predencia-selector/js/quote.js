@@ -21,7 +21,7 @@
 
   /* ---------------- 步骤元数据（12 步：0-11） ---------------- */
   var STEPS = [
-    { n: 0, title: 'サイズ選択', titleZh: '尺寸选择', note: '規格サイズ：6 尺寸（套装基准价＝基本配置・ベーシック構成）。ぴったりサイズ：間口 13 区分×浴槽行 9 種套装价（受注生産）。' },
+    { n: 0, title: 'サイズ選択', titleZh: '尺寸选择', note: '标准尺寸 6 种。按尺寸定制可选 41 种开间、9 组浴缸，按 13 个开间价格档计价。' },
     { n: 1, title: '浴槽', titleZh: '浴缸', note: '浴槽形状（くつろぎラウンジ/ワイド/ラウンド）→ カラー（WP/DA/K）→ エプロン色 → 浴槽グリップ。' },
     { n: 2, title: '浴槽機能', titleZh: '浴缸功能', note: '肩包み湯（＋199,500・戸建のみ）／うるぽか湯ファイン／ラグジュアリーライト／ヘルシージェット（＋121,000・戸建のみ）／浴室テレビ。' },
     { n: 3, title: '風呂フタ・フック・バー', titleZh: '浴缸盖·挂钩·扶手', note: '断熱風呂フタ／フロフタフック／ハンドバー。' },
@@ -95,6 +95,7 @@
     step: 0,
     mode: 'std',           // std=規格サイズ / pitari=ぴったりサイズ
     size: '1616',          // 規格尺寸 code（默认 1616）
+    pitariWidth: null,     // exact width in mm within the selected price band
     pitariCol: null,       // ぴったり間口区分 code（C0..C12）
     pitariRow: null,       // ぴったり浴槽行 code（S12..RLB2）
     sel: {},               // { dimId: option code }
@@ -179,7 +180,8 @@
   function pitariColName() {
     var m = DATA.meta.pitariMatrix;
     if (!m) return '';
-    return m.cols[pitariColIdx()].name_ja;
+    var band = m.cols[pitariColIdx()].name_ja;
+    return band.split('/').includes(String(state.pitariWidth)) ? String(state.pitariWidth) : band;
   }
   function pitariRowName() {
     var m = DATA.meta.pitariMatrix;
@@ -394,7 +396,7 @@
     if (isPitari()) {
       lines.push({
         step: 0, stepZh: STEPS[0].titleZh, stepJa: STEPS[0].title,
-        nameZh: 'ぴったりサイズ套装 ' + pitariColName() + '間口 × ' + pitariRowName(),
+        nameZh: '定制套装，开间 ' + pitariColName() + ' mm × ' + pitariRowName(),
         nameJa: 'ぴったりサイズ セット（' + pitariColName() + ' × ' + pitariRowName() + '）',
         code: 'PITARI-' + (state.pitariCol || 'C0') + '-' + (state.pitariRow || 'S12'),
         model: '受注生産品', extra: 'カウンターあり（人造大理石）基準・取付費別',
@@ -683,8 +685,9 @@
     if (dimId === 'mode') {
       delete state.sel.plan;
       delete state.sel.bathtub;
-      state.pitariCol = null;
-      state.pitariRow = null;
+      state.pitariCol = isPitari() ? 'C0' : null;
+      state.pitariWidth = isPitari() ? 1450 : null;
+      state.pitariRow = isPitari() ? 'S12' : null;
     }
     // 浴槽形状変更：機能をリセット（肩包み湯等の適合リセット）
     if (dimId === 'bathtub') {
@@ -799,7 +802,7 @@
     reset: function () {
       state.sel = {}; state.multi = {};
       state.size = '1616'; state.mode = 'std';
-      state.pitariCol = null; state.pitariRow = null;
+      state.pitariCol = null; state.pitariWidth = null; state.pitariRow = null;
     },
     setQuoteHead: function (k, v) { state.quoteHead[k] = v; },
     setRate: function (v) {

@@ -8,6 +8,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23211f1b'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f6f4ef' font-family='serif'>老</text></svg>">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="../css/wow.css">
+  <link rel="stylesheet" href="../css/selector-guide.css?v=261220-audit1">
 </head>
 <body class="page">
 
@@ -35,7 +36,7 @@
       <div class="container">
         <p class="breadcrumb">Section 03 · Bath Select</p>
         <h1 class="sec-title">Panasonic オフローラ Oflora 整体浴室选型</h1>
-        <p class="sec-sub">Panasonic オフローラ（Oflora）システムバスルーム在线选型：タイプ概念なし・プラン（4）×サイズ（6）。按官方手册 35 字段步骤选配，提供中日双语，填入当日汇率自动生成大陆地区价格（已含安装人工费）。</p>
+        <p class="sec-sub" data-intro-ja="4プランと6サイズから選び、カタログに沿って仕様を決めます。レートを入力すると中国本土での据付人工費込みの概算額を確認できます。">从 4 个方案和 6 种尺寸中选择，再按手册选配。输入汇率后可查看含安装人工费的大陆地区参考价。</p>
         <div class="hero-actions" id="langBar">
           <button type="button" class="btn btn-line lang-btn active" data-lang="both">中日双语</button>
           <button type="button" class="btn btn-line lang-btn" data-lang="zh">中文</button>
@@ -49,7 +50,7 @@
 
         <!-- 顶部 tab：选型向导 / 报价单 -->
         <div class="app-tabs" id="mainTabs">
-          <button type="button" class="tab-btn active" data-view="wizard">选型向导 <span class="ja">選型</span></button>
+          <button type="button" class="tab-btn active" data-view="wizard">选型向导 <span class="ja">仕様選択</span></button>
           <button type="button" class="tab-btn" data-view="quote">报价单 <span class="ja">見積書</span></button>
         </div>
 
@@ -79,9 +80,9 @@
 
               <div class="sum-box" id="sumBox">
                 <h4>报价合计 / 見積合計</h4>
-                <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">M</span></div>
+                <div class="sum-row"><span class="k">类型 / タイプ</span><span class="v" id="sumType">BASE</span></div>
                 <div class="sum-row"><span class="k">尺寸 / サイズ</span><span class="v" id="sumSize">1616</span></div>
-                <div class="sum-row"><span class="k">门位 / ドア位置</span><span class="v" id="sumDoor">RL</span></div>
+                <div class="sum-row"><span class="k">门开向 / ドア勝手</span><span class="v" id="sumDoor">—</span></div>
                 <div class="sum-row"><span class="k">基本规格价 / 標準仕様</span><span class="v" id="sumBase">—</span></div>
                 <div class="sum-row"><span class="k">选项合计 / オプション</span><span class="v" id="sumOpt">—</span></div>
                 <div class="sum-row"><span class="k">日元合计(税抜) / 円(税抜)</span><span class="v" id="sumJPY">—</span></div>
@@ -91,7 +92,7 @@
 
               <div class="dl-box">
                 <div class="dl-box-title">Panasonic 资料下载 / 資料DL</div>
-                <a class="download-link" href="https://elfDXiao.github.io/assets/pdf/松下品牌Oflora整体浴室.pdf" download>オフローラ Oflora 手册 PDF</a>
+                <a class="download-link" href="../assets/pdf/松下Oflora系列整体浴室.pdf" download>オフローラ Oflora 手册 PDF</a>
 
               </div>
 
@@ -151,7 +152,8 @@
   <script src="data/products.js"></script>
   <script src="js/price.js"></script>
   <script src="js/quote.js"></script>
-  <script src="js/wizard.js"></script>
+  <script src="../js/selector-guide.js?v=261220-audit1"></script>
+  <script src="js/wizard.js?v=261220-audit1"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       window.OFLORA.wizard.init(window.OFLORA_DATA);
@@ -162,7 +164,7 @@
     <div class="uc-card" role="dialog" aria-modal="true" aria-labelledby="hobbyTitle">
       <div class="uc-icon">🛠️</div>
       <h3 class="uc-title" id="hobbyTitle">选型提示</h3>
-      <p class="uc-text">本系统基于官方选型手册，业余时间制作，如未及时更新可于小红书评论区反应。</p>
+      <p class="uc-text">本系统基于官方选型手册，业余时间制作，如未及时更新可于小红书评论区反馈。</p>
       <button type="button" class="uc-btn" data-close>知道了</button>
     </div>
   </div>
@@ -260,6 +262,6 @@
       show();
     })();
   </script>
-  <script src="../js/wow-char.js" data-sect="bathroom" defer></script>
+  <script src="../js/wow-char.js?v=261220-audit1" data-edition="2026.10" data-skill-links="site" data-sect="kitchen" defer></script>
 </body>
 </html>

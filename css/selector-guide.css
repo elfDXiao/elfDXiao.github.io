@@ -1,0 +1,32 @@
+/* Handbooks for the two systems under construction. */
+.guide-pages { margin:12px 0 20px; min-width:0; }
+.guide-pages > div { display:flex; gap:10px; padding:6px 0; overflow-x:auto; }
+.guide-pages button { flex:0 0 94px; padding:4px; font:13px/1.6 system-ui; background:#fffaf0; border:1px solid #bb995e; color:#5c3a1b; cursor:zoom-in; }
+.guide-pages img { width:100%; height:118px; object-fit:contain; display:block; }
+.guide-viewer { width:min(96vw,1140px); margin:auto; padding:0; border:1px solid #ba995d; background:#ede6d4; }
+.guide-viewer::backdrop { background:#120e09dd; }
+.guide-viewer > div { display:flex; justify-content:space-between; align-items:center; background:#321c0e; padding:9px; }
+.guide-viewer :is(button,a) { cursor:pointer; color:#ffe8ab; font:15px/1.65 system-ui; background:transparent; border:none; }
+.guide-viewer section { overflow:auto; max-height:80vh; }
+.guide-viewer img { display:block; width:100%; max-height:79vh; object-fit:contain; margin:auto; cursor:zoom-in; }
+.guide-viewer img.actual { width:auto; max-width:none; max-height:none; cursor:zoom-out; }
+@media screen and (max-width:900px) {
+  .wchar-wrap .wtip { display:none; }
+  .wizard-layout { grid-template-columns:minmax(0,1fr); }
+  .wizard-summary, .wizard-main, .survey-doc, .customer-form .field, .doc-row > *, .wiz-body { min-width:0; overflow-wrap:anywhere; }
+  .wizard-buttons, .quote-toolbar, .app-tabs, .doc-meta, .doc-row { flex-wrap:wrap; }
+  .wizard-buttons .btn, .app-tabs .tab-btn { padding:9px 10px; white-space:normal; }
+  .opt-grid { grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr)); }
+  .doc-row .doc-a { margin-left:auto; white-space:normal; }
+  .doc-row .doc-q { flex:1 1 130px; }
+  #view-quote .survey-doc { padding:14px; }
+  .quote-table, .quote-table tbody { display:block; }
+  .quote-table thead { display:none; }
+  .quote-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); border-bottom:1px solid #b69356; padding:8px 0; }
+  #quoteDoc .quote-table td { display:block; min-width:0; padding:4px 6px; white-space:normal; overflow-wrap:anywhere; border:none; }
+  .quote-table td:first-child, .quote-table td:nth-child(n+4) { grid-column:1 / -1; }
+  .quote-table td.num { color:#422400; background:#f3e8ce; font-weight:bold; text-align:right; }
+  .quote-table td:empty { display:none !important; }
+  .quote-table td[data-label]::before { content:attr(data-label); display:block; font-size:12px; opacity:.78; }
+}
+@media print { .guide-pages, .guide-viewer { display:none!important; } }

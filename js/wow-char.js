@@ -120,7 +120,7 @@
             '<div class="wchar-name">' + cfg.name + '</div>' +
             '<div class="wchar-sub">' + cfg.sub + '</div>' +
             '<div class="wchar-role">' + cfg.role + '</div>' +
-            '<div class="wbar"><i style="width:100%"></i><b>统一更新于 2026 年 9 月 1 日</b></div>' +
+            '<div class="wbar"><i style="width:100%"></i><b>' + (me.dataset.edition ? '手册版次 · ' + me.dataset.edition : '统一更新于 2026 年 9 月 1 日') + '</b></div>' +
             '<div class="wbar blue"><i style="width:96%"></i><b>年平均交付数量 1200 套</b></div>' +
 
           '</div>' +

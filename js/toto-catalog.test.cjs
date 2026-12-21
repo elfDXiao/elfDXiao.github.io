@@ -14,6 +14,32 @@ for (const a of [true, false]) {
   const plans = ctx.window.totoPlans,
     c = ctx.totoCatalog(a, plans)
   if (a) {
+    for (const [size, total] of [['1616', 1334200], ['1620', 1634200]]) {
+      const r = c.build({ size, ceiling: 'ISJ64' })
+      assert.equal(r.sel.slim, 'EUA01')
+      assert.equal(r.total, total)
+      assert.equal(c.build({ ...r.sel, slim: '-' }).total, total)
+      assert.equal(c.build({ ...r.sel, ceiling: '-', slim: '-' }).sel.slim, '-')
+    }
+    for (const [size, shape, image] of [
+      ['1116', 'R', 'tub-1116-R'],
+      ['1317', 'R', 'tub-compact-R'],
+      ['1717', 'S', 'tub-1717-S'],
+      ['1620', 'S', 'tub-std-S'],
+    ]) {
+      const tub = c.build({ size }).groups.find(g => g.key === 'tub')
+      assert.equal(tub.options.find(o => o.id === shape).img, image)
+    }
+  } else {
+    for (const [ceiling, total] of [['ISJ64', 1773600], ['ISJ65', 1961700]]) {
+      const r = c.build({ type: 'D', size: '1616', ceiling, light: 'KSDA4', fan: 'IKJN9' })
+      assert.equal(r.sel.slim, 'EUA01')
+      assert.equal(r.sel.light, 'KSKE1')
+      assert.equal(r.sel.fan, 'IKJC5')
+      assert.equal(r.total, total)
+    }
+  }
+  if (a) {
     const p71 = c.build({
       type: 'P',
       size: '1620',

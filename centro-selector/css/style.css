@@ -860,3 +860,7 @@ dialog > div {
     max-height: 165px;
   }
 }
+
+#app .choice .picture img:is([src*="guide/JS.jpg"],[src*="guide/JL.jpg"],[src*="guide/BF.jpg"]) {
+  object-fit:contain; background:#fff; padding:5px 8px 12px;
+}

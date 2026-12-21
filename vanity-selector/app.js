@@ -102,8 +102,9 @@
       : series[s][6];
   };
   function photo(id, caption) {
+    $('detail').classList.toggle('right-layout', id === 'offset' && /右/.test(caption));
     $('detail').src = 'img/' + id + '.jpg';
-    $('detail').alt = $('caption').textContent = caption;
+    $('detail').alt = $('caption').textContent = caption + ($('detail').classList.contains('right-layout') ? ' · ' + t('镜像示意|左右反転イメージ') : '');
     $('viewer').classList.remove('large');
     $('viewer').showModal();
     $('viewer').querySelector('section').scrollTo(0, 0);
@@ -248,7 +249,7 @@
           return card({
             img: o.img,
             label: t(o.label),
-            note: o.note ? t(o.note) : '',
+            note: key === 'pos' && o.id === 'R' && o.img === 'offset' ? t('右偏位置示意（镜像）|右寄せイメージ（左右反転）') : o.note ? t(o.note) : '',
             code: ['door', 'bowl', 'mg'].includes(key) ? o.id : '',
             price: on
               ? brief('已选|選択中')

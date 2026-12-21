@@ -796,3 +796,7 @@ dialog > div {
 #app .picker .add {
   white-space: nowrap;
 }
+
+#app .field.layout .choice .picture img { object-fit:contain; background:white; }
+#app .pair-plan { padding:4px 8px; text-align:center; background:#faf5eb; color:#45341e; font:13px/1.45 system-ui,sans-serif; }
+#app .pair-plan span { display:block; border:1px solid #bb9864; background:#ebdfcd; }

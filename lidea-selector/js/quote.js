@@ -943,9 +943,15 @@ function lideaCatalog() {
     ])
     add(13, 'opening', '开口加固|窓開口補強', frame('F11'))
     group(13, 'adapter', '原有窗附件|既設窓部材', [off(), frame('S01'), frame('S02')])
-    group(13, 'doorFrame', '门框|ドア額縁', [off(), ...rows('window_frame', 'S03 S92 S93 S94 S95 S08')])
-    multi(13, 'trim', '门套装饰件|化粧額縁', rows('window_frame', 'S96 S97'))
+    const doorFrame = group(13, 'doorFrame', '门框|ドア額縁', [off(), ...rows('window_frame', 'S03 S92 S93 S94 S95 S08')])
     const slide = ['F1', 'FE', 'R7'].includes(door)
+    // P.141: the decorative surround needs a matching free-size frame.
+    multi(13, 'trim', '门套装饰件|化粧額縁', rows('window_frame', 'S96 S97').map((o) => ({
+      ...o,
+      reason: slide || partition !== 'off' ? invalid
+        : o.id === 'S96' && !['S92', 'S93', 'S94', 'S95'].includes(doorFrame)
+          ? '请先选自由尺寸门框|フリーサイズドア額縁が必要です' : o.reason,
+    })))
     const slope = !wallLamp || addLight || system || dryer
     const shortPos = pos[1] === 'C'
     const slopeC = slope || sound || (!shortPos && pos.length > 2 && slide)

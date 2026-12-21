@@ -1,11 +1,11 @@
 // dom-test.js — Predencia 选型报价系统 DOM 集成测试（jsdom）
 // 用法：node test/dom-test.js
-// 依赖：E:/自媒体账号阶段性成活/个人主页管理/rakuviac-bathroom/scripts/node_modules/jsdom
+// 依赖：jsdom
 // 覆盖：初始化渲染、模式切换、プラン/サイズ選択、浴槽・機能・水栓連動、报价单渲染、无公式泄漏
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { JSDOM } = require('E:/自媒体账号阶段性成活/个人主页管理/rakuviac-bathroom/scripts/node_modules/jsdom');
+const { JSDOM } = require('jsdom');
 
 const WEB = path.join(__dirname, '..');
 function load(f) { return fs.readFileSync(path.join(WEB, f), 'utf8'); }
@@ -16,7 +16,7 @@ const html = load('index.html')
   .replace('js/quote.js', 'js/quote.js')
   .replace('js/wizard.js', 'js/wizard.js');
 
-const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'file:///E:/自媒体账号阶段性成活/个人主页管理/takara-predencia/web/index.html' });
+const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: require('url').pathToFileURL(path.join(WEB, 'index.html')).href });
 const { window } = dom;
 const { document } = window;
 
@@ -57,7 +57,10 @@ modePitari.dispatchEvent(new window.Event('change', { bubbles: true }));
 ok(Q.state.mode === 'pitari', 'mode 切换为 pitari');
 ok(body.innerHTML.includes('間口') || body.innerHTML.includes('间口'), 'ぴったり模式显示間口区分');
 ok(body.innerHTML.includes('浴槽行'), 'ぴったり模式显示浴槽行');
-ok(body.querySelectorAll('input[data-pitari-col]').length === 13, '間口 13 区分');
+const widths = Array.from(body.querySelectorAll('input[data-pitari-col]'));
+ok(new Set(widths.map(e => e.dataset.pitariCol)).size === 13, '間口 13 个价格区间');
+ok(widths.length === 41 && widths.every((e, i) => Number(e.dataset.width) === 1450 + i * 25), '开间 1450–2450，每档 25 mm');
+ok(Q.pitariColName() === '1450' && Q.state.pitariRow === 'S12', '定制模式默认尺寸与浴缸行');
 ok(body.querySelectorAll('input[data-pitari-row]').length === 9, '浴槽行 9 種');
 
 // 选間口+浴槽行

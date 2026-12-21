@@ -171,7 +171,7 @@ const Vanity = (() => {
           opt(
             id,
             layouts[id],
-            { N: 'center', L: split ? 'vanity' : 'offset', R: split ? 'office' : null, D: 'double' }[id],
+            { N: 'center', L: split ? 'vanity' : 'offset', R: split ? 'office' : 'offset', D: 'double' }[id],
             id === 'D' && ![150, 165, 180].includes(w)
               ? '仅 150 / 165 / 180 cm|150・165・180 cm のみ'
               : s === 'T' && id !== 'N' && ![90, 100, 120].includes(w)

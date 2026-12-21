@@ -122,6 +122,9 @@
        price = priceText(o);
      return `<div class="opt-card choice ${active ? 'selected on' : ''} ${o.disabled ? 'unavailable' : ''}">
  ${picture(o.img, label)}
+ ${isLayout && ['pair', 'isle'].includes(o.id) ? '<div class="pair-plan"><span>' + t('墙 · 灶具|壁側・コンロ',true) +
+   '</span><small>' + t('过道|通路',true) + '</small><span>' +
+   t(o.id === 'pair' ? '水槽 · 墙|シンク・壁側' : '水槽 → 餐厅|シンク → ダイニング', true) + '</span></div>' : ''}
  <button data-key="${a.id}" data-value="${o.id}" aria-pressed="${active}" ${o.disabled ? 'disabled' : ''}>
  <strong>${label}</strong>${o.detail ? `<span class="detail">${t(o.detail)}</span>` : ''}
  ${price ? `<span class="amount">${price}</span>` : ''}

@@ -6,10 +6,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 #app .block-family .sample {
-  aspect-ratio: 1.4;
-  object-fit: cover;
-  object-position: 50% 52%;
-  padding: 0;
+  height:clamp(240px, 28vw, 345px);
+  aspect-ratio:auto;
+  object-fit:contain;
+  object-position:center bottom;
+  padding:34px 6px 6px;
 }
 #app :is(.block-type, .block-size, .block-pos):has(.choice:nth-child(4)) .choices {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -40,7 +41,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #app .block-family .sample {
-    aspect-ratio: 1.2;
+    height:clamp(194px, 58vw, 295px);
   }
   #app .block-family .opt-name {
     font-size: 14px;

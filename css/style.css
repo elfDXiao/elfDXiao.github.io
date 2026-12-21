@@ -1112,7 +1112,15 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.35; }
   .pano-stage { aspect-ratio: 4 / 3; }
   .pano-hint { display: none; }
 }
-/* Keep the vanity visible in the landscape crops of the portrait catalog. */
-:is(.select-thumb, .product-thumb) img[src$="cleanup-vanity-2610.jpg"] { object-position: center 92%; }
+/* Keep original titles and edition dates visible in both lists. */
+:is(.select-thumb,.product-thumb):has(img[src*="assets/img/covers/"]) {
+  display:grid; place-items:center; aspect-ratio:1 / 1.13;
+  padding:12px; background:linear-gradient(135deg,#372c20,#170f08);
+}
+:is(.select-thumb,.product-thumb) img[src*="assets/img/covers/"] {
+  min-height:0; min-width:0; object-fit:contain; object-position:center;
+  filter:drop-shadow(0 4px 6px #0006);
+}
+.product-thumb:has(img[src*="assets/img/covers/"]) .thumb-tag { display:none; }
 .product-body .price .download-link + span { display: inline-block; }
 .product-body > .download-link { margin-top: 8px; }

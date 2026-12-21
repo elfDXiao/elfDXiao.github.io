@@ -2,7 +2,7 @@
 // 覆盖：14 步条/默认合计/プラン×サイズ联动/壁柄分组/汇率 0.65/报价单/双语/无公式/无「无该型号」
 'use strict';
 const path = require('path');
-const { JSDOM } = require(path.join(__dirname, '..', '..', '..', 'rakuviac-bathroom', 'scripts', 'node_modules', 'jsdom'));
+const { JSDOM } = require('jsdom');
 
 let fails = 0;
 function assert(name, cond, extra) {

@@ -101,8 +101,14 @@ function totoCatalog(a, plans) {
         K: '3H',
       }
   const grade = (code) => (a ? [4, 22, 30, 35] : [16, 31, 33, 35]).findIndex((n) => codes.indexOf(code) < n)
-  const wallName = (c) =>
-    ['Premium', 'High II', 'High I', 'Basic'][grade(c)] + ' · ' + patterns[codes.indexOf(c)]
+  const wallZh = (a
+    ? '奥利斯白 奥利斯米色 庭院米色 庭院灰 蓝色砖纹 金属灰 陶土色 深海军蓝 马基纳灰 萨瓦纳灰 细粒水磨石米色 格拉尼灰 花卉米色 哑光灰米色 克莱尔浅灰 香料柚木 拼接柚木 灰调胡桃木 北欧灰木 植物草绿 芳香粉 矿物白 普蕾西亚白 阿尔多浅灰 布朗棕木 中色木纹N 菲卡浅木 浅木纹N 米色洞石 白木纹 普利耶米色 普利耶白 基础白 普利耶乌木色 普利耶深灰'
+    : '阿贾克斯白 暖灰米色 灰米洞石 法尔达黑 斯托利亚灰 斯托利亚黑 石纹灰 象牙石纹 米洛亚白 银石黑 黄铜黑 海洋粉 海洋蓝 海洋绿 珊瑚米色 琉璃白 砂岩米色 暖米色 柔和浅灰 玉石灰 工艺黑 帝王黑 胡桃木 混凝土白 白橡木 灰橡木 深色木纹 里瑟橡木 樱桃木 珍珠灰 矿物白 普雷扎灰 赤褐木纹 柔白米色 柔白灰色').split(' ')
+  const wallName = (c) => {
+    const level = ['Premium', 'High II', 'High I', 'Basic'][grade(c)] + ' · '
+    const index = codes.indexOf(c)
+    return level + wallZh[index] + '|' + level + patterns[index]
+  }
   const defaults = {
     P: '3AF',
     T: '3CF',
@@ -198,39 +204,7 @@ function totoCatalog(a, plans) {
     )
     const model = (a ? 'HTA' : 'HLV') + z + 'U' + t + (a ? 'X1' : 'X4') + door + stand
     const slim = inSize(1624, 1620, 1616) && !is('FB')
-    group(
-      1,
-      'slim',
-      '安装空间|設置必要寸法',
-      [
-        [
-          '-',
-          dims[z]
-            .slice(2)
-            .map((n) => n - (is('FB') && inSize(1624, 1620, 1616) ? 20 : 0))
-            .join(' × ') + ' mm',
-        ],
-        [
-          'EUA01',
-          '薄型 ' +
-            dims[z]
-              .slice(2)
-              .map((x) => x - 20)
-              .join(' × ') +
-            ' mm|スリム ' +
-            dims[z]
-              .slice(2)
-              .map((x) => x - 20)
-              .join(' × ') +
-            ' mm',
-          10500,
-          null,
-          !slim && invalid,
-        ],
-      ],
-      '-',
-      '薄型适用时，标准安装深度与宽度各减 20 mm。|スリム構造は各寸法 −20 mm。',
-    )
+    const slimIndex = groups.length
     if (stand === 'F') {
       const framePrice = big ? 52300 : inSize(1717, 1616) ? 41800 : 31400
       group(1, 'frame', '架台调整|架台調整', [
@@ -332,14 +306,25 @@ function totoCatalog(a, plans) {
         R: '圆弧型|ラウンド',
         L: '舒躺型|ゆるリラ',
         K: '摇篮型|クレイドル',
-        S: '方型|スクエア',
+        S: '方形|スクエア',
         W: '宽型|ワイド',
       }
       tub = group(
         3,
         'tub',
         '浴缸形状|浴槽形状',
-        [...shapes].map((c) => [c, labels[c], 0, c, null, '']),
+        [...shapes].map((c) => {
+          const band = z === '1116' || z === '1717' ? z : small ? 'compact' : 'std'
+          const length = {
+            '1116': { R: 1080 }, '1717': { L: 1550, K: 1550, S: 1460 },
+            compact: z === '1317' ? { L: 1223, R: 1220, K: 1220 } : { L: 1123, R: 1130, K: 1120 },
+            std: { V: 1380, L: 1500, K: 1500, S: 1410, W: 1450, R: 1470 },
+          }[band][c]
+          const label = labels[c].split('|').map((name) => name + ' · ' + length + ' mm').join('|')
+          return [c, label, 0, 'tub-' + band + '-' + c, null, '']
+        }),
+        undefined,
+        small && z !== '1116' ? '图中括号内为 1317，括号外为 1216 和 1220。|図の括弧内は1317、括弧外は1216・1220です。' : '',
       )
       material = group(
         3,
@@ -543,6 +528,7 @@ function totoCatalog(a, plans) {
             ['ISA53', '黑色 H2300|ブラック H2300', 218100, 'black'],
           ]
         : []),
+      ...(!a ? [['ISJ65', '斜顶 H2300|勾配 H2300', 250800, null, (big || premium) && invalid]] : []),
       ['ISJ64', '斜顶 H2150|勾配 H2150', 62700, null, (superWide || (!a && (big || premium))) && invalid],
       [
         'ISJ62',
@@ -555,6 +541,45 @@ function totoCatalog(a, plans) {
     const slope = ceiling.startsWith('ISJ'),
       low = ceiling.endsWith('2'),
       black = ceiling.startsWith('ISA5')
+    // P.105 / P.154: evaluate the resolved ceiling before the installation footprint.
+    const needsSlim = slope && slim && (z === '1616' || (a && z === '1620'))
+    group(
+      1,
+      'slim',
+      '安装空间|設置必要寸法',
+      [
+        [
+          '-',
+          dims[z]
+            .slice(2)
+            .map((n) => n - (is('FB') && inSize(1624, 1620, 1616) ? 20 : 0))
+            .join(' × ') + ' mm',
+          0,
+          null,
+          needsSlim && '斜顶必须配薄型结构，请先在第 5 步改选平顶|勾配天井にはスリム構造が必要です',
+        ],
+        [
+          'EUA01',
+          '薄型 ' +
+            dims[z]
+              .slice(2)
+              .map((x) => x - 20)
+              .join(' × ') +
+            ' mm|スリム ' +
+            dims[z]
+              .slice(2)
+              .map((x) => x - 20)
+              .join(' × ') +
+            ' mm',
+          10500,
+          null,
+          !slim && invalid,
+        ],
+      ],
+      '-',
+      '薄型适用时，标准安装深度与宽度各减 20 mm。|スリム構造は各寸法 −20 mm。',
+    )
+    groups.splice(slimIndex, 0, groups.pop())
     const bench = F || t === 'B',
       counterKey = a ? (F ? 'TKB1' : 'TKRA') : bench ? 'TKBA' : t === 'C' ? 'TKQE' : 'TKQJ'
     const palette = bench || a ? 'WVK' : 'WVMK'
@@ -587,7 +612,7 @@ function totoCatalog(a, plans) {
       noCounter = /^TK[AC][JE]/.test(counter),
       smart = counter.startsWith('TKAG')
     const incompatible = floor.startsWith('CFF')
-      ? '需更换快干地板|カラリ床不可'
+      ? '快干地板不支持此项，请在第 5 步改选兼容地板|カラリ床不可'
       : raised
         ? '需恢复龙头高度|高さ変更不可'
         : smart
@@ -607,7 +632,7 @@ function totoCatalog(a, plans) {
           '地面＋墙顶清洁|浴室クリアキープ',
           wiper ? 30000 : 95000,
           'CQH',
-          incompatible || (a && slope && invalid) || (lid === 'YPN00' && invalid),
+          incompatible || (slope && invalid) || (lid === 'YPN00' && invalid),
         ],
         [
           'JLH11',
@@ -615,7 +640,7 @@ function totoCatalog(a, plans) {
           (a ? 274200 : 263700) - (wiper ? 65000 : 0),
           'JLH',
           incompatible ||
-            (a && slope && invalid) ||
+            (slope && invalid) ||
             (autoBlock && '请核对缸型、排水与缸盖|浴槽・ふたを確認'),
         ],
       ],
@@ -738,6 +763,7 @@ function totoCatalog(a, plans) {
               '筒灯 × ' + n + '|ダウンライト × ' + n,
               (n - 4 + band) * 27200,
               'down',
+              slope && invalid,
             ]),
           ...['E', 'M'].flatMap((x, i) =>
             [2, 1]
@@ -747,7 +773,7 @@ function totoCatalog(a, plans) {
                 (i ? '昼白色' : '暖色') + ' Cube × ' + n,
                 n === 2 ? [-65000, -37800, -10600][band] : band === 1 ? -59700 : -32500,
                 'cube',
-                slope && invalid,
+                slope && n !== 1 && invalid,
               ]),
           ),
           ...(t === 'D'
@@ -757,22 +783,21 @@ function totoCatalog(a, plans) {
                   '调色 · 台下＋肩部|調色・台下＋肩',
                   136700,
                   'dim',
-                  (!joy || noCounter) && invalid,
+                  (slope || !joy || noCounter) && invalid,
                 ],
-                ['KSD3F', '调色 · 台下|調色・台下', 126100, 'dim', noCounter && invalid],
+                ['KSD3F', '调色 · 台下|調色・台下', 126100, 'dim', (slope || noCounter) && invalid],
               ]
             : []),
-          ['KSD44', '调色 · 肩部|調色・肩', 116100, 'dim', !joy && invalid],
-          ['KSD54', '调色 · 筒灯|調色・ダウンライト', 105500, 'dim'],
+          ['KSD44', '调色 · 肩部|調色・肩', 116100, 'dim', (slope || !joy) && invalid],
+          ['KSD54', '调色 · 筒灯|調色・ダウンライト', 105500, 'dim', slope && invalid],
         ],
         band === 2 ? '-' : 'KSDA' + (4 - band),
       )
     }
     const light = sel.light
-    const required = clear || (slope && !a),
-      fanRows = []
+    const fanRows = []
     const fanDiff = a ? 0 : big ? -78400 : -67900
-    const needsHeat = required && '清洁功能需要暖房或三乾王|暖房換気扇等が必要'
+    const needsHeat = clear && '清洁功能需要暖房或三乾王|暖房換気扇等が必要'
     fanRows.push(
       [a ? '-' : 'IKJC5', '防霉换气扇|換気扇', fanDiff, 'fan', needsHeat],
       ['IKA00', '无换气扇|換気扇なし', fanDiff - 17500, null, needsHeat],
@@ -795,7 +820,7 @@ function totoCatalog(a, plans) {
           label + suffix + '|' + (heat ? '暖房換気扇' : label) + ' ' + v + 'V' + (j ? ' リモコン' : ''),
           cost,
           heat ? 'heat' : 'dry',
-          slope && a && invalid,
+          slope && invalid,
         ])
       }
     }
@@ -847,15 +872,15 @@ function totoCatalog(a, plans) {
       none,
       ...(a && !dryer
         ? [
-            ['KMA11', '白色 × 1|ホワイト × 1', [5100, 4200, 3150][laundry], 'pipe'],
-            ['KMA15', '白色 × 2|ホワイト × 2', [10200, 8400, 6300][laundry], 'pipe'],
+            ['KMA11', '白色 × 1|ホワイト × 1', [5100, 4200, 3150][laundry], 'pipe-white'],
+            ['KMA15', '白色 × 2|ホワイト × 2', [10200, 8400, 6300][laundry], 'pipe-white'],
           ]
         : []),
       [
         a && dryer ? 'KMB1A' : 'KMB11',
         a && dryer ? '改金属色|メタルに変更' : '金属色 × 1|メタル × 1',
         a ? (dryer ? 5250 : [10350, 9450, 8400][laundry]) : [11300, 10500, 9400][laundry],
-        'pipe',
+        a ? 'pipe-metal' : 'pipe',
       ],
       [
         a && dryer ? 'KMB2A' : 'KMB15',
@@ -863,7 +888,7 @@ function totoCatalog(a, plans) {
         a
           ? (dryer ? [15600, 14700, 13650] : [20700, 18900, 16800])[laundry]
           : [16400, 14600, 12500][laundry],
-        'pipe',
+        a ? 'pipe-metal' : 'pipe',
         !a && dryer && invalid,
       ],
     ])
@@ -1060,20 +1085,21 @@ function totoCatalog(a, plans) {
     } else if (t === 'B')
       mirrors.push(
         ['-', '无镜|鏡なし'],
-        ['KURE5', 'W298 × H1025', 13600, 'mirror'],
+        ['KURE5', 'W298 × H1025', 13600, 'mirror-1025'],
         ['KURE6', 'H1025 · 防雾|H1025・ヒーター', 43900],
       )
     else {
       const wid = t === 'C' ? 298 : premium && big ? 450 : 340
+      const fullMirror = 'mirror-1300-' + (premium ? wid : t)
       const idx = premium ? (big ? 3 : 1) : t === 'D' ? 2 : 5
       mirrors.push(
-        ['-', 'W' + wid + ' × H1300', 0, 'mirror', short && invalid],
-        ['KUH' + idx + '2', 'H1300 · 防雾|H1300・ヒーター', 30300, null, short && invalid],
-        ['KUJ' + (t === 'C' ? 8 : idx) + '8', 'W' + wid + ' × H1150', 0, 'mirror', wallLight && invalid],
+        ['-', 'W' + wid + ' × H1300', 0, fullMirror, short && invalid],
+        ['KUH' + idx + '2', 'H1300 · 防雾|H1300・ヒーター', 30300, fullMirror, short && invalid],
+        ['KUJ' + (t === 'C' ? 8 : idx) + '8', 'W' + wid + ' × H1150', 0, 'mirror-short', wallLight && invalid],
       )
-      if (!premium) mirrors.push([t === 'C' ? 'KUJF1' : 'KUJ14', 'W' + wid + ' × H950', 0, 'mirror'])
+      if (!premium) mirrors.push([t === 'C' ? 'KUJF1' : 'KUJ14', 'W' + wid + ' × H950', 0, 'mirror-short'])
       mirrors.push(
-        ['KUWA1', '宽镜|ワイド', widePrice, 'wide', wideBlock && '请先核对滑杆 P.151|スライドバーを確認'],
+        ['KUWA1', '宽镜 H400|ワイド H400', widePrice, 'mirror-wide', wideBlock && '请先核对滑杆 P.151|スライドバーを確認'],
         ['KUA00', '无镜|鏡なし', -13600],
       )
     }

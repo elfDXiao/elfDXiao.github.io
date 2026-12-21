@@ -23,6 +23,7 @@
 
   /* ---------------- 双语 ---------------- */
   function t(zh, ja) {
+    if (!ja || zh === ja) return esc(zh);
     if (LANG === 'ja') return esc(ja);
     if (LANG === 'zh') return esc(zh);
     return esc(zh) + ' <span class="ja">' + esc(ja) + '</span>';
@@ -33,6 +34,7 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   function tp(zh, ja) {
+    if (!ja || zh === ja) return zh;
     if (LANG === 'ja') return ja;
     if (LANG === 'zh') return zh;
     return zh + ' / ' + ja;
@@ -201,6 +203,7 @@
 
   /* ---------------- 主渲染 ---------------- */
   function renderAll() {
+    if (window.selectorLabels) window.selectorLabels(tp);
     renderStepper();
     renderStep();
     renderSummary();
@@ -245,7 +248,10 @@
       dims.forEach(function (d) { html += dimensionHtml(d); });
       if (!dims.length) html += '<p class="muted">' + t('该步骤暂无选择项。', 'このステップに選択項目はありません。') + '</p>';
     }
+    var sourcePages = [[60, 61], [63], [64], [64], [65], [66, 67, 68, 69], [70, 71], [72, 73, 74, 75], [76, 77, 78, 79], [80, 81, 82], [83, 84, 85, 86, 87, 88, 89], [90, 91, 92, 93, 94, 95, 96], [97, 98, 99, 100], [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113]];
     els.body.innerHTML = html;
+    if (window.selectorGuide) window.selectorGuide(els.body, sourcePages[st.n], LANG);
+
 
     var lastStep = Q.STEPS.length - 1;
     if (els.btnPrev) els.btnPrev.hidden = (st.n === 0);
@@ -469,7 +475,7 @@
         });
         html += '</div>';
         // 周囲面板柄（四面墙板色，D 级 DC/DD）
-        html += '<div class="dim-group-title">' + t('四面墙板色 / 周囲パネル色', '周囲パネル色') + '</div>';
+        html += '<div class="dim-group-title">' + t('四面墙板色', '周囲パネル色') + '</div>';
         html += '<div class="sub-row" style="margin-top:4px;">';
         ['DC', 'DD'].forEach(function (code) {
           var o = Q.opt(d.id, code);
@@ -527,7 +533,8 @@
   function renderSummary() {
     var r = Q.computeQuote();
     var optTotal = r.totalEx - r.basePrice;
-    if (els.sumType) els.sumType.textContent = r.plan + 'プラン';
+    if (els.sumType) els.sumType.textContent = r.plan;
+    document.getElementById('sumDoor').textContent = Q.state.sel.door_hand || '—';
     if (els.sumSize) els.sumSize.textContent = r.size;
     if (els.sumBase) els.sumBase.textContent = P.yen(r.basePrice);
     if (els.sumOpt) els.sumOpt.textContent = optTotal !== 0 ? P.yen(optTotal) : '—';
@@ -548,15 +555,15 @@
 
     html += '<div class="doc-header">' +
       '<div class="doc-brand">elf_D老肖的世界<span>DESIGN STUDIO</span></div>' +
-      '<h1>' + t('報 价 单', '見 積 書') + '</h1>' +
-      '<div class="doc-sub">Panasonic オフローラ（Oflora）／ 整体浴室</div>' +
+      '<h1>' + t('报 价 单', '見 積 書') + '</h1>' +
+      '<div class="doc-sub">Panasonic オフローラ（Oflora）／ ' + t('整体浴室', 'システムバス') + '</div>' +
       '<div class="doc-meta">' +
-      '<span>' + t('日期 / 日付：', '日付：') + esc(head.date || dateNow()) + '</span>' +
-      '<span>' + t('尺寸 / サイズ：', 'サイズ：') + esc(r.size) + '</span>' +
-      '<span>' + t('方案 / プラン：', 'プラン：') + esc(r.plan) + '</span>' +
-      '<span>' + t('品番 / 品番：', '品番：') + esc(Q.productNo()) + '</span>' +
-      (head.customer ? '<span>' + t('客户 / お客様：', 'お客様：') + esc(head.customer) + '</span>' : '') +
-      (head.phone ? '<span>' + t('电话 / TEL：', 'TEL：') + esc(head.phone) + '</span>' : '') +
+      '<span>' + t('日期', '日付') + '　' + esc(head.date || dateNow()) + '</span>' +
+      '<span>' + t('尺寸', 'サイズ') + '　' + esc(r.size) + '</span>' +
+      '<span>' + t('方案', 'プラン') + '　' + esc(r.plan) + '</span>' +
+      '<span>' + t('品番', '品番') + '　' + esc(Q.productNo()) + '</span>' +
+      (head.customer ? '<span>' + t('客户', 'お客様') + '　' + esc(head.customer) + '</span>' : '') +
+      (head.phone ? '<span>' + t('电话', 'TEL') + '　' + esc(head.phone) + '</span>' : '') +
       '</div></div>';
 
     var byStep = {};
@@ -567,43 +574,42 @@
       html += '<div class="doc-section">' +
         '<div class="doc-sec-title"><span>' + t('STEP ' + s, 'STEP ' + s) + '</span>' + (s === '0' ? t('方案·尺寸', 'プラン・サイズ') : t(zh, ja)) + '</div>' +
         '<table class="quote-table"><thead><tr>' +
-        '<th>' + t('品名', '品名') + '</th><th>' + t('記号', '記号') + '</th><th>' + t('型番', '型番') + '</th><th>' + t('仕様', '仕様') + '</th><th class="num">' + t('金额(税抜)', '金額(税抜)') + '</th>' +
+        '<th>' + t('品名', '品名') + '</th><th>' + t('代号', '記号') + '</th><th>' + t('型号', '型番') + '</th><th>' + t('规格', '仕様') + '</th><th class="num">' + t('未税金额', '金額(税抜)') + '</th>' +
         '</tr></thead><tbody>';
       lines.forEach(function (l) {
-        var nameCell = l.base
-          ? '<b>' + esc(l.nameZh) + '</b><div class="ja">' + esc(l.nameJa) + '</div>'
-          : esc(l.nameZh) + '<div class="ja">' + esc(l.nameJa) + '</div>';
+        var nameCell = t(l.nameZh, l.nameJa);
+        if (l.base) nameCell = '<b>' + nameCell + '</b>';
         var amount = l.base ? P.yen(r.basePrice) : (l.diff > 0 ? '＋' : l.diff < 0 ? '－' : '') + P.yen(Math.abs(l.diff));
         html += '<tr>' +
           '<td>' + nameCell + '</td>' +
-          '<td>' + esc(l.code || '') + '</td>' +
-          '<td>' + esc(l.model || '') + '</td>' +
+          '<td data-label="' + tp('代号', '記号') + '">' + esc(l.code || '') + '</td>' +
+          '<td data-label="' + tp('型号', '型番') + '">' + esc(l.model || '') + '</td>' +
           '<td>' + esc(l.extra || '') + '</td>' +
-          '<td class="num">' + amount + '</td></tr>';
+          '<td class="num" data-label="' + tp('未税日元', '税抜円') + '">' + amount + '</td></tr>';
       });
       html += '</tbody></table></div>';
     });
 
     html += '<div class="doc-section">' +
-      '<div class="doc-sec-title"><span>SUM</span>' + t('合计 / 合計', '合計') + '</div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（税抜）/ 本体価格（税抜）', '本体価格（税抜）') + '</div><div class="doc-a">' + P.yen(r.totalEx) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('消費税（10%）/ 消费税（10%）', '消費税（10%）') + '</div><div class="doc-a">' + P.yen(r.tax) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（税込）/ 税込合計', '税込合計') + '</div><div class="doc-a">' + P.yen(r.totalInc) + '</div></div>' +
-      '<div class="doc-row big"><div class="doc-q">' + t('合計（漢数字大写）', '合計（漢数字）') + '</div><div class="doc-a">' + esc(Q.kanjiYen(r.totalInc)) + '</div></div>' +
-      '<div class="doc-row big accent"><div class="doc-q">' + t('大陆地区价格（人民币 · 已含安装人工费）/ 中国本土価格（据付人工費込み）', '中国本土価格（据付人工費込み）') + '</div>' +
+      '<div class="doc-sec-title"><span>SUM</span>' + t('合计', '合計') + '</div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（未税）', '本体価格（税抜）') + '</div><div class="doc-a">' + P.yen(r.totalEx) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('消费税（10%）', '消費税（10%）') + '</div><div class="doc-a">' + P.yen(r.tax) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（含税）', '税込合計') + '</div><div class="doc-a">' + P.yen(r.totalInc) + '</div></div>' +
+      '<div class="doc-row big"><div class="doc-q">' + t('日元合计（大写）', '合計（漢数字）') + '</div><div class="doc-a">' + esc(Q.kanjiYen(r.totalInc)) + '</div></div>' +
+      '<div class="doc-row big accent"><div class="doc-q">' + t('大陆地区价格（人民币 · 已含安装人工费）', '中国本土価格（据付人工費込み）') + '</div>' +
       '<div class="doc-a">' + (r.rmbAllIn != null ? '¥' + Number(r.rmbAllIn).toLocaleString() : t('请输入汇率', '為替を入力してください')) + '</div></div>' +
       '</div>';
 
     if (r.unknown.length) {
-      html += '<div class="doc-section"><div class="doc-sec-title"><span>⚠</span>' + t('未计价项 / 未計上', '未計上') + '</div>' +
+      html += '<div class="doc-section"><div class="doc-sec-title"><span>⚠</span>' + t('未计价项', '未計上') + '</div>' +
         '<div class="doc-row"><div class="doc-q">' + t('以下项价格未标注/需查表，未计入合计：', '以下の項目は価格未記載のため合計に含まれません：') +
         r.unknown.map(function (u) { return esc(u.name); }).join('、') + '</div></div></div>';
     }
 
     html += '<div class="doc-footer">' +
-      '<p>' + t('※ 所示价格为不含税参考价，最终以 Panasonic 正式見積書为准', '※ 表示価格は税抜きの参考価格です。正式な見積はお見積書でご確認ください') + '</p>' +
-      '<p>※ ' + t('套装价は取付・設置費別（不含安装费）', '套装価格（取付・設置費別）') + '</p>' +
-      '<p>※ ' + t('大陆地区价格已含安装人工费 / 中国本土価格は据付人工費込み', '中国本土価格は据付人工費込み') + '</p>' +
+      '<p>' + t('※ 所示价格为不含税参考价，最终以 Panasonic 正式报价单为准', '※ 表示価格は税抜きの参考価格です。正式な見積はお見積書でご確認ください') + '</p>' +
+      '<p>※ ' + t('日元套装价不含安装费', '套装価格（取付・設置費別）') + '</p>' +
+      '<p>※ ' + t('大陆地区价格已含安装人工费', '中国本土価格は据付人工費込み') + '</p>' +
       (head.remark ? '<p>' + t('備考：' + head.remark, '備考：' + head.remark) + '</p>' : '') +
       '</div>';
 

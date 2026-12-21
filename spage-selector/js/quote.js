@@ -29,6 +29,26 @@ function spageCatalog() {
     V: 'Granza 浴缸|グランザ浴槽',
     A: 'Pearl Quartz 直线浴缸|パールクォーツ浴槽',
   }
+  const wallZh = {
+    ST01UB: '层岩纹', KR03UB: '丘陵纹',
+    HG259: '光线纹', HG258: '褶纹', HF334: '科曼迪纳石纹', HG262: '塞尔维石纹',
+    HF333: '岩石灰', HF335: '咖啡木纹', HG261: '墨黑', HF339: '帕拉迪索黑',
+    HF332: '花园花纹', HT552: '粗锯木纹', HN988: '象牙米色', HN987: '贝壳石灰',
+    HN491: '泰奥石纹', HN735: '深色石材马赛克', HN986: '克鲁姆白', HN985: '雾银',
+    HN642: '浅色木纹', HN662: '胡桃木', HT613: '米色灰泥', HT611: '银灰',
+    HT614: '深色砂浆纹', HT612: '染蓝', HT541: '拼接木纹', HT615: '薄荷绿人字纹',
+    HN301: '镜面白', HD001: '雅致灰脉纹', HD002: '雅致白脉纹', HD003: '蓝色木纹',
+    HD004: '白色木纹', HD005: '仿古铜', HD006: '仿古深绿', HD007: '仿古砂色',
+    HD008: '渐变卵石绿', HD009: '渐变卵石米色', HD010: '渐变卵石深色', HD501: '深色石纹',
+    HD502: '浅色石纹', HD503: '浅色横纹', HD504: '摩卡横纹', HD505: '栗木灰',
+    HD506: '栗木棕', HD507: '纯色蓝灰', HD508: '深月色', HD509: '几何雾灰',
+    HD510: '几何大地棕',
+  }
+  const gradeZh = { 'グランクラス(セラミック)': '典藏陶瓷', 'プレミアムⅡ': '尊享Ⅱ', 'プレミアムⅠ': '尊享Ⅰ', 'ハイクラス': '高级', 'アーテクトC': 'Artect C', 'アーテクトP': 'Artect P' }
+  function wallLabel(id, name, cl) {
+    const label = wallZh[id] || name
+    return cl ? label + ' · ' + (gradeZh[cl] || cl) + '|' + name + ' · ' + cl : label + '|' + name
+  }
   const sizes = ['1624', '1622', '1620', '1618', '1616', '1418', '1416', '1318', '1317', '1316', '1216']
   const dims = Object.fromEntries(
     sizes.map((s) => [s, [Number(s.slice(0, 2)) * 100, Number(s.slice(2)) * 100]]),
@@ -294,7 +314,7 @@ function spageCatalog() {
             : cl === 'アーテクトC' && !bg.startsWith('HD')
               ? 10000
               : accent
-        return option(id, name + ' · ' + cl, price, imgWall(id), '', id + ' · ' + codes[full ? 'full' : bg])
+        return option(id, wallLabel(id, name, cl), price, imgWall(id), '', id + ' · ' + codes[full ? 'full' : bg])
       }),
       ceramic ? 'ST01UB' : 'HF333',
     )
@@ -316,7 +336,7 @@ function spageCatalog() {
                   : 0
             return option(
               id,
-              p[1] + (change ? ' · ' + (ceramic ? '¥310,000' : '¥10,000') : ''),
+              wallLabel(id, p[1]).split('|').map((x) => x + (change ? ' · ' + (ceramic ? '¥310,000' : '¥10,000') : '')).join('|'),
               0,
               imgWall(id),
             )
@@ -934,8 +954,18 @@ function spageCatalog() {
       row('window_frame', 'KOUKYO1', 26100, largeFrame.includes(win) ? '' : invalid),
     ])
     const misc = (ids) => rows('misc_options', ids)
-    group(13, 'doorFrame', '门框|ドア額縁', [off(), ...misc('S90 S92 S93 S94 S95 S08')])
-    multi(13, 'trim', '门套配件|ドア額縁部材', misc('S96 S97'))
+    // P.172: fit the frame to the door height before pricing its trim.
+    const tallDoor = doorHeight(door) === 2200
+    const doorFrame = group(13, 'doorFrame', '门框|ドア額縁', [
+      off(), ...misc('S90 S92 S93 S94 S95 S08').map((o) =>
+        tallDoor || (o.id === 'S08') !== partition ? { ...o, reason: invalid } : o),
+    ])
+    multi(13, 'trim', '门套配件|ドア額縁部材', misc('S96 S97').map((o) => ({
+      ...o,
+      reason: slide || partition ? invalid
+        : o.id === 'S96' && (tallDoor || doorFrame === 'off')
+          ? '请先选适用的自由尺寸门框|対応するフリーサイズドア額縁が必要です' : o.reason,
+    })))
     const beam = group(
       13,
       'beam',
@@ -948,7 +978,7 @@ function spageCatalog() {
           'misc_options',
           'S80',
           size === '1622' ? 60000 : size === '1620' ? 40000 : 35000,
-          size === '1624' ? invalid : '',
+          !VA || size === '1624' ? invalid : '',
         ),
       ].map((o) =>
         o.id !== 'off' && ['SW', 'SX', 'UY'].includes(light)
@@ -982,13 +1012,35 @@ function spageCatalog() {
     group(14, 'feet', '调节脚|調整脚', [
       off(),
       ...['S56', 'S57', 'S58', 'S59'].map((id) =>
-        row('misc_options', id, id === 'S59' ? 7900 : gran ? 14900 : 5900, suspended ? invalid : ''),
+        row('misc_options', id, id === 'S59' ? 7900 : gran ? 14900 : 5900, apt || suspended || mount === '7' ? invalid : ''),
       ),
     ])
+    // P.176: non-stackable parts use a deterministic priority on rebuild.
+    const fastGlue = sel.glue === 'S42'
+    const rubber = apt && !aqua && !fastGlue && input.other?.includes('S13')
+    const rack = /^(S12|S31|S87|S88|T01|T02)$/
+    const onlyHouse = '仅限独栋住宅|戸建用のみ'
+    const onlyApartment = '仅限公寓|マンション用のみ'
+    function accessoryReason(id) {
+      if (id === 'S24' || id === 'S55')
+        return apt ? onlyHouse : id === 'S55' && suspended ? invalid : ''
+      if (id === 'TENJYO')
+        return VA && size !== '1624' && beam === 'off' && slim && !sel.extraLight ? '' : invalid
+      if (id === 'S46' || id === 'S13' || rack.test(id)) {
+        if (!apt) return onlyApartment
+        if (aqua) return '与肩汤不兼容|アクアフィールと併用不可'
+        if (id === 'S46')
+          return clean || reuse ? invalid : ['4B', '3H', '4C'].includes(sel.oidaki) ? ''
+            : '请先在第 13 步选择 4B、3H 或 4C|追いだき加工 4B・3H・4C が必要です'
+        if (fastGlue) return '不可与速干胶同选|速乾タイプと併用不可'
+        if (rack.test(id) && (rubber || gran !== id.startsWith('T'))) return invalid
+      }
+      return ''
+    }
     multi(14, 'other', '配管与安装辅件|配管・据付部材', [
       ...misc('S24 S25 S55 TENJYO S46 S12 S31 S87 S88 T01 T02 CS200 CS100 CS50 SETCHAKU KOUBA'),
-      row('misc_options', 'S13', 30000, aqua ? invalid : ''),
-    ])
+      row('misc_options', 'S13', 30000),
+    ].map((o) => ({ ...o, reason: accessoryReason(o.id) || o.reason })))
     if (!plan) lines.push(...extras)
     else
       lines.unshift({

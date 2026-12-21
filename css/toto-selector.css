@@ -579,3 +579,22 @@
     white-space: nowrap;
   }
 }
+
+/* Reserve the top edge for the magnifier, away from dimension callouts. */
+#app .block-tub .sample[src*="tub-"],
+#app .block-pos .sample[src*="door_position"],
+#app .block-thermo .sample,
+#app .block-mirror .sample,
+#app .block-laundry .sample,
+#app .block-finish .sample[src*="feat/door_"] {
+  box-sizing:border-box; object-fit:contain; object-position:center;
+  background:#fff; aspect-ratio:1.35; padding:31px 5px 5px;
+}
+#app .block-pos .sample[src*="door_position"] { aspect-ratio:1.1; }
+#app .block-mirror .sample { aspect-ratio:1.06; }
+#app .block-laundry .sample { aspect-ratio:1.2; }
+#app .block-finish .sample[src*="feat/door_"] { aspect-ratio:1.9; }
+#app .block-laundry .rod-count {
+  position:absolute; left:8px; top:3px; color:#523811;
+  font:600 16px/25px system-ui,sans-serif;
+}
