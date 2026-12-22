@@ -29,11 +29,11 @@
 }
 .tw-reset:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgba(255, 200, 100, .6)); }
 
-/* 五棵树（暖通空调 / 声环境 / 电器 / 无障碍 / 灯光照明）
-   宽屏 3 + 2 居中，窄屏自动降到 2 列 / 1 列 */
+/* 六棵天赋树，宽屏每行三棵，窄屏自动排成两列或一列。 */
 .tw-trees { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 20px; }
-.tw-tree { flex: 1 1 330px; max-width: 392px; }
+.tw-tree { flex: 1 1 330px; max-width: 392px; scroll-margin-top: 96px; }
 @media (max-width: 760px) { .tw-tree { flex: 1 1 100%; max-width: none; } }
+@media (max-width: 370px) { .lab-page .brand small { display: none; } }
 
 .tw-tree {
   position: relative; padding: 14px 14px 26px;

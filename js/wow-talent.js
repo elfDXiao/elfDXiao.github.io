@@ -3,8 +3,8 @@
    <div id="talentPanel"></div> + <script src="js/wow-talent.js" defer>
    点亮的天赋（live / beta）点击直接进入程序
    2026-11-17 老肖定的规则：天赋一律不命名，默认全是「空位」（暗框、无图标）；
-   上线一个仿真程序 → 点亮一个空位并填上图标。五棵树：暖通空调 / 声环境 /
-   电器 / 无障碍 / 灯光照明。公共烟道仿真已下线（文件保留未删除）；
+   上线一个仿真程序 → 点亮一个空位并填上图标。六棵树：暖通空调 / 声环境 /
+   电器 / 无障碍 / 灯光照明 / 特殊工艺。公共烟道仿真已下线（文件保留未删除）；
    油烟机排烟仿真 2026-12-14 以 V2.0 重制版重新上线（电器树第一格）。
    ============================================================ */
 (function () {
@@ -13,6 +13,7 @@
     elec:   '<path class="f" d="M13.8 3.4 7.6 13.2h3.7l-.9 7.4 6.4-9.9h-3.8z"/><path class="l" d="M13.8 3.4 7.6 13.2h3.7l-.9 7.4 6.4-9.9h-3.8z"/><path class="h" d="M12.4 6.4 9.8 10.8h2"/>',
     light:  '<path class="f" d="M12 3.6a5.6 5.6 0 0 1 3.4 10.1c-.6.5-.9 1.1-.9 1.8H9.5c0-.7-.3-1.3-.9-1.8A5.6 5.6 0 0 1 12 3.6z"/><path class="l" d="M12 3.6a5.6 5.6 0 0 1 3.4 10.1c-.6.5-.9 1.1-.9 1.8H9.5c0-.7-.3-1.3-.9-1.8A5.6 5.6 0 0 1 12 3.6zM9.4 17.6h5.2M10.2 20.4h3.6"/><path class="h" d="M10.4 8.8c.9-1 2.3-1 3.2 0"/>',
     sound:  '<path class="f" d="M4.4 9.4h3L11 6.2v11.6L7.4 14.6h-3z"/><path class="l" d="M4.4 9.4h3L11 6.2v11.6L7.4 14.6h-3zM14.2 9a4.4 4.4 0 0 1 0 6M16.9 6.4a8 8 0 0 1 0 11.2"/><path class="h" d="M6.2 11.2h1.4"/>',
+    special: '<path class="f" d="M3 8l9-5 9 5-9 5z"/><path class="l" d="M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/><path class="h" d="M9 8l3-1.7L15 8"/>',
     access: '<circle class="f" cx="10.4" cy="15" r="5.2"/><circle class="l" cx="10.4" cy="15" r="5.2"/><circle class="l" cx="13.6" cy="4.2" r="1.8"/><path class="l" d="M13.2 7.2v4.6h4.2l2.4 4.4M13.2 9.4h3.6"/><circle class="h" cx="10.4" cy="15" r=".8"/>'
   };
   /* 天赋图标 */
@@ -40,7 +41,7 @@
        1) 格子里的天赋一律不命名 —— 默认全是「空位」：暗框、无名字、无图标。
        2) 上线一个仿真程序 → 挑一个空位，给它补上 n / ic / d / href / st:'live'，
           这一格就点亮并填上图标（图标键在上面的 ICON 里挑，或新加一个）。
-       3) 五棵树：暖通空调 / 声环境 / 电器 / 无障碍 / 灯光照明。
+       3) 六棵树：暖通空调 / 声环境 / 电器 / 无障碍 / 灯光照明 / 特殊工艺。
      空位字段：row 层(0 起) · col 列(0~2) · par 前置格序号(可省) · pips [已点, 总级数]
      点亮追加：n 名字 · ic 图标键 · d 说明 · href 程序地址 · st 'live' 或 'beta'
      ============================================================ */
@@ -97,6 +98,17 @@
         { row: 1, col: 0, par: 0, pips: [0, 2] },
         { row: 1, col: 2, par: 0, pips: [0, 2] },
         { row: 2, col: 1, par: 2, pips: [0, 2] }
+      ]
+    },
+    {
+      id: 'special', name: '特殊工艺', en: 'SPECIAL CONSTRUCTION', icon: 'special',
+      talents: [
+        { row: 0, col: 1, pips: [1, 2], st: 'beta', n: '日式二重床落地仿真',
+          href: 'taiko-floor-v1.html', img: 'img/wow/talent-taiko.svg',
+          d: '在同样厚度的楼板上，对比直铺木地板和二重床的撞击声。还能看床下受潮、支撑脚受力随时间的变化。' },
+        { row: 1, col: 0, par: 0, pips: [0, 2] },
+        { row: 1, col: 2, par: 0, pips: [0, 2] },
+        { row: 2, col: 1, par: 1, pips: [0, 3] }
       ]
     }
   ];
@@ -171,7 +183,7 @@
       '</div><div class="tw-trees">';
 
     TREES.forEach(function (tr, ti) {
-      html += '<div class="tw-tree" data-ti="' + ti + '">' +
+      html += '<div class="tw-tree" id="talent-' + tr.id + '" data-ti="' + ti + '">' +
         '<svg class="tw-svg"></svg>' +
         '<div class="tw-tree-head">' +
           '<svg viewBox="0 0 24 24">' + G[tr.icon] + '</svg>' +
@@ -264,15 +276,33 @@
     var host = document.getElementById('talentPanel');
     if (!host) return;
     var link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = 'css/wow-talent.css';
+    link.rel = 'stylesheet'; link.href = 'css/wow-talent.css?v=20261222-special';
     document.head.appendChild(link);
     render(host);
     bind(host);
     // 样式/字体加载完再画一次连线（否则量到的是没样式的尺寸）
-    var redraw = function () { drawLinks(host); };
+    var redraw = function () {
+      drawLinks(host);
+      // 两侧图标的提示框即使隐藏也会撑宽页面，按视口给它们留出边距。
+      var width = document.documentElement.clientWidth;
+      var tips = document.querySelectorAll('#talentPanel .tw-tip, .lab-page .wchar-wrap .wtip');
+      var shifts = Array.prototype.map.call(tips, function (tip) {
+        var r = tip.parentNode.getBoundingClientRect();
+        var x = r.left + r.width / 2, edge = tip.offsetWidth / 2 + 8;
+        return Math.max(edge - x, Math.min(0, width - edge - x));
+      });
+      tips.forEach(function (tip, i) { tip.style.left = 'calc(50% + ' + shifts[i] + 'px)'; });
+    };
     if (link.addEventListener) link.addEventListener('load', redraw);
     if (window.requestAnimationFrame) requestAnimationFrame(redraw);
-    window.addEventListener('load', redraw);
+    window.addEventListener('load', function () {
+      redraw();
+      // 树和角色卡都是动态生成的，等页面排好再定位到分享的分类。
+      var tree = document.getElementById(location.hash.slice(1));
+      if (tree && tree.classList.contains('tw-tree')) {
+        tree.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(redraw);
     setTimeout(redraw, 260);
     setTimeout(redraw, 900);
