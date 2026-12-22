@@ -13,6 +13,9 @@ const Air = (() => {
     desk: '书桌',
     wc: '坐便器',
     closet: '衣柜',
+    baseCab: '地柜',
+    wallCab: '吊柜',
+    bookcase: '书柜',
     unit: '新风机',
     oa: '室外取风',
     ea: '室外排风',
@@ -28,6 +31,9 @@ const Air = (() => {
     desk: [1400, 700, 760],
     wc: [420, 720, 740],
     closet: [1800, 600, 2300],
+    baseCab: [1200, 600, 850],
+    wallCab: [1200, 350, 700],
+    bookcase: [1000, 320, 2000],
     sb: [550, 350, 200],
     rb: [550, 350, 200],
   };
@@ -51,6 +57,10 @@ const Air = (() => {
     const x = o.t === 'room' ? o.x : o.x - w / 2,
       y = o.t === 'room' ? o.y : o.y - d / 2;
     return { x, y, w, d, X: x + w, Y: y + d };
+  }
+  function furnitureBounds(o) {
+    const bottom = o.t === 'wallCab' ? o.bottom : 0;
+    return { ...bounds(o), bottom, top: bottom + o.h };
   }
   function contains(r, p) {
     return p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.d;
@@ -115,6 +125,7 @@ const Air = (() => {
     while (used.has(base + n)) n++;
     const o = { id: s.next++, t, x, y, name: base + n };
     if (sizes[t]) [o.w, o.d, o.h] = sizes[t];
+    if (t === 'wallCab') o.bottom = Math.min(1500, s.height - o.h);
     if (sizes[t] || t === 'unit' || t === 'door') o.angle = 0;
     if (t === 'room') Object.assign(o, { kind: '客厅', name: '客厅', w: 4000, d: 3000 });
     if (t === 'door') o.w = 900;
@@ -747,6 +758,7 @@ const Air = (() => {
     clamp,
     point,
     bounds,
+    furnitureBounds,
     contains,
     home,
     facade,

@@ -278,6 +278,25 @@ h2 small {
   pointer-events: none;
   overflow: hidden;
 }
+#wallHeight {
+  position: absolute;
+  border-left: 1px solid currentColor;
+  color: #ffe3aa;
+  width: 16px;
+  background:
+    linear-gradient(currentColor, currentColor) top left / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom left / 100% 1px no-repeat;
+}
+#wallHeight::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  white-space: nowrap;
+  font: 12px/1.2 sans-serif;
+  text-shadow: 0 1px 3px #10191e;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
 #tags span {
   position: absolute;
   transform: translate(-50%, -100%);
@@ -641,6 +660,15 @@ footer {
   white-space: normal;
 }
 @media (min-width: 981px) {
+  .tiles:has([data-tool='wallCab']) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .tiles:has([data-tool='wallCab']) button {
+    flex-direction: column;
+    gap: 0;
+    padding: 2px 0;
+  }
   .tiles button {
     height: clamp(42px, 5.22vh, 66px);
   }

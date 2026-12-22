@@ -1,7 +1,7 @@
 // Run with Node to rebuild the standalone file from the local site assets.
 const fs = require('node:fs');
 const path = require('node:path');
-const read = (rel) => fs.readFileSync(path.resolve(__dirname, rel), 'utf8');
+const read = (rel) => fs.readFileSync(path.resolve(__dirname, rel.split('?')[0]), 'utf8');
 const output = path.resolve(__dirname, '../../output/全热交换新风仿真-V1.0.html');
 let page = read('index.html')
   .replace(/<link rel="icon".*?>/, '<link rel="icon" href="data:,">')

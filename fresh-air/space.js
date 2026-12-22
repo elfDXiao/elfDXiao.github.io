@@ -56,7 +56,7 @@ function createSpace(canvas, tags, events) {
     m,
     field,
     showPipes = true,
-    full = false,
+    full = true,
     showTags = true,
     paused = false,
     speed = 1;
@@ -64,9 +64,13 @@ function createSpace(canvas, tags, events) {
     h = 0,
     zoom = 1,
     yaw = -0.32,
-    tilt = 0.89,
+    tilt = 0.74,
     range = 14500,
     timer = 0;
+  const ruler = document.createElement('div');
+  ruler.id = 'wallHeight';
+  const corners = new Map();
+  let lastHeight;
   const center = new T.Vector3(),
     pins = [],
     rotors = [],
@@ -86,7 +90,7 @@ function createSpace(canvas, tags, events) {
   function furnish(o) {
     const { w, d, h } = o,
       group = new T.Group();
-    group.position.set(o.x, 0, o.y);
+    group.position.set(o.x, Air.furnitureBounds(o).bottom, o.y);
     group.rotation.y = (-o.angle * Math.PI) / 180;
     shell.add(group);
     const part = (...args) => box(group, ...args);
@@ -118,6 +122,47 @@ function createSpace(canvas, tags, events) {
       mesh(group, tube, 0, d * 0.1, h * 0.54, w, d * 0.75, h * 0.12, 0xffffff);
       mesh(group, tube, 0, d * 0.1, h * 0.61, w * 0.66, d * 0.52, 15, 0x879aa3);
       part(0, -d * 0.36, h * 0.52, w, d * 0.26, h * 0.96, linen);
+    } else if (o.t === 'wallCab' || o.t === 'baseCab') {
+      const hanging = o.t === 'wallCab';
+      const plinth = hanging ? 0 : h * 0.1;
+      const counter = hanging ? 0 : h * 0.05;
+      const face = h - plinth - counter;
+      const n = clamp(Math.round(w / 550), 1, 8);
+      if (!hanging) {
+        part(0, -d * 0.04, plinth / 2, w * 0.94, d * 0.9, plinth, 0x624732);
+        part(0, 0, h - counter / 2, w, d, counter, 0xeee1cc);
+      }
+      part(0, -0.04 * d, plinth + face / 2, w, d * 0.92, face, hanging ? 0xb1a083 : wood);
+      for (let i = 0; i < n; i++) {
+        const x = ((i + 0.5) / n - 0.5) * w;
+        part(x, d * 0.447, plinth + face / 2, (w * 0.97) / n, d * 0.06, face * 0.97, hanging ? linen : oak);
+        part(
+          x,
+          d * 0.488,
+          plinth + face * (hanging ? 0.1 : 0.88),
+          (w * 0.32) / n,
+          d * 0.024,
+          face * 0.026,
+          0x514135,
+        );
+      }
+    } else if (o.t === 'bookcase') {
+      const rows = clamp(Math.round(h / 350), 1, 8);
+      const pitch = h / rows;
+      const thick = Math.min(22, pitch * 0.08, w * 0.06);
+      const colors = [0x92563e, 0x547977, 0xd6a257, 0xe6dcc9, 0x354d5c];
+      part(0, -d * 0.46, h / 2, w, d * 0.08, h, 0x63462e);
+      for (const sign of [-1, 1]) part((sign * (w - thick)) / 2, 0, h / 2, thick, d, h, wood);
+      for (let i = 0; i <= rows; i++) part(0, 0, thick / 2 + (i * (h - thick)) / rows, w, d, thick, oak);
+      for (let i = 0; i < rows; i++) {
+        const base = thick + (i * (h - thick)) / rows;
+        const clear = (h - thick) / rows - thick;
+        for (let j = 0; j < 7; j++) {
+          const bookH = clear * (0.61 + ((i + 3 * j) % 5) * 0.08);
+          const x = (i % 2 ? 1 : -1) * w * (0.38 - 0.086 * j);
+          part(x, d * 0.07, base + bookH / 2, w * 0.08, d * 0.76, bookH, colors[(i + j) % colors.length]);
+        }
+      }
     } else {
       part(0, 0, h / 2, w, d, h, wood);
       for (let i = -1; i <= 1; i++) part((i * w) / 3, d / 2, h / 2, w * 0.32, 36, h * 0.95, oak);
@@ -125,6 +170,12 @@ function createSpace(canvas, tags, events) {
   }
   function architecture() {
     shell.clear();
+    corners.clear();
+    const ceiling = s.height;
+    const cut = full ? ceiling : 650;
+    function corner(x, y) {
+      corners.set(x + ',' + y, new T.Vector3(x, 0, y));
+    }
     const edges = new Map(),
       doors = [...all(s, 'door'), ...all(s, 'window').filter((o) => m.balance.windows[o.id])];
     function wall(axis, fixed, start, end) {
@@ -135,8 +186,12 @@ function createSpace(canvas, tags, events) {
     for (const room of m.rooms) {
       const { x, y, X, Y, w, d } = bounds(room);
       const tile = ['卫生间', '厨房', '阳台'].includes(room.kind);
-      box(shell, x + w / 2, y + d / 2, -95, w, d, 180, 0x766758);
-      box(shell, x + w / 2, y + d / 2, -8, w - 15, d - 15, 18, tile ? 0xa0b4b4 : 0xcfb68e);
+      corner(x, y);
+      corner(X, y);
+      corner(x, Y);
+      corner(X, Y);
+      if (s.slab > 10) box(shell, x + w / 2, y + d / 2, -(s.slab + 10) / 2, w, d, s.slab - 10, 0x766758);
+      box(shell, x + w / 2, y + d / 2, -5, w - 15, d - 15, 10, tile ? 0xa0b4b4 : 0xcfb68e);
       for (let t = 350; t < d; t += 350) box(shell, x + w / 2, y + t, 2, w, 9, 2, 0x917b62, 0.55);
       wall('x', y, x, X);
       wall('x', Y, x, X);
@@ -154,12 +209,13 @@ function createSpace(canvas, tags, events) {
         .filter((o) => !!(o.angle % 180) !== horizontal && Math.abs((horizontal ? o.y : o.x) - fixed) < 60)
         .map((o) => [o[axis] - o.w / 2, o[axis] + o.w / 2, o])
         .sort((a, b) => a[0] - b[0]);
-      function draw(a, b, bottom = 0, cap = s.height) {
-        const top = Math.min(cap, full ? s.height : 650);
+      const p = (t) => (horizontal ? { x: t, y: fixed } : { x: fixed, y: t });
+      function draw(a, b, bottom = 0, cap = ceiling) {
+        const top = Math.min(cap, cut);
         if (b <= a || top <= bottom) return;
-        const p = (t) => (horizontal ? { x: t, y: fixed } : { x: fixed, y: t });
         segment(shell, p(a), p(b), 110, top - bottom, (bottom + top) / 2, 0xe4daca, full ? 0.27 : 1);
-        segment(shell, p(a), p(b), 118, 24, top, 0xffefd3, full ? 0.65 : 1);
+        const trim = Math.min(24, top - bottom);
+        segment(shell, p(a), p(b), 118, trim, top - trim / 2, 0xffefd3, full ? 0.78 : 1);
       }
       for (let [a, b] of merged) {
         for (const [l, r, o] of slots) {
@@ -168,11 +224,36 @@ function createSpace(canvas, tags, events) {
           if (o.t === 'window') {
             draw(Math.max(l, a), Math.min(r, b), 0, o.sill);
             draw(Math.max(l, a), Math.min(r, b), o.sill + o.h);
-          } else draw(Math.max(l, a), Math.min(r, b), 2100);
+          } else {
+            const left = Math.max(l, a),
+              right = Math.min(r, b);
+            draw(left, right, 2100);
+            if (full) {
+              const doorTop = Math.min(2100, ceiling);
+              for (const t of [left, right]) {
+                const pt = p(t);
+                box(
+                  shell,
+                  pt.x,
+                  pt.y,
+                  doorTop / 2,
+                  horizontal ? 28 : 112,
+                  horizontal ? 112 : 28,
+                  doorTop,
+                  0xe7c99e,
+                  0.7,
+                );
+              }
+              segment(shell, p(left), p(right), 112, 24, doorTop - 12, 0xe7c99e, 0.7);
+            }
+          }
           a = Math.max(a, r);
         }
         draw(a, b);
       }
+    }
+    if (full) {
+      for (const v of corners.values()) box(shell, v.x, v.z, ceiling / 2, 38, 38, ceiling, 0xffe6bf, 0.72);
     }
     for (const o of s.items) {
       if (Air.sizes[o.t] && !isNode(o.t)) furnish(o);
@@ -276,7 +357,7 @@ function createSpace(canvas, tags, events) {
     services.clear();
     ducts.clear();
     targets.length = paths.length = pins.length = outdoor.length = 0;
-    tags.replaceChildren();
+    tags.replaceChildren(ruler);
     function pin(o, z, name) {
       const el = document.createElement('span');
       el.className = o.t;
@@ -439,7 +520,32 @@ function createSpace(canvas, tags, events) {
     ducts.visible = showPipes;
     project();
   }
+  // Orthographic projection keeps uprights vertical. Measure the actual
+  // leftmost room corner so the dimension follows orbit, pan and zoom.
+  function projectHeight() {
+    ruler.hidden = true;
+    if (!full || !showTags || focusId !== null || !corners.size || !w || !h) return;
+    let anchor,
+      left = Infinity;
+    for (const v of corners.values()) {
+      const x = v.clone().project(camera).x;
+      if (x < left) {
+        left = x;
+        anchor = v;
+      }
+    }
+    const top = ((1 - anchor.clone().setY(s.height).project(camera).y) * h) / 2;
+    const bottom = ((1 - anchor.clone().project(camera).y) * h) / 2;
+    const x = ((left + 1) * w) / 2 - 16;
+    if (bottom - top < 46 || x < 21 || x >= w || top < 0 || bottom > h) return;
+    ruler.style.left = x + 'px';
+    ruler.style.top = top + 'px';
+    ruler.style.height = bottom - top + 'px';
+    ruler.dataset.label = (bottom - top >= 90 ? '净高 ' : '') + Number(s.height.toFixed(1)) + ' mm';
+    ruler.hidden = false;
+  }
   function project() {
+    projectHeight();
     const used = [];
     for (const { el, v, port, id } of pins.slice().sort((a, b) => Number(b.port) - Number(a.port))) {
       const p = v.clone().project(camera);
@@ -474,6 +580,11 @@ function createSpace(canvas, tags, events) {
     camera.updateMatrixWorld();
     project();
   }
+  function frameHeight() {
+    const b = extent(s);
+    center.y = s.height / 2;
+    range = Math.max(5500, b.w * 0.97 + b.d * 0.34, b.d * 1.02 + b.w * 0.28 + s.height * 0.99) * 1.08;
+  }
   function fit() {
     if (focusId !== null) {
       focusId = null;
@@ -481,10 +592,10 @@ function createSpace(canvas, tags, events) {
       dirty = true;
     }
     const b = extent(s);
-    center.set(b.x + b.w / 2, s.height * 0.47, b.y + b.d / 2);
-    range = Math.max(5500, b.w * 0.97 + b.d * 0.34, b.d * 1.02 + b.w * 0.28 + s.height * 0.76) * 1.08;
+    center.set(b.x + b.w / 2, 0, b.y + b.d / 2);
+    frameHeight();
     yaw = -0.32;
-    tilt = 0.89;
+    tilt = 0.74;
     zoom = 1;
     view();
   }
@@ -713,7 +824,9 @@ function createSpace(canvas, tags, events) {
     refresh(state, model, fast = false) {
       s = state;
       m = model;
-      if (!fast || !field) {
+      const resized = lastHeight !== s.height;
+      lastHeight = s.height;
+      if (!fast || !field || resized) {
         architecture();
         field = createField(s);
       }
@@ -722,6 +835,9 @@ function createSpace(canvas, tags, events) {
       if (focusId !== null) {
         if (!s.items.some((o) => o.id === focusId && Air.outside(o.t))) fit();
         else view();
+      } else if (resized) {
+        frameHeight();
+        view();
       }
       dirty = true;
     },
@@ -740,7 +856,8 @@ function createSpace(canvas, tags, events) {
       if (id === 'walls') {
         full = !full;
         architecture();
-        return full ? '剖切墙体' : '完整墙体';
+        projectHeight();
+        return full ? '剖切墙体' : '恢复全高';
       }
       if (id === 'pipes') {
         ducts.visible = showPipes = !showPipes;

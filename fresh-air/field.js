@@ -1,7 +1,7 @@
 /* A coarse 3D potential field plus a spreading jet at each diffuser.
    All dimensions in mm. Display time is accelerated independently of duct sizing. */
 function createField(s) {
-  const { all, extent, clamp, bounds, contains, isPort, home } = Air;
+  const { all, extent, clamp, furnitureBounds, contains, isPort, home } = Air;
   const area = extent(s),
     rooms = all(s, 'room'),
     doors = all(s, 'door');
@@ -20,9 +20,7 @@ function createField(s) {
   const phi = new Float32Array(n),
     src = new Float32Array(n);
   const dirs = [-1, 1, -nx, nx, -plane, plane];
-  const solid = s.items
-    .filter((o) => Air.sizes[o.t] && !Air.isNode(o.t))
-    .map((o) => ({ ...bounds(o), h: o.h }));
+  const solid = s.items.filter((o) => Air.sizes[o.t] && !Air.isNode(o.t)).map(furnitureBounds);
   const beams = all(s, 'beam');
   const idx = (x, y, z) =>
     Math.floor((x - X) / step) + nx * Math.floor((y - Y) / step) + plane * Math.floor(z / step);
@@ -34,7 +32,8 @@ function createField(s) {
   for (let i = 0; i < n; i++) {
     const p = center(i),
       room = rooms.find((r) => contains(r, p));
-    if (!room || p.z > s.height || solid.some((b) => p.z < b.h && contains(b, p))) continue;
+    if (!room || p.z > s.height || solid.some((b) => p.z >= b.bottom && p.z < b.top && contains(b, p)))
+      continue;
     if (beams.some((b) => p.z > s.height - b.h && Air.clip(p, p, b, 0))) continue;
     voxels[i] = room.id;
     active.push(i);

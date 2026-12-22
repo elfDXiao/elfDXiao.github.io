@@ -6,7 +6,7 @@
 <title>全热交换新风仿真 · 地精实验室</title>
 <link rel="icon" href="../img/wow/portraits/lab.jpg">
 <link rel="stylesheet" href="../css/selector-base.css">
-<link rel="stylesheet" href="air.css">
+<link rel="stylesheet" href="air.css?v=walls-cabinets">
 <link rel="stylesheet" href="../css/glass.css">
 <link rel="stylesheet" href="../css/wow.css">
 </head>
@@ -38,7 +38,7 @@
     <div id="controls">
      <button id="play">Ⅱ 暂停</button>
      <select id="speed" aria-label="粒子演示速度"><option value=".4">0.4×</option><option selected value="1">1×</option><option value="2">2×</option></select>
-     <button id="walls">完整墙体</button><button id="pipes">隐藏风管</button><button id="labels">隐藏标注</button>
+     <button id="walls" title="在完整净高与 650 mm 低墙剖视之间切换，仅影响显示">剖切墙体</button><button id="pipes">隐藏风管</button><button id="labels">隐藏标注</button>
     </div>
     <button id="alarm" hidden></button>
     <div id="notice" role="status" hidden></div>
@@ -71,12 +71,14 @@
 <dialog id="manual">
  <form method="dialog"><h2>从户型到气流 <small>GUIDE</small></h2>
  <h3>01　画户型</h3><p>点「新建户型」，在平面拖出多个矩形房间。选中房间可改功能、尺寸或拖右下角调整大小。墙上点放门洞连通房间。拖出梁的起点和终点，填写梁宽和从板底算起的下挂高度。以左上为原点方向，向右、向下为正，尺寸单位为 mm。</p>
+ <p>在「家具与排风」选择地柜、吊柜或书柜，点平面放置后可改宽、深、高并旋转。吊柜用虚线显示，默认柜底离地 1500 mm，净高不足时自动降低初始位置。上下柜重叠时，可在「对象属性」下拉列表中分别选取。气流计算按柜体外轮廓近似遮挡，吊柜下方仍可通风。</p>
  <h3>02　布置设备</h3><p>先放一台全热交换机并填写参数，再放室外取风口和排风口、送风分风箱与回风集风箱，最后在各房放送回风口。勾选自动接管时，新风口接最近的同类箱体，未设箱体时直连主机。可在风口属性里改接。室外口靠近外墙会吸附，请核对位置。主机新接主管按接口直径初始化，已接管道可单独改径。</p>
  <h3>03　自定义布管与过梁</h3><p>选「连风管」，从分风箱拖到送风口，或从集风箱拖到回风口，松手后保留路径转折。也可点起点、各转折点和终点。重新连接风口会替换原支路走线，保留管径等参数。拖管段增加折点，拖折点改线。按 Esc 取消，Delete 删除，Ctrl+Z 撤销。</p>
  <p>新交点用红色标记。松手后可逐处选绕梁端、从梁下绕过或拟打孔送审。选「稍后处理」后可在「检查」页继续。涉及建筑主体或承重结构变动时，须由原设计单位或有相应资质的设计单位提出设计方案，未经确认不得施工。<a href="https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_e42ecef60e9146af83cf9846821fac6c.html" target="_blank" rel="noopener">《建设工程质量管理条例》第十五条</a></p>
  <h3>04　风口高度和气流</h3><p>选中任一风口，可输入中心离地高度或距板底距离。以最后编辑的一项为准，修改板底净高时保留这个基准。室外风帽参考<a href="https://www.lianfengsh.com/page/wqfengmao.htm" target="_blank" rel="noopener">链风外墙风帽</a>，按接管直径绘制通用圆形防雨罩。点击「取风帽」或「排风帽」看特写，点击「返回全屋」恢复。</p>
  <p>选中室内风口，在高度下方切换下送、侧送、下回或侧回。平面角度从右向下顺时针增加。侧回风口从开口所朝方向吸入。拖动风口可调整位置，拖背景旋转、滚轮缩放、右键平移。送风由蓝向青绿扩散，回风由黄向橙红汇集。渐变表示相对位置和流向，不代表温度或浓度。三维粒子采用简化网格示意，剖切不改变流场，不用于评价局部吹风感。</p>
  <h3>05　层高、窗户与卫生间换气扇</h3>
+ <p>3D 默认按「层高 − 楼板厚度」显示从地面到板底的完整墙体。侧面的标尺表示净高。点击「剖切墙体」可临时只看底部 650 mm 的墙体，方便查看家具与气流。点击「恢复全高」还原。剖切不会改变计算高度。</p>
  <p>点画布下方「层高」设置层高与板厚。兼容旧方案时，未记录的板厚按 0 mm 处理，沿用原净高。选择「窗户」点外墙，设置尺寸、窗台、有效开度和附加风压。选择「换气扇」点卫生间，按产品数据填写自由风量、最大静压、管路阻力和转速。画布下方开关控制全部换气扇，每台也可单独开关。</p>
  <p>建议先关窗开扇，再开一扇窗，比较「仿真设置」中的补风量、房间压差和门洞转移风。独立排风不经过换热芯。主机按管网静压上限内的设定风量运行，未将室压反馈到主机风机曲线。全屋换气次数包含窗户和缝隙的室外进风。</p>
  <p>参考 <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 多区气流网络</a>思路，按房间稳态风量平衡求压差。门洞按敞开处理，窗分上下两段计算温差和风压影响。孔口系数假设为 0.62，全屋漏风面积按房间面积分摊。风扇按二次压流曲线估算，停机时视为止回关闭。示例参数需按现场和设备资料校正。</p>
@@ -86,6 +88,6 @@
  <div class="actions"><button class="primary">返回仿真</button></div></form>
 </dialog>
 <script src="../js/lib/three.min.js"></script>
-<script src="model.js"></script><script src="field.js"></script><script src="space.js"></script><script src="plan.js"></script><script src="app.js"></script>
+<script src="model.js?v=walls-cabinets"></script><script src="field.js?v=walls-cabinets"></script><script src="space.js?v=walls-cabinets"></script><script src="plan.js?v=walls-cabinets"></script><script src="app.js?v=walls-cabinets"></script>
 <script src="../js/wow-char.js" data-sect="lab" data-skill-links="site" defer></script>
 </body></html>

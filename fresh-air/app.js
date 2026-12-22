@@ -21,6 +21,7 @@
     clip,
   } = Air;
   const $ = (id) => document.getElementById(id);
+  const isCabinet = (t) => ['wallCab', 'baseCab', 'bookcase'].includes(t);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const icons = {
     window: 'M3 3h18v17H3zM12 3v17M2 22h20M5 6l5 4-5 6M19 6l-5 4 5 6',
@@ -35,6 +36,9 @@
     desk: 'M2 9h20v3H2zm2 3v9m16-9v9M8 3h8v4H8zm4 4v2m2 3v5h6',
     wc: 'M4 4h5v8H4zm1 8h16q0 5-7 6l2 3H7l1-4zM5 7h1',
     closet: 'M4 3h16v18H4zm8 0v18M9 11v3m6-3v3',
+    baseCab: 'M2 7h20v3H2zm2 3v10h16V10m-8 0v10M7 13h2m6 0h2M5 20v2m14-2v2',
+    wallCab: 'M3 3h18v12H3zm9 0v12M9 10v2m6-2v2M3 21h18M5 17v1m14-1v1',
+    bookcase: 'M3 3h18v18H3zM3 12h18M6 6v6m3-7v7m4-6 3 6M7 18h6m-6-3h6m4-1v7',
     unit: 'M2 5h20v14H2zm3 3h6v8H5zm9 1h5m-5 3h5m-5 3h5',
     sb: 'M5 8h14v8H5zm7-6v6M8 16v6m4-6v6m4-6v6',
     rb: 'M5 8h14v8H5zm7 8v6M8 2v6m4-6v6m4-6v6',
@@ -46,7 +50,7 @@
   };
   $('palette').innerHTML = [
     ['户型结构', 'select pan room door window beam'],
-    ['家具与排风', 'bed sofa desk wc closet fan'],
+    ['家具与排风', 'bed sofa desk wc closet bookcase baseCab wallCab fan'],
     ['新风设备', 'unit pipe oa ea sb rb sa ra'],
   ]
     .map(
@@ -175,6 +179,8 @@
         return false;
       if (o.t === 'unit' && (!spec(o, unitSpec) || typeof o.bypass !== 'boolean')) return false;
       if (sizes[o.t] && ![o.w, o.d, o.h].every((v) => num(v, 50, 10000))) return false;
+      if (o.t === 'wallCab' && !num(o.bottom, 0, s.height)) return false;
+      if (isCabinet(o.t) && Air.furnitureBounds(o).top > s.height) return false;
       if (['sb', 'rb'].includes(o.t) && !num(o.ports, 1, 64)) return false;
       if (o.t === 'door' && !num(o.w, 300, 5000)) return false;
       if (
@@ -365,6 +371,9 @@
     ) {
       s = previous;
       notice('窗户需要贴合外墙，已保留原位置。');
+    } else if (s.items.some((o) => isCabinet(o.t) && Air.furnitureBounds(o).top > s.height)) {
+      s = previous;
+      notice('柜顶超出板底净高，请先调整柜高或吊柜离地高度。');
     } else if (!valid(s)) {
       s = previous;
       notice('参数或尺寸无效，请检查输入范围与管道内外径。');
@@ -683,6 +692,7 @@
           pipe: '从分风箱或集风箱拖到相应风口，沿途可转弯 · 也可逐点画管 · Esc 取消',
           window: '点外墙放窗，拖动调整位置。在对象属性中设置窗台高度和开度。',
           fan: '点卫生间放置独立排风扇，设置风量、静压和开关。',
+          wallCab: '点击放置吊柜，在对象属性中设置柜底离地高度。虚线表示悬挂范围。',
           pan: '拖动平移图纸 · 滚轮缩放',
           select: '点选对象修改属性 · 拖动移位 · 选中管道后拖绿色中点改线',
         }[tool] || '在图上点放' + names[tool] + ' · Esc 取消';
@@ -830,6 +840,11 @@
         ['d', '深 mm', 50, 10000],
         ['h', '高 mm', 50, 10000],
       ]);
+    if (t === 'wallCab') html += fields(o, [['bottom', '柜底离地 mm', 0, s.height - o.h]]);
+    if (isCabinet(t)) {
+      const top = Air.furnitureBounds(o).top;
+      html += block('柜顶离地 ' + top + ' mm · 距板底 ' + (s.height - top) + ' mm');
+    }
     if (o.ports) html += fields(o, [['ports', '支路接口数', 1, 64]]);
     if (t === 'door') html += fields(o, [['w', '门洞宽 mm', 300, 5000]]) + note('门洞高度按 2100 mm 模拟。');
     if (t === 'unit')

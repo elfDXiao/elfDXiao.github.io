@@ -153,6 +153,32 @@ function createPlan(svg, events) {
         v +=
           r(a + (w * i) / 3, b, w / 3, d, '#d6b688') +
           line(point(a + (w * i) / 3, b), point(a + (w * (i + 1)) / 3, d / 2), stroke, 12);
+    if (o.t === 'baseCab') {
+      v = r(a, b, w, d, '#ead5ad');
+      for (const side of [-1, 1]) v += r(side * w * 0.25 - w * 0.235, d * 0.28, w * 0.47, d * 0.18, wood);
+    }
+    if (o.t === 'wallCab') {
+      const dash = 'stroke-dasharray="75 36"';
+      v =
+        '<g ' +
+        dash +
+        '>' +
+        rect(a, b, w, d, '#b9e0d75c', '#296e6b', 28) +
+        line(point(a, b), point(0, -b), '#296e6b', 18) +
+        line(point(0, -b), point(-a, b), '#296e6b', 18) +
+        '</g>';
+    }
+    if (o.t === 'bookcase') {
+      const colors = ['#754633', '#64918b', cream, '#aa6c46'];
+      for (let i = 0; i < 9; i++)
+        v += rect(
+          a + w * (0.045 + i * 0.102),
+          b + d * 0.14,
+          w * 0.09,
+          d * (0.6 + 0.08 * (i % 3)),
+          colors[i % 4],
+        );
+    }
     if (o.t === 'desk')
       v += r(-w * 0.24, -d * 0.3, w * 0.48, 70, '#594f3f') + r(-w * 0.16, 10, w * 0.32, 130, cream);
     if (o.t === 'door')
@@ -322,7 +348,9 @@ function createPlan(svg, events) {
         rect(r.x, r.y, r.w, r.d, r.id === selected ? '#f6da94' : c, '#564b3c', Math.max(108, scale * 3)) +
         '</g>';
     }
-    for (const o of s.items.filter((o) => o.t === 'door' || (Air.sizes[o.t] && !isNode(o.t)))) {
+    const furnishings = s.items.filter((o) => o.t === 'door' || (Air.sizes[o.t] && !isNode(o.t)));
+    furnishings.sort((a, b) => Number(a.t === 'wallCab') - Number(b.t === 'wallCab'));
+    for (const o of furnishings) {
       v +=
         frame(o) + '<g transform="translate(' + o.x + ' ' + o.y + ') rotate(' + o.angle + ')">' + furniture(o);
       if (selected === o.id) v += rect(-o.w / 2, -(o.d || 200) / 2, o.w, o.d || 200, 'none', focus, scale * 3);

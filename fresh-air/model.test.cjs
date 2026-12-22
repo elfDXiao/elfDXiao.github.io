@@ -2,6 +2,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { solve, sample, all, empty, add, auto, connect, clip, route } = require('./model.js');
 
+test('upper cabinets leave a gap above the base and share their 3D bounds with the airflow grid', () => {
+  const { furnitureBounds } = require('./model.js');
+  const s = empty();
+  const base = add(s, 'baseCab', 1500, 300);
+  const wall = add(s, 'wallCab', 1500, 175);
+  const books = add(s, 'bookcase', 2000, 1500, { angle: 90 });
+  assert.equal(furnitureBounds(base).bottom, 0);
+  assert.equal(furnitureBounds(wall).bottom - furnitureBounds(base).top, 650);
+  wall.bottom = 1350;
+  assert.equal(furnitureBounds(wall).top, 2050);
+  assert.equal(furnitureBounds(books).w, books.d);
+  assert.equal(furnitureBounds(books).d, books.w);
+  s.height = 2000;
+  assert.equal(furnitureBounds(add(s, 'wallCab', 400, 200)).top, s.height);
+});
+
 test('turning on the separate fan draws make-up air without adding an ERV return', () => {
   const s = sample(),
     fan = all(s, 'fan')[0],
