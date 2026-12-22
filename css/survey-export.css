@@ -17,6 +17,10 @@
   --qd-foot: #888888;
 
   display: block;
+  width: calc(210mm + 36px);
+  transform-origin: top left;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
   margin: 0 auto;
   padding: 18px;
   background: #e9edf1;
@@ -30,14 +34,18 @@
 }
 .quote-doc,
 .quote-doc * { box-sizing: border-box; }
-.quote-doc p { margin: 0; }
 .quote-doc table { border-collapse: collapse; }
 
 .quote-doc.qd-capture { width: 210mm; padding: 0; background: #ffffff; }
 .quote-doc.qd-capture .qd-sheet { margin: 0; box-shadow: none; break-after: auto; }
 
 /* 预览区：去掉站点羊皮纸底色，导出稿周围保持中性灰 */
-body.survey-page #resultSection { background: #eef1f4; }
+body.survey-page #resultSection { background: #eef1f4; scroll-margin-top: var(--nav-h); }
+.survey-preview { max-width: calc(210mm + 36px); margin: auto; overflow: hidden; }
+/* 技能栏浮层超出窄屏时，不扩大整个问卷的视口。 */
+@media screen {
+  body.survey-page main { overflow-x: clip; }
+}
 
 /* ---------- A4 纸面 ---------- */
 .qd-sheet {
@@ -81,6 +89,7 @@ body.survey-page #resultSection { background: #eef1f4; }
 /* ---------- 首页抬头 ---------- */
 .qd-mast { padding-top: 1mm; text-align: center; }
 .qd-title {
+  font-family: inherit;
   color: var(--qd-navy);
   font-size: 17pt;
   font-weight: 700;
@@ -136,7 +145,7 @@ body.survey-page #resultSection { background: #eef1f4; }
 .qd-card-label b { font-size: 8.5pt; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
 .qd-card-label span { margin-top: .3mm; font-family: Helvetica, Arial, sans-serif; font-size: 6.6pt; letter-spacing: .1em; opacity: .78; white-space: nowrap; }
 .qd-card-value { font-size: 9.5pt; font-weight: 600; letter-spacing: .02em; }
-.qd-card-note { font-size: 7.6pt; line-height: 1.45; opacity: .92; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qd-card-note { font-size: 7.6pt; line-height: 1.45; opacity: .92; overflow-wrap: anywhere; text-wrap: balance; }
 
 /* ---------- 章节 ---------- */
 .qd-sec { margin-top: 9mm; }
@@ -261,6 +270,10 @@ body.survey-page #resultSection { background: #eef1f4; }
 /* ---------- 备注 ---------- */
 .qd-notes { margin-top: 9mm; break-inside: avoid; }
 .qd-notes.qd-notes-top { margin-top: 2mm; }
+/* 末页只差少量空间时，收紧行距和节间留白，保留原字号。 */
+.qd-compact .qd-sec:not(.qd-sec-top),
+.qd-compact .qd-notes { margin-top: 5mm; }
+.qd-compact .qd-table tbody td { padding-block: 1.1mm; }
 .qd-notes-title {
   padding-left: .6mm;
   color: var(--qd-navy);
@@ -349,12 +362,13 @@ body.survey-page #resultSection { background: #eef1f4; }
     background: #ffffff !important;
   }
 
+  body.print-doc .survey-preview { height: auto !important; overflow: visible; max-width: none; }
   body.print-doc .quote-doc {
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
     width: 210mm !important;
-    zoom: 1 !important;
+    transform: none !important;
   }
   body.print-doc .qd-sheet {
     margin: 0 !important;

@@ -70,7 +70,10 @@
   function formatAnswer(field, res) {
     if (field.type === 'checkbox') {
       var parts = res.v.slice();
-      if (res.o) parts.push('其他：' + res.o);
+      if (res.o) {
+        parts = parts.filter(function (part) { return part !== '其他'; });
+        parts.push('其他：' + res.o);
+      }
       return parts.join('、');
     }
     if (res.o) return res.v ? res.v + '（' + res.o + '）' : '其他：' + res.o;
@@ -193,13 +196,22 @@
 
   /* ---------- 本地保存 ---------- */
   var saveTimer = null;
+  function saveAnswers() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(allAnswers())); } catch (e) {}
+  }
+
   function scheduleSave() {
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(allAnswers())); } catch (e) {}
+      saveAnswers();
       refreshProgress();
     }, 250);
   }
+  window.addEventListener('pagehide', function () {
+    if (saveTimer) saveAnswers();
+  });
 
   function restore() {
     var saved = null;
@@ -284,28 +296,6 @@
 
   function dash(v) { return v || '—'; }
 
-  function splitLongRows(rows) {
-    var out = [];
-    rows.forEach(function (row) {
-      if (row.a.length <= 1200) { out.push(row); return; }
-      var rest = row.a;
-      var part = 0;
-      while (rest.length > 600) {
-        var cut = rest.lastIndexOf('\n', 600);
-        if (cut < 300) cut = Math.max(
-          rest.lastIndexOf('。', 600), rest.lastIndexOf('；', 600),
-          rest.lastIndexOf('，', 600), rest.lastIndexOf(' ', 600)
-        );
-        if (cut < 300) cut = 600;
-        out.push({ code: row.code, q: row.q + (part ? '（续）' : ''), a: rest.slice(0, cut + 1).trim() });
-        rest = rest.slice(cut + 1).trim();
-        part++;
-      }
-      if (rest) out.push({ code: row.code, q: row.q + (part ? '（续）' : ''), a: rest });
-    });
-    return out;
-  }
-
   function buildDocModel() {
     var no = fmtNo();
     var date = fmtDate();
@@ -315,13 +305,13 @@
     DATA.sections.forEach(function (sec) {
       var rows = [];
       var secTotal = sec.fields.length;
-      sec.fields.forEach(function (f) {
+      sec.fields.forEach(function (f, index) {
         total++;
         var res = collectField(f);
         if (!isAnswered(f, res)) return;
         answered++;
         rows.push({
-          code: sec.no + '-' + (rows.length + 1),
+          code: sec.no + '-' + (index + 1),
           q: f.label,
           a: formatAnswer(f, res)
         });
@@ -335,7 +325,7 @@
         jp: i18n.jp,
         answered: rows.length,
         total: secTotal,
-        rows: splitLongRows(rows)
+        rows: rows
       });
     });
 
@@ -345,7 +335,7 @@
     var layout = rawAnswer('ov_layout');
     var budget = rawAnswer('ov_budget');
     var timeline = rawAnswer('ov_timeline');
-    var propNote = [area, layout].filter(Boolean).join(' · ');
+    var propNote = [area, layout.length > 40 ? '户型详见 01-3' : layout].filter(Boolean).join(' · ');
 
     return {
       no: no,
@@ -368,12 +358,12 @@
         {
           cn: '预算与开工', en: 'BUDGET & TIMELINE',
           value: dash(budget),
-          note: timeline ? timeline + '开工' : '开工时间待定'
+          note: timeline || '开工时间待定'
         }
       ],
       notes: [
         '本表仅记录设计需求与生活习惯，不构成设计合同、报价或工期承诺。',
-        '空白项表示本次未作答；可在后续沟通中补充，补充后建议重新导出最新版本。',
+        '本表仅列出已回答的问题，题号与原问卷一致。补充后请重新导出。',
         '本问卷不收集姓名、电话、地址等个人信息，内容仅保存在填写者本机浏览器中。',
         '编号仅用于区分填写批次，不含个人信息；导出 PDF 后可自行保存、转发或删除。',
         '面积、预算等数字以客户填写为准，现场复核后可能调整。',
@@ -478,19 +468,18 @@
 
   function qdPx(mm) { return mm * 96 / 25.4; }
 
-  function qdApplyZoom() {
-    if (!docEl) return;
-    docEl.style.zoom = '1';
+  function scalePreview() {
+    if (resultView.hidden) return;
     var host = docEl.parentElement;
-    if (!host) return;
-    var z = Math.min(1, (host.clientWidth - 2) / (qdPx(210) + 36));
-    if (!isFinite(z) || z <= 0) z = 1;
-    if (z < 1) docEl.style.zoom = Math.max(0.28, z).toFixed(4);
+    // 只缩放已排好的纸张。CSS zoom 会改变字体和边框取整，导致手机预览多出几行。
+    var scale = Math.min(1, host.clientWidth / docEl.offsetWidth);
+    docEl.style.transform = 'scale(' + scale + ')';
+    host.style.height = Math.ceil(docEl.offsetHeight * scale) + 'px';
   }
 
   function renderQuoteDoc(model) {
     docEl.innerHTML = '';
-    docEl.style.zoom = '1';
+    docEl.style.transform = '';
 
     var pageNo = 0;
     var body = null;
@@ -505,16 +494,25 @@
       if (pageNo > 1) body.appendChild(qdRunhead());
     }
 
-    function contentHeight() {
-      var last = body.lastElementChild;
-      if (!last) return 0;
-      return last.getBoundingClientRect().bottom - body.getBoundingClientRect().top;
+    function fits() {
+      return body.lastElementChild.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom - 2;
     }
 
-    function fits(extra) {
-      // 注意：.qd-body 有固定高度 + overflow:hidden，scrollHeight 会被钳到 clientHeight，
-      // 不能用它判断“还能不能再放一行”；必须量最后一个子元素的真实底边。
-      return contentHeight() + (extra || 0) <= body.clientHeight + 1;
+    // 用实际列宽、换行和行高二分查找能放下的文本，避免在字符中间断开。
+    function fitPrefix(cell, answer) {
+      var chars = Array.from(answer);
+      var low = 0, high = chars.length - 1;
+      while (low < high) {
+        var mid = Math.ceil((low + high) / 2);
+        cell.textContent = chars.slice(0, mid).join('');
+        if (fits()) low = mid;
+        else high = mid - 1;
+      }
+      var cut = low;
+      while (cut > low * 0.85 && !/[\n。！？；， ]/.test(chars[cut - 1])) cut--;
+      if (cut <= low * 0.85) cut = low;
+      cell.textContent = chars.slice(0, cut).join('');
+      return cell.textContent.length;
     }
 
     newPage();
@@ -539,46 +537,42 @@
         }
 
         startFragment(false);
-        if (!fits()) {
-          wrap.remove();
-          newPage();
-          startFragment(false);
-        }
-
         sec.rows.forEach(function (row, ri) {
           var last = ri === sec.rows.length - 1;
-          var reserve = last ? qdPx(8.6) : 0;
-          var tr = qdRow(row);
-          tbody.appendChild(tr);
-          if (!fits(reserve)) {
-            tr.remove();
-            if (!tbody.children.length) {
-              wrap.remove();
-              newPage();
-              startFragment(ri > 0);
-              tbody.appendChild(tr);
-            } else {
-              newPage();
-              startFragment(true);
-              tbody.appendChild(tr);
+          var remaining = row.a;
+          var continued = false;
+          while (remaining) {
+            var tr = qdRow({ code: row.code, q: row.q + (continued ? '（续）' : ''), a: remaining });
+            tbody.appendChild(tr);
+            // 小计和最后一行一起测量，避免单独生成一页空表头和小计。
+            var subtotal = last ? qdSubtotal(sec) : null;
+            if (subtotal) wrap.appendChild(subtotal);
+            if (fits()) break;
+            // 短回答整行移到下一页，长回答按本页剩余空间拆分。
+            var cut = 0;
+            if (tr.offsetHeight > body.clientHeight / 2) {
+              cut = fitPrefix(tr.lastElementChild, remaining);
             }
+            if (subtotal) subtotal.remove();
+            if (cut) {
+              remaining = remaining.slice(cut);
+              continued = true;
+            } else {
+              tr.remove();
+              if (!tbody.children.length) wrap.remove();
+            }
+            newPage();
+            startFragment(ri > 0 || continued);
           }
         });
-
-        wrap.appendChild(qdSubtotal(sec));
-        if (!fits()) {
-          var band = wrap.querySelector('.qd-subtotal');
-          if (band) band.remove();
-          newPage();
-          startFragment(true);
-          wrap.appendChild(qdSubtotal(sec));
-        }
       });
     }
 
     var notes = qdNotes(model);
     body.appendChild(notes);
+    if (!fits()) body.classList.add('qd-compact');
     if (!fits()) {
+      body.classList.remove('qd-compact');
       notes.remove();
       newPage();
       notes.classList.add('qd-notes-top');
@@ -595,7 +589,7 @@
       }
     }
 
-    qdApplyZoom();
+    scalePreview();
   }
 
   function buildPlainText() {
@@ -617,6 +611,10 @@
     return lines.join('\n');
   }
 
+  function usePrintDialog() {
+    return !/MicroMessenger/i.test(navigator.userAgent || '') && typeof window.print === 'function';
+  }
+
   function showResult() {
     var model = buildDocModel();
     docNo = model.no;
@@ -624,15 +622,17 @@
     wizardView.hidden = true;
     resultView.hidden = false;
     renderQuoteDoc(model);
-    resultTip.textContent = '请先预览；确认后点击「导出 PDF」，在打印窗口选择「另存为 PDF」即可。';
+    resultTip.textContent = usePrintDialog()
+      ? '请先预览。点击「导出 PDF」后选择「另存为 PDF」，使用 A4 纵向、默认缩放，关闭浏览器页眉和页脚。'
+      : '请先预览。点击「导出 PDF」后会直接生成文件，请保持页面打开。';
     resultTip.className = 'result-tip no-print ok';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    resultView.scrollIntoView({ behavior: 'smooth' });
   }
 
   function showWizard() {
     resultView.hidden = true;
     wizardView.hidden = false;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToPanel();
   }
 
   /* ---------- 复制文本 ---------- */
@@ -678,23 +678,23 @@
       tip.className = 'form-tip err';
       return;
     }
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(allAnswers())); } catch (err) {}
+    saveAnswers();
     showResult();
   });
 
   document.getElementById('btnBack').addEventListener('click', showWizard);
   document.getElementById('btnReset').addEventListener('click', function () {
+    clearTimeout(saveTimer);
+    saveTimer = null;
     try {
       localStorage.removeItem(STORE_KEY);
       localStorage.removeItem(STORE_KEY + '_step');
     } catch (e) {}
     location.reload();
   });
-  document.getElementById('btnExportPdf').addEventListener('click', function () {
-    var isWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
-
+  document.getElementById('btnExportPdf').addEventListener('click', async function () {
     // 桌面 / 普通手机浏览器：走系统打印，输出矢量 PDF（文字可选中、放大不糊）
-    if (!isWeChat && typeof window.print === 'function') {
+    if (usePrintDialog()) {
       resultTip.textContent = '已打开打印窗口，请把「目标打印机」选为「另存为 PDF」。';
       resultTip.className = 'result-tip no-print ok';
       document.body.classList.add('print-doc');
@@ -710,14 +710,7 @@
     }
     resultTip.textContent = '正在生成 PDF；如未自动下载，请点右上角「···」→「在浏览器中打开」后重试。';
     resultTip.className = 'result-tip no-print ok';
-    var prevZoom = docEl.style.zoom;
-    docEl.style.zoom = '1';
-    docEl.classList.add('qd-capture');
-    var restoreZoom = function () {
-      docEl.classList.remove('qd-capture');
-      docEl.style.zoom = prevZoom || '';
-      qdApplyZoom();
-    };
+    this.disabled = true;
     var pdfOpt = {
       margin: 0,
       image: { type: 'jpeg', quality: 0.95 },
@@ -726,39 +719,34 @@
       pagebreak: { mode: [] }
     };
     var filename = '全案设计客户需求调查-' + String(docNo || '').replace('#', '') + '.pdf';
-    var sheets = docEl.querySelectorAll('.qd-sheet');
-    var failPdf = function () {
-      restoreZoom();
-      resultTip.textContent = 'PDF 生成失败，请刷新重试，或先使用「复制文本」。';
-      resultTip.className = 'result-tip no-print err';
-    };
-    var donePdf = function () {
-      restoreZoom();
+    try {
+      var sheets = docEl.querySelectorAll('.qd-sheet');
+      var pdf;
+      for (var i = 0; i < sheets.length; i++) {
+        // html2pdf 会把源节点复制到 body 下，必须保留 .quote-doc 的字体、颜色变量和表格规则。
+        var page = qdEl('article', 'quote-doc qd-capture');
+        page.appendChild(sheets[i].cloneNode(true));
+        var worker = window.html2pdf().set(pdfOpt).from(page);
+        if (!pdf) {
+          pdf = await worker.toPdf().get('pdf');
+          // 像素取整可能让 html2pdf 给第一张 A4 追加一张空白页。
+          while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+        } else {
+          var canvas = await worker.toCanvas().get('canvas');
+          pdf.addPage();
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+          canvas.width = canvas.height = 0;
+        }
+      }
+      pdf.save(filename);
       resultTip.textContent = 'PDF 已生成下载，请查收（下载目录或浏览器下载栏）。';
       resultTip.className = 'result-tip no-print ok';
-    };
-    if (!sheets.length) { failPdf(); return; }
-    // 微信里不用 html2pdf 整篇分页（会产生空白页）：逐张 A4 截图，再手工拼进同一个 PDF。
-    window.html2pdf().set(pdfOpt).from(sheets[0]).toPdf().get('pdf').then(function (pdf) {
-      // 单张 297mm 高的截图会被 html2pdf 多补一张空白页，先删掉
-      while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
-      var idx = 1;
-      var nextSheet = function () {
-        if (idx >= sheets.length) {
-          pdf.save(filename);
-          donePdf();
-          return;
-        }
-        window.html2pdf().set(pdfOpt).from(sheets[idx]).toCanvas().get('canvas').then(function (canvas) {
-          var img = canvas.toDataURL('image/jpeg', 0.95);
-          pdf.addPage();
-          pdf.addImage(img, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-          idx++;
-          nextSheet();
-        }, failPdf);
-      };
-      nextSheet();
-    }, failPdf);
+    } catch (err) {
+      resultTip.textContent = 'PDF 生成失败，请刷新重试，或先使用「复制文本」。';
+      resultTip.className = 'result-tip no-print err';
+    } finally {
+      this.disabled = false;
+    }
   });
   var btnCopy = document.getElementById('btnCopy');
   if (btnCopy) btnCopy.addEventListener('click', copyText);
@@ -771,11 +759,11 @@
   });
   window.addEventListener('afterprint', function () {
     document.body.classList.remove('print-doc');
-    qdApplyZoom();
+    scalePreview();
   });
   window.addEventListener('resize', function () {
     if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(qdApplyZoom, 160);
+    resizeTimer = setTimeout(scalePreview, 160);
   });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(function () {
