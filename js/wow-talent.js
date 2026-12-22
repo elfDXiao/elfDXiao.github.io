@@ -49,7 +49,9 @@
     {
       id: 'hvac', name: '暖通空调', en: 'HVAC', icon: 'hvac',
       talents: [
-        { row: 0, col: 1, pips: [0, 3] },
+        { row: 0, col: 1, pips: [1, 3], st: 'beta', n: '全热交换新风仿真', ic: 'fresh',
+          href: 'fresh-air/index.html',
+          d: '画户型、标梁、布置主机与分风箱，自定义管路。在三维空间拖动风口，观察送回风粒子与换热估算。' },
         { row: 1, col: 0, par: 0, pips: [0, 2] },
         { row: 1, col: 1, par: 0, pips: [0, 3] },
         { row: 1, col: 2, par: 0, pips: [0, 2] },

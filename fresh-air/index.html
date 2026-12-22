@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全热交换新风仿真 · 地精实验室</title>
+<link rel="icon" href="../img/wow/portraits/lab.jpg">
+<link rel="stylesheet" href="../css/selector-base.css">
+<link rel="stylesheet" href="air.css">
+<link rel="stylesheet" href="../css/glass.css">
+<link rel="stylesheet" href="../css/wow.css">
+</head>
+<body class="air">
+<header class="mast">
+ <a href="../lab.html" class="back">‹　地精实验室</a>
+ <div class="title"><i></i><div><h1>全热交换新风仿真</h1><small>ENERGY RECOVERY VENTILATION　·　V1.0</small></div></div>
+ <nav><button id="blank">新建户型</button><button id="example">示例</button><button id="import">导入</button><input type="file" accept=".json" hidden id="upload"><button id="save">保存方案</button><button id="help">使用说明</button></nav>
+</header>
+<main>
+ <div class="work">
+  <aside id="tools" class="panel">
+   <h2>绘制工具 <small>TOOLS</small></h2>
+   <div id="palette"></div>
+   <label class="check"><input id="auto" type="checkbox" checked> 放置时自动接管</label>
+  </aside>
+  <section class="panel stage">
+   <div class="strip">
+    <div class="group"><button id="plan">平面布置</button><button id="space">3D 气流</button></div>
+    <span id="summary"></span>
+    <div class="group"><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="less" aria-label="缩小">−</button><button id="more" aria-label="放大">＋</button><button id="fit">居中</button><button id="expand">放大视图</button></div>
+   </div>
+   <div id="stage">
+    <svg id="drawing" xmlns="http://www.w3.org/2000/svg" aria-label="户型绘图区域"></svg>
+    <canvas id="scene" aria-label="三维新风粒子仿真"></canvas>
+    <div id="tags"></div>
+    <div id="legend"><span>送风</span><span>回风</span><span>结构梁</span></div>
+    <div id="hoodViews" hidden><button id="intakeView">取风帽</button><button id="exhaustView">排风帽</button><button id="overview" hidden>返回全屋</button></div>
+    <div id="controls">
+     <button id="play">Ⅱ 暂停</button>
+     <select id="speed" aria-label="粒子演示速度"><option value=".4">0.4×</option><option selected value="1">1×</option><option value="2">2×</option></select>
+     <button id="walls">完整墙体</button><button id="pipes">隐藏风管</button><button id="labels">隐藏标注</button>
+    </div>
+    <button id="alarm" hidden></button>
+    <div id="notice" role="status" hidden></div>
+   </div>
+   <div id="climate"></div>
+   <div id="guide"></div>
+   <div id="stats"></div>
+  </section>
+  <aside class="panel" id="side">
+   <div class="tabs"><button data-tab="prop">对象属性</button><button data-tab="sim">仿真设置</button><button data-tab="check">检查</button></div>
+   <div id="details"></div>
+  </aside>
+ </div>
+ <footer><span id="status"></span><span>粒子按加速的简化流场演示，仅用于方案比较。开孔及施工需专业复核。</span></footer>
+</main>
+<dialog id="crossings">
+  <h2>风管遇梁，怎么通过？</h2>
+  <p>图中已标出交叉点。拟打孔只作送审标记，未经结构设计复核确认不得开孔。</p>
+  <div id="choices"></div>
+  <div class="actions"><button id="later">稍后处理</button><button class="primary" id="applyCross">应用选择</button></div>
+</dialog>
+<dialog id="machine">
+ <form id="params">
+  <h2>新风机参数 <small>ERV</small></h2>
+  <p>请按同一运行档位的厂家性能表填写。带 * 的项目必填，不能用全热效率代替潜热效率。</p>
+  <div id="machineFields"></div>
+  <div class="actions"><button type="button" id="cancel">取消</button><button class="primary" type="submit">确认放置</button></div>
+ </form>
+</dialog>
+<dialog id="manual">
+ <form method="dialog"><h2>从户型到气流 <small>GUIDE</small></h2>
+ <h3>01　画户型</h3><p>点「新建户型」，在平面拖出多个矩形房间。选中房间可改功能、尺寸或拖右下角调整大小。墙上点放门洞连通房间。拖出梁的起点和终点，填写梁宽和从板底算起的下挂高度。以左上为原点方向，向右、向下为正，尺寸单位为 mm。</p>
+ <h3>02　布置设备</h3><p>先放一台全热交换机并填写参数，再放室外取风口和排风口、送风分风箱与回风集风箱，最后在各房放送回风口。勾选自动接管时，新风口接最近的同类箱体，未设箱体时直连主机。可在风口属性里改接。室外口靠近外墙会吸附，请核对位置。主机新接主管按接口直径初始化，已接管道可单独改径。</p>
+ <h3>03　自定义布管与过梁</h3><p>选「连风管」，从分风箱拖到送风口，或从集风箱拖到回风口，松手后保留路径转折。也可点起点、各转折点和终点。重新连接风口会替换原支路走线，保留管径等参数。拖管段增加折点，拖折点改线。按 Esc 取消，Delete 删除，Ctrl+Z 撤销。</p>
+ <p>新交点用红色标记。松手后可逐处选绕梁端、从梁下绕过或拟打孔送审。选「稍后处理」后可在「检查」页继续。涉及建筑主体或承重结构变动时，须由原设计单位或有相应资质的设计单位提出设计方案，未经确认不得施工。<a href="https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_e42ecef60e9146af83cf9846821fac6c.html" target="_blank" rel="noopener">《建设工程质量管理条例》第十五条</a></p>
+ <h3>04　风口高度和气流</h3><p>选中任一风口，可输入中心离地高度或距板底距离。以最后编辑的一项为准，修改板底净高时保留这个基准。室外风帽参考<a href="https://www.lianfengsh.com/page/wqfengmao.htm" target="_blank" rel="noopener">链风外墙风帽</a>，按接管直径绘制通用圆形防雨罩。点击「取风帽」或「排风帽」看特写，点击「返回全屋」恢复。</p>
+ <p>选中室内风口，在高度下方切换下送、侧送、下回或侧回。平面角度从右向下顺时针增加。侧回风口从开口所朝方向吸入。拖动风口可调整位置，拖背景旋转、滚轮缩放、右键平移。送风由蓝向青绿扩散，回风由黄向橙红汇集。渐变表示相对位置和流向，不代表温度或浓度。三维粒子采用简化网格示意，剖切不改变流场，不用于评价局部吹风感。</p>
+ <h3>05　层高、窗户与卫生间换气扇</h3>
+ <p>点画布下方「层高」设置层高与板厚。兼容旧方案时，未记录的板厚按 0 mm 处理，沿用原净高。选择「窗户」点外墙，设置尺寸、窗台、有效开度和附加风压。选择「换气扇」点卫生间，按产品数据填写自由风量、最大静压、管路阻力和转速。画布下方开关控制全部换气扇，每台也可单独开关。</p>
+ <p>建议先关窗开扇，再开一扇窗，比较「仿真设置」中的补风量、房间压差和门洞转移风。独立排风不经过换热芯。主机按管网静压上限内的设定风量运行，未将室压反馈到主机风机曲线。全屋换气次数包含窗户和缝隙的室外进风。</p>
+ <p>参考 <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 多区气流网络</a>思路，按房间稳态风量平衡求压差。门洞按敞开处理，窗分上下两段计算温差和风压影响。孔口系数假设为 0.62，全屋漏风面积按房间面积分摊。风扇按二次压流曲线估算，停机时视为止回关闭。示例参数需按现场和设备资料校正。</p>
+ <h3>计算与参考</h3><p>以接通风口的配风权重分摊每侧目标风量。假定支路调平，按各路径 Σ(fL/D + K)ρv²/2 估算阻力，ρ 取 1.2 kg/m³。若最不利路径压损超过设定静压，按平方根比例缩减整侧风量。未拟合真实风机曲线。管长按设备中心线计，包含梁下绕行及风口高差产生的竖向管段，未计施工余量。</p>
+ <p>室内等同于回风状态，按标准大气压、等密度及恒定效率，由较小风量与送风量之比修正温差和含湿量差，估算送风温湿度与新风焓差功率。未计凝结、结霜、风机温升或漏风。额外铭牌信息只作记录。</p>
+ <p>管材参考 <a href="https://www.lianfengsh.com/product/36" target="_blank" rel="noopener">上海链风莫奈 HDPE 管</a> 与 <a href="https://www.lianfengsh.com/page/PEanzhuang.htm" target="_blank" rel="noopener">PE 管工艺</a>。内径、阻力系数、预留量均为可改的演示假设，请按实际配件校正。计算参考 <a href="https://bigladdersoftware.com/epx/docs/22-1/engineering-reference/heat-exchangers.html" target="_blank" rel="noopener">EnergyPlus 换热器模型</a> 和 <a href="https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch21/F25_Ch21_ip.aspx" target="_blank" rel="noopener">ASHRAE 风管设计</a>。</p>
+ <div class="actions"><button class="primary">返回仿真</button></div></form>
+</dialog>
+<script src="../js/lib/three.min.js"></script>
+<script src="model.js"></script><script src="field.js"></script><script src="space.js"></script><script src="plan.js"></script><script src="app.js"></script>
+<script src="../js/wow-char.js" data-sect="lab" data-skill-links="site" defer></script>
+</body></html>
