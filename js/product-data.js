@@ -12,6 +12,7 @@ window.PRODUCT_DATA = [
   { id: 'p21', cat: '卫浴系统', name: 'TOTO 整体淋浴房产品手册', brand: 'TOTO', hue: 155, cover: 'assets/img/covers/toto-shower-cover-2612.jpg', link: 'https://pan.baidu.com/s/1kE0_BodV8Vk0ntrNkBGQcA?pwd=gnw9', linkNote: '提取码：gnw9' },
   { id: 'p22', cat: '厨房系统', name: 'Cleanup STEDIA 系统厨房产品手册（2026.10 价格修订版）', brand: 'Cleanup', hue: 30, cover: 'assets/img/covers/stedia-cover-2610.jpg', link: 'https://pan.baidu.com/s/1i4icnmy_2O_-bW62ge2pdQ?pwd=2c6b', linkNote: '提取码：2c6b' },
   { id: 'p25', cat: '厨房系统', name: 'Cleanup CENTRO 系统厨房产品手册（2026.10 价格修订版）', note: '202610cleanupcentro系列_unlocked.pdf クリナップ セントロ', brand: 'Cleanup', hue: 30, cover: 'assets/img/covers/centro-cover-2610.jpg', link: 'https://pan.baidu.com/s/1qcQUPEnyZyizY5fId-YcPg?pwd=86x3', linkNote: '提取码：86x3' },
+  { id: 'p26', cat: '厨房系统', name: 'Takara Standard 系统厨房合集 · LEMURE / Treasia / Edel / Refit（2026.09 版）', note: '201610takara厨房合集_unlocked.pdf タカラスタンダード レミュー トレーシア エーデル リフィット 珐琅 搪瓷 琺瑯', brand: 'Takara Standard', hue: 30, cover: 'assets/img/covers/takara-kitchen-2609.jpg', link: 'https://pan.baidu.com/s/1kg874SJ16iLNkYsKNirbTA?pwd=4d5e', linkNote: '提取码：4d5e' },
   { id: 'p23', cat: '卫浴系统', name: '松下 Oflora 系列整体浴室产品手册', brand: 'Panasonic', hue: 155, cover: 'assets/img/covers/oflora-cover.jpg', file: 'assets/pdf/松下Oflora系列整体浴室.pdf' },
   { id: 'p24', cat: '卫浴系统', name: 'Takara Standard Predencia 系列整体浴室产品手册', brand: 'Takara Standard', hue: 35, cover: 'assets/img/covers/predencia-cover.jpg', file: 'assets/pdf/TAKARA_STANDARD_プレデンシア整体浴室.pdf' }
 ];
