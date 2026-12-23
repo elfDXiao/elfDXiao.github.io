@@ -63,7 +63,7 @@
       id: 'sound', name: '声环境', en: 'ACOUSTICS', icon: 'sound',
       talents: [
         { row: 0, col: 1, pips: [1, 3], st: 'live', n: '室内声环境仿真', ic: 'sound',
-          href: 'indoor-sound-sim-lite-v1.0.html', img: 'img/wow/talent-sound.png',
+          href: 'indoor-sound-sim-lite-v1.0.html', img: 'img/wow/talent-sound.svg',
           d: '楼上卧室/客厅/乐器房/儿童房四类声源，剖面动画演示撞击与空气声传递，源头与受体治理实时对比。' },
         { row: 1, col: 0, par: 0, pips: [0, 2] },
         { row: 1, col: 2, par: 0, pips: [0, 2] },
@@ -75,7 +75,7 @@
       id: 'elec', name: '电器', en: 'ELECTRICAL', icon: 'elec',
       talents: [
         { row: 0, col: 0, pips: [1, 2], st: 'live', n: '油烟机排烟仿真 V2.0', ic: 'hood',
-          href: 'hood-sim-v2.0.html', img: 'img/wow/talent-hood.png',
+          href: 'hood-sim-v2.0.html', img: 'img/wow/talent-hood.svg',
           d: 'Blender 渲染剖面厨房：日式三眼灶/中式双眼、三种罩机、左右拢烟墙、机器深度与颠锅抛烟，拉格朗日烟气粒子实时演示捕集率与逃逸去向。' },
         { row: 0, col: 2, pips: [0, 3] },
         { row: 1, col: 1, par: 0, pips: [0, 2] },

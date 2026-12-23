@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>油烟机排烟仿真</title>
+  <defs>
+    <radialGradient id="air">
+      <stop stop-color="#49bfb4"/>
+      <stop offset="1" stop-color="#0b242b"/>
+    </radialGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#ffedac"/>
+      <stop offset="1" stop-color="#a35022"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" fill="url(#air)"/>
+  <g fill="url(#brass)" stroke="#381d0f" stroke-width="3" stroke-linejoin="round">
+    <path d="M34 5h28v19H34Z"/>
+    <path d="M32 20h32l25 15H7Z"/>
+    <path d="M5 35h86v11H5Z"/>
+    <path d="M67 74 88 64l3 6-23 11Z"/>
+    <path d="M15 72h58q-6 17-29 17T15 72Z"/>
+  </g>
+  <path d="M65 40.5h4m6 0h4" stroke="#381d0f" stroke-width="3" stroke-linecap="round"/>
+  <path d="M28 66c-2-7 8-8 7-15m10 15c-4-7 6-8 3-15m14 15c3-7-5-9-1-15" fill="none" stroke="#e5ffe3" stroke-width="4" stroke-linecap="round"/>
+</svg>

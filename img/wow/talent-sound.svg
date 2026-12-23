@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>室内声环境仿真</title>
+  <defs>
+    <radialGradient id="room">
+      <stop stop-color="#49bfb4"/>
+      <stop offset="1" stop-color="#0b242b"/>
+    </radialGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#ffedac"/>
+      <stop offset="1" stop-color="#a35022"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" fill="url(#room)"/>
+  <g fill="url(#brass)" stroke="#381d0f" stroke-width="3" stroke-linejoin="round">
+    <path d="M10 34h10v42h56V34h10v52H10Z"/>
+    <path d="M3 33 48 6l45 27-5 9-40-24L8 42Z"/>
+    <path d="M26 47h9l14-11v34L35 59h-9Z"/>
+    <path d="M35 47v12"/>
+  </g>
+  <path d="M56 46q6 7 0 14m7-21q13 14 0 28" fill="none" stroke="#e5ffe3" stroke-width="4" stroke-linecap="round"/>
+</svg>
