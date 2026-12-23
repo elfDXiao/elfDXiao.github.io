@@ -228,6 +228,11 @@ function createSpace(canvas, tags, events) {
             const left = Math.max(l, a),
               right = Math.min(r, b);
             draw(left, right, 2100);
+            if (o.closed) {
+              const z = o.undercut ?? 12,
+                top = Math.min(2100, cut);
+              segment(shell, p(left), p(right), 46, top - z, (top + z) / 2, 0x98673c, full ? 0.8 : 1);
+            }
             if (full) {
               const doorTop = Math.min(2100, ceiling);
               for (const t of [left, right]) {
@@ -371,7 +376,8 @@ function createSpace(canvas, tags, events) {
       transfers.push({
         x: o.x,
         y: o.y,
-        z: 960,
+        z: o.closed ? (o.undercut ?? 12) / 2 : 960,
+        spread: o.closed ? (o.undercut ?? 12) * 0.32 : 380,
         q,
         dx: o.angle % 180 ? 1 : 0,
         dy: o.angle % 180 ? 0 : 1,
@@ -680,7 +686,7 @@ function createSpace(canvas, tags, events) {
             cross = (((i * 0.447) % 1) - 0.5) * v.width;
           const x = v.x + along * v.dx - cross * v.dy,
             y = v.y + along * v.dy + cross * v.dx;
-          const z = v.z + Math.cos(i * 8.1) * (v.door ? 380 : 65);
+          const z = v.z + Math.cos(i * 8.1) * (v.spread ?? 65);
           const tone = v.door ? 0.35 + 0.27 * t : sign > 0 ? 0.42 * (1 - t) : 0.57 + 0.43 * t;
           dots.add(x, y, z, tone);
           tails.add(x, y, z, tone);

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const read = (rel) => fs.readFileSync(path.resolve(__dirname, rel.split('?')[0]), 'utf8');
-const output = path.resolve(__dirname, '../../output/全热交换新风仿真-V1.0.html');
+const output = path.resolve(__dirname, '../../output/全热交换新风仿真-V1.1.html');
 let page = read('index.html')
   .replace(/<link rel="icon".*?>/, '<link rel="icon" href="data:,">')
   .replace(/<script src="\.\.\/js\/wow-char\.js".*?<\/script>/, '')
@@ -36,4 +36,6 @@ page = page.replace(
 );
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, page);
+// Preserve the existing local shortcut used by the original standalone release.
+fs.writeFileSync(path.join(path.dirname(output), '全热交换新风仿真-V1.0.html'), page);
 console.log(output);

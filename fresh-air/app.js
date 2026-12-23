@@ -139,6 +139,7 @@
     )
       return false;
     if (!num(s.slab ?? 0, 0, 1000) || !num(s.leakage ?? 100, 1, 5000)) return false;
+    if (!num(s.run ?? 100, 0, 100) || !Study.valid(s)) return false;
     const ids = new Set(),
       test = empty();
     for (const o of s.items) {
@@ -183,6 +184,11 @@
       if (isCabinet(o.t) && Air.furnitureBounds(o).top > s.height) return false;
       if (['sb', 'rb'].includes(o.t) && !num(o.ports, 1, 64)) return false;
       if (o.t === 'door' && !num(o.w, 300, 5000)) return false;
+      if (
+        o.t === 'door' &&
+        (!num(o.undercut ?? 12, 0, 100) || (o.closed !== undefined && typeof o.closed !== 'boolean'))
+      )
+        return false;
       if (
         o.t === 'window' &&
         (![0, 90].includes(o.angle) ||
@@ -846,7 +852,19 @@
       html += block('柜顶离地 ' + top + ' mm · 距板底 ' + (s.height - top) + ' mm');
     }
     if (o.ports) html += fields(o, [['ports', '支路接口数', 1, 64]]);
-    if (t === 'door') html += fields(o, [['w', '门洞宽 mm', 300, 5000]]) + note('门洞高度按 2100 mm 模拟。');
+    if (t === 'door')
+      html +=
+        fields({ undercut: 12, ...o }, [
+          ['w', '门洞宽 mm', 300, 5000],
+          ['undercut', '门底缝 mm', 0, 100],
+        ]) +
+        act('door', o.closed ? '已关闭 · 打开门' : '已敞开 · 关上门') +
+        note('开门按门洞计算，关门仅计门底缝。门洞高度取 2100 mm 或实际净高中的较小值。') +
+        block(
+          m.balance.doors[o.id] == null
+            ? '未连通两个室内房间'
+            : '门间净流量 ' + Math.abs(m.balance.doors[o.id]).toFixed(1) + ' m³/h',
+        );
     if (t === 'unit')
       html +=
         block(
@@ -1057,22 +1075,25 @@
           act('bypass', u.bypass ? '恢复换热' : '切换旁通', u.bypass ? 'primary' : '') +
           '</div>',
       );
-      if (heat)
+      if (heat) h += Review.core(m);
+      else
         h +=
-          '<div class="block"><b class="teal">' +
-          (u.bypass ? '旁通' : '换热') +
-          '后送风　' +
-          heat.t.toFixed(1) +
-          ' °C　' +
-          heat.rh.toFixed(0) +
-          '% RH</b>新风' +
-          (heat.kw > 0 ? '增焓' : '降焓') +
-          '功率　' +
-          Math.abs(heat.kw).toFixed(2) +
-          ' kW' +
-          (heat.wet ? '<br>可能凝结，请另行校核' : '') +
-          '</div>';
-      else h += warn('需同时接通取风、送风、回风和排风，才能计算换热。');
+          s.run === 0
+            ? block('主机已停机，仍计算门窗、缝隙与独立排风。')
+            : warn('需同时接通取风、送风、回风和排风，才能计算换热。');
+      h +=
+        '<div class="operation"><label>目标风量比例 % <input type="number" min="0" max="100" data-field="run" step="any" value="' +
+        (s.run ?? 100) +
+        '"></label>' +
+        act('power', s.run === 0 ? '恢复运行' : '停机') +
+        '</div>';
+      h +=
+        note('按铭牌设定风量同比调整送、回风，仍受设定静压上限约束。') +
+        '<div class="actions seasons">' +
+        act('summer', '夏季示例') +
+        act('winter', '冬季示例') +
+        act('study', '比较居住方案', 'primary') +
+        '</div>';
     } else h += note('请在图上点放新风机，按设备性能表输入参数。');
     const b = m.balance;
     h +=
@@ -1359,6 +1380,10 @@
       show('check');
       return;
     }
+    if (key === 'study') {
+      $('study').click();
+      return;
+    }
     if (key === 'unit') {
       machine(m.u);
       return;
@@ -1372,6 +1397,10 @@
       return;
     }
     begin();
+    if (key === 'door') o.closed = !o.closed;
+    if (key === 'power') s.run = s.run === 0 ? 100 : 0;
+    if (key === 'summer') Object.assign(s, { outT: 34, outRH: 68, inT: 26, inRH: 50 });
+    if (key === 'winter') Object.assign(s, { outT: 0, outRH: 55, inT: 20, inRH: 45 });
     if (key === 'rotate') o.angle = (o.angle + 90) % 360;
     if (key === 'popBend') {
       o.v.pop();
@@ -1431,6 +1460,26 @@
     reveal();
   };
   $('help').onclick = () => $('manual').showModal();
+  const review = Review.create(esc, (next) => {
+    if (!valid(next)) return false;
+    begin();
+    s = next;
+    selected = null;
+    tab = 'sim';
+    end(false);
+    $('side').scrollTop = 0;
+    notice('已应用推演设置，可撤销返回原方案');
+    return true;
+  });
+  $('study').onclick = () => {
+    if (!m.rooms.length) return notice('先画出房间，再推演居住场景。');
+    if (m.rooms.length > 80) return notice('单次居住推演支持 80 个房间以内的户型。');
+    if (three) space.visible(false);
+    review(s);
+  };
+  $('living').addEventListener('close', () => {
+    if (three) space.visible(true);
+  });
   $('fit').onclick = () => {
     fit();
     panels();

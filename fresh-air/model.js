@@ -128,7 +128,7 @@ const Air = (() => {
     if (t === 'wallCab') o.bottom = Math.min(1500, s.height - o.h);
     if (sizes[t] || t === 'unit' || t === 'door') o.angle = 0;
     if (t === 'room') Object.assign(o, { kind: '客厅', name: '客厅', w: 4000, d: 3000 });
-    if (t === 'door') o.w = 900;
+    if (t === 'door') Object.assign(o, { w: 900, closed: false, undercut: 12 });
     if (t === 'window')
       Object.assign(o, {
         angle: 0,
@@ -403,18 +403,41 @@ const Air = (() => {
       speed: 0,
     };
   }
-  function thermo(s, u, qs, qr) {
-    if (!qs || !qr) return null;
+  function thermalBalance(s, u, qs, qr, infiltration = 0) {
     const sat = (t) => 0.61094 * Math.exp((17.625 * t) / (t + 243.04));
     const humidity = (t, rh) => (0.62198 * sat(t) * rh) / (10132.5 - sat(t) * rh);
-    const factor = u.bypass ? 0 : Math.min(1, qr / qs) / 100;
-    const t = s.outT + factor * u.sensible * (s.inT - s.outT);
     const wo = humidity(s.outT, s.outRH),
       wi = humidity(s.inT, s.inRH);
-    const w = wo + factor * u.latent * (wi - wo);
-    const rh = (10132.5 * w) / (0.62198 + w) / sat(t);
     const h = (t, w) => 1.006 * t + w * (2501 + 1.86 * t);
-    return { t, rh: Math.min(100, rh), wet: rh > 100, kw: ((1.2 * qs) / 3600) * (h(t, w) - h(s.outT, wo)) };
+    const state = (t, w) => {
+      const rh = (10132.5 * w) / (0.62198 + w) / sat(t);
+      return { t, w, rh: Math.min(100, rh), wet: rh > 100, h: h(t, w) };
+    };
+    const outdoor = state(s.outT, wo),
+      indoor = state(s.inT, wi);
+    const exchange = (from, to, flow) => {
+      if (!u || !qs || !qr || u.bypass) return from;
+      const f = Math.min(qs, qr) / flow / 100;
+      return state(from.t + f * u.sensible * (to.t - from.t), from.w + f * u.latent * (to.w - from.w));
+    };
+    const supply = exchange(outdoor, indoor, qs),
+      exhaust = exchange(indoor, outdoor, qr);
+    const mass = 1.2 / 3600;
+    const kw = mass * qs * (supply.h - outdoor.h);
+    const bypassLoad = mass * (qs + infiltration) * (outdoor.h - indoor.h);
+    const load = bypassLoad + kw;
+    return {
+      outdoor,
+      indoor,
+      supply,
+      exhaust,
+      kw,
+      load,
+      bypassLoad,
+      wet: supply.wet || exhaust.wet,
+      water: 1.2 * qs * (supply.w - outdoor.w),
+      avoided: Math.abs(bypassLoad) - Math.abs(load),
+    };
   }
   // Angles in the floor plane are measured clockwise from +X. The normal
   // points out of the grille, so a return draws air along the opposite vector.
@@ -467,7 +490,8 @@ const Air = (() => {
       openings = [],
       fans = [],
       windows = {},
-      doors = {};
+      doors = {},
+      links = [];
     const index = new Map(rooms.map((r, i) => [r.id, i]));
     const load = new Float64Array(n),
       total = rooms.reduce((sum, r) => sum + r.w * r.d, 0);
@@ -497,10 +521,11 @@ const Air = (() => {
           openings.push({
             i: index.get(a.id),
             j: index.get(b.id),
-            c: (C * o.w * Math.min(2100, s.height)) / 1e6,
+            c: (C * o.w * (o.closed ? (o.undercut ?? 12) : Math.min(2100, s.height))) / 1e6,
             ext: 0,
             door: o,
           });
+        else warnings.push(o.name + ' 未连通两个室内房间，不参与转移风计算');
       }
       if (o.t === 'window') {
         const wall = windowWall(s, o);
@@ -607,6 +632,7 @@ const Air = (() => {
       const zone = zones[rooms[e.i].id];
       if (e.j >= 0) {
         doors[e.door.id] = e.q;
+        links.push({ id: e.door.id, from: rooms[e.i].id, to: rooms[e.j].id, flow: e.q });
         zone.transfer -= e.q;
         zones[rooms[e.j].id].transfer += e.q;
         continue;
@@ -635,6 +661,7 @@ const Air = (() => {
       zones,
       windows,
       doors,
+      links,
       incoming,
       outgoing,
       exhaust,
@@ -651,7 +678,8 @@ const Air = (() => {
     const warnings = [],
       flows = {},
       loads = [],
-      totals = [];
+      totals = [],
+      requirements = [];
     if (!u) warnings.push('请先放置新风机并填写参数。');
     for (const o of s.items.filter((o) => o.t === 'oa' || o.t === 'ea')) {
       if ((facade(s, o)?.d ?? Infinity) > 100) warnings.push(o.name + ' 未对准外墙，请检查位置。');
@@ -682,7 +710,7 @@ const Air = (() => {
         if (outside) paths.push({ port, list: [outside, main, end].filter(Boolean) });
       }
       const sum = paths.reduce((v, p) => v + p.port.q, 0);
-      const target = u && sum ? (supply ? u.qs : u.qr) : 0;
+      const target = u && sum ? ((supply ? u.qs : u.qr) * (s.run ?? 100)) / 100 : 0;
       if (u && !sum && outside) warnings.push(key + '侧没有接通且开启的室内风口');
       for (const p of paths) {
         const q = (target * p.port.q) / sum;
@@ -710,6 +738,14 @@ const Air = (() => {
         l.speed *= ratio;
         l.loss *= ratio * ratio;
       });
+      for (const p of paths) {
+        if (flows[p.port.id])
+          requirements.push({
+            supply,
+            port: p.port,
+            loss: p.list.reduce((a, l) => a + l.loss, 0),
+          });
+      }
     }
     for (const box of s.items.filter((o) => o.ports)) {
       const count = lines.filter(
@@ -724,6 +760,15 @@ const Air = (() => {
     }
     const [qs, qr] = totals;
     const balance = roomBalance(s, rooms, flows, warnings);
+    for (const { supply, port, loss } of requirements) {
+      const pressure = balance.zones[home(s, port).id].pressure;
+      const required = loss + (supply ? pressure : -pressure);
+      if (required > (supply ? u.ps : u.pr) + 1)
+        warnings.push(
+          port.name + ' 计入房间压差后需约 ' + Math.ceil(required) + ' Pa，超过机外静压，预测风量可能偏高。',
+        );
+    }
+    const thermal = thermalBalance(s, u, qs, qr, balance.incoming);
     return {
       rooms,
       volume,
@@ -737,7 +782,8 @@ const Air = (() => {
       qr,
       balance,
       ach: volume ? (qs + balance.incoming) / volume : 0,
-      heat: thermo(s, u, qs, qr),
+      thermal,
+      heat: qs && qr ? { ...thermal.supply, kw: thermal.kw, wet: thermal.wet } : null,
     };
   }
   function missingHeight(s) {

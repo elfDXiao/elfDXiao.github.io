@@ -181,6 +181,8 @@ function createPlan(svg, events) {
     }
     if (o.t === 'desk')
       v += r(-w * 0.24, -d * 0.3, w * 0.48, 70, '#594f3f') + r(-w * 0.16, 10, w * 0.32, 130, cream);
+    if (o.t === 'door' && o.closed)
+      return rect(a, -85, w, 170, '#81502f', '#55351c', 14) + circle(point(w * 0.33, 0), 42, '#ffe599');
     if (o.t === 'door')
       v =
         rect(a, -85, w, 170, '#fcf4df') +

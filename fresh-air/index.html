@@ -6,14 +6,15 @@
 <title>全热交换新风仿真 · 地精实验室</title>
 <link rel="icon" href="../img/wow/portraits/lab.jpg">
 <link rel="stylesheet" href="../css/selector-base.css">
-<link rel="stylesheet" href="air.css?v=walls-cabinets">
+<link rel="stylesheet" href="air.css?v=living-11">
+<link rel="stylesheet" href="review.css?v=living-11">
 <link rel="stylesheet" href="../css/glass.css">
 <link rel="stylesheet" href="../css/wow.css">
 </head>
 <body class="air">
 <header class="mast">
  <a href="../lab.html" class="back">‹　地精实验室</a>
- <div class="title"><i></i><div><h1>全热交换新风仿真</h1><small>ENERGY RECOVERY VENTILATION　·　V1.0</small></div></div>
+ <div class="title"><i></i><div><h1>全热交换新风仿真</h1><small>ENERGY RECOVERY VENTILATION　·　V1.1</small></div></div>
  <nav><button id="blank">新建户型</button><button id="example">示例</button><button id="import">导入</button><input type="file" accept=".json" hidden id="upload"><button id="save">保存方案</button><button id="help">使用说明</button></nav>
 </header>
 <main>
@@ -25,7 +26,7 @@
   </aside>
   <section class="panel stage">
    <div class="strip">
-    <div class="group"><button id="plan">平面布置</button><button id="space">3D 气流</button></div>
+    <div class="group"><button id="plan">平面布置</button><button id="space">3D 气流</button><button id="study" title="比较房间 CO₂ 曲线与热回收效果"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4v16h20M5 16l5-7 4 4 7-10" fill="none" stroke="currentColor" stroke-width="2"/></svg>居住推演</button></div>
     <span id="summary"></span>
     <div class="group"><button id="undo" title="撤销 Ctrl+Z">↶</button><button id="redo" title="重做 Ctrl+Y">↷</button><button id="less" aria-label="缩小">−</button><button id="more" aria-label="放大">＋</button><button id="fit">居中</button><button id="expand">放大视图</button></div>
    </div>
@@ -54,6 +55,26 @@
  </div>
  <footer><span id="status"></span><span>粒子按加速的简化流场演示，仅用于方案比较。开孔及施工需专业复核。</span></footer>
 </main>
+<dialog id="living" aria-labelledby="studyTitle">
+ <div class="reviewHead"><div><h2 id="studyTitle">居住推演</h2><small>ROOM BY ROOM　/　CO₂</small></div>
+ <div id="profiles"><button data-profile="night">夜间睡眠</button><button data-profile="day">白天居家</button><button data-profile="party">客厅聚会</button></div>
+ <button id="dismiss" aria-label="关闭并放弃试调">×</button></div>
+ <div class="reviewBody">
+  <section id="outcome">
+   <div id="airMap">
+    <div class="mapHeader"><div><button data-layer="a">原方案</button><button data-layer="b" class="on">试调</button></div><button id="effect" title="比较单独改变一项对所选房间和全屋负荷的影响">单项试算</button><b id="mapClock"></b></div>
+    <div class="mapBody"><div id="roomFlow"></div><svg id="roomsMap" aria-label="点击房间查看二氧化碳变化"></svg><div id="roomAir"></div></div>
+    <div id="scaleKey"></div>
+    <div class="timeRail"><button id="playStudy" aria-label="播放推演">▶</button><span>0 h</span><input id="timeIndex" type="range" min="0" step="1" aria-label="查看时刻"><span id="duration"></span></div>
+   </div>
+   <div id="focusRoom"></div>
+   <div id="experiments" hidden></div>
+   <div id="reviewTotals"></div>
+  </section>
+  <aside id="tuning"><div id="studyInputs"></div></aside>
+ </div>
+ <div class="reviewFoot"><button id="mobilePanel">试调设置</button><span id="trialState" role="status"></span><button id="discard">重置试调</button><button id="report">导出报告</button><button class="primary" id="accept">应用到户型</button></div>
+</dialog>
 <dialog id="crossings">
   <h2>风管遇梁，怎么通过？</h2>
   <p>图中已标出交叉点。拟打孔只作送审标记，未经结构设计复核确认不得开孔。</p>
@@ -81,13 +102,16 @@
  <p>3D 默认按「层高 − 楼板厚度」显示从地面到板底的完整墙体。侧面的标尺表示净高。点击「剖切墙体」可临时只看底部 650 mm 的墙体，方便查看家具与气流。点击「恢复全高」还原。剖切不会改变计算高度。</p>
  <p>点画布下方「层高」设置层高与板厚。兼容旧方案时，未记录的板厚按 0 mm 处理，沿用原净高。选择「窗户」点外墙，设置尺寸、窗台、有效开度和附加风压。选择「换气扇」点卫生间，按产品数据填写自由风量、最大静压、管路阻力和转速。画布下方开关控制全部换气扇，每台也可单独开关。</p>
  <p>建议先关窗开扇，再开一扇窗，比较「仿真设置」中的补风量、房间压差和门洞转移风。独立排风不经过换热芯。主机按管网静压上限内的设定风量运行，未将室压反馈到主机风机曲线。全屋换气次数包含窗户和缝隙的室外进风。</p>
- <p>参考 <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 多区气流网络</a>思路，按房间稳态风量平衡求压差。门洞按敞开处理，窗分上下两段计算温差和风压影响。孔口系数假设为 0.62，全屋漏风面积按房间面积分摊。风扇按二次压流曲线估算，停机时视为止回关闭。示例参数需按现场和设备资料校正。</p>
+ <p>参考 <a href="https://bigladdersoftware.com/epx/docs/26-2/engineering-reference/airflownetwork-model.html" target="_blank" rel="noopener">EnergyPlus 多区气流网络</a>思路，按房间稳态风量平衡求压差。门打开时按门洞计算，关闭时只保留门底缝。窗分上下两段计算温差和风压影响。孔口系数假设为 0.62，全屋漏风面积按房间面积分摊。风扇按二次压流曲线估算，停机时视为止回关闭。示例参数需按现场和设备资料校正。</p>
+ <h3>06　比较居住方案</h3>
+ <p>点「居住推演」，选择居住场景再核对每间房人数。两种方案共用同一组人员和环境假设。试着关闭卧室门，点选主卧，观察浓度和超过目标的时长，再按人数试配或调整门窗。拖动时间轴查看过程。点「单项试算」可比较单独改变一项设置对选中房间峰值与全屋通风负荷的影响，点「试用」载入该设置。只有点击「应用到户型」才保存这些设置，可以撤销。导出的独立网页报告可直接打印。</p>
+ <p>参考 <a href="https://bigladdersoftware.com/epx/docs/8-5/engineering-reference/carbon-dioxide-predictor-corrector.html" target="_blank" rel="noopener">EnergyPlus 房间 CO₂ 质量平衡</a>，以房间为完全混合区，按固定流量与人数求解，每 5 分钟采样。开门时叠加可调的双向混合量，关门时只计压差引起的门缝转移风。送风按室外浓度计，忽略串漏。人均产气量因体型和活动变化，见<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5907511/" target="_blank" rel="noopener">人员产气研究</a>。初值与对照目标均为可改示例。结果用于比较方案，不代表实测空气质量或合规结论。</p>
  <h3>计算与参考</h3><p>以接通风口的配风权重分摊每侧目标风量。假定支路调平，按各路径 Σ(fL/D + K)ρv²/2 估算阻力，ρ 取 1.2 kg/m³。若最不利路径压损超过设定静压，按平方根比例缩减整侧风量。未拟合真实风机曲线。管长按设备中心线计，包含梁下绕行及风口高差产生的竖向管段，未计施工余量。</p>
  <p>室内等同于回风状态，按标准大气压、等密度及恒定效率，由较小风量与送风量之比修正温差和含湿量差，估算送风温湿度与新风焓差功率。未计凝结、结霜、风机温升或漏风。额外铭牌信息只作记录。</p>
  <p>管材参考 <a href="https://www.lianfengsh.com/product/36" target="_blank" rel="noopener">上海链风莫奈 HDPE 管</a> 与 <a href="https://www.lianfengsh.com/page/PEanzhuang.htm" target="_blank" rel="noopener">PE 管工艺</a>。内径、阻力系数、预留量均为可改的演示假设，请按实际配件校正。计算参考 <a href="https://bigladdersoftware.com/epx/docs/22-1/engineering-reference/heat-exchangers.html" target="_blank" rel="noopener">EnergyPlus 换热器模型</a> 和 <a href="https://handbook.ashrae.org/Handbooks/F25/IP/F25_Ch21/F25_Ch21_ip.aspx" target="_blank" rel="noopener">ASHRAE 风管设计</a>。</p>
  <div class="actions"><button class="primary">返回仿真</button></div></form>
 </dialog>
 <script src="../js/lib/three.min.js"></script>
-<script src="model.js?v=walls-cabinets"></script><script src="field.js?v=walls-cabinets"></script><script src="space.js?v=walls-cabinets"></script><script src="plan.js?v=walls-cabinets"></script><script src="app.js?v=walls-cabinets"></script>
+<script src="model.js?v=living-11"></script><script src="study.js?v=living-11"></script><script src="review.js?v=living-11"></script><script src="field.js?v=living-11"></script><script src="space.js?v=living-11"></script><script src="plan.js?v=living-11"></script><script src="app.js?v=living-11"></script>
 <script src="../js/wow-char.js" data-sect="lab" data-skill-links="site" defer></script>
 </body></html>

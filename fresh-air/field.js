@@ -4,7 +4,7 @@ function createField(s) {
   const { all, extent, clamp, furnitureBounds, contains, isPort, home } = Air;
   const area = extent(s),
     rooms = all(s, 'room'),
-    doors = all(s, 'door');
+    doors = all(s, 'door').filter((o) => !o.closed);
   const step = Math.max(220, Math.ceil(Math.max(area.w, area.d) / 80), Math.ceil(s.height / 16));
   const X = area.x - step,
     Y = area.y - step,
