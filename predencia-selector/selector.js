@@ -256,7 +256,7 @@
  <div class="sum-box"><h4>${seriesName()}</h4>${pair(t('方案|プラン', true), m.title)}${pair(t('规格或外寸|サイズ・外寸', true), m.size)}${m.detail}
  ${totals()}<p class="rate-hint">${t(m.warning, true)}</p></div>
  <div class="summary-actions">${go(7, reportLabel(), 'btn btn-accent')}${action('copy', t('复制清单|コピー'))}</div>
- <div class="dl-box"><div class="dl-box-title">Takara Standard · 2026.12</div><a class="download-link" href="https://pan.baidu.com/s/1JYGDM35u48D9WZlIXSNotw?pwd=n8c9" target="_blank" rel="noopener">${t('手册|カタログ')} PDF ↗</a><p>${t('提取码|パスワード')} <code>n8c9</code> · ${t('P 为印刷页码|Pは冊子頁', true)}</p><p><a href="legacy.html">${t('旧版选型与手册|旧版カタログ')} · 2026.8 ↗</a></p></div></aside>`;
+ <div class="dl-box"><div class="dl-box-title">Takara Standard · 2026.12</div><a class="download-link" href="https://pan.baidu.com/s/1JYGDM35u48D9WZlIXSNotw?pwd=n8c9" target="_blank" rel="noopener">${t('手册|カタログ')} PDF ↗</a><p>${t('提取码|パスワード')} <code>n8c9</code> · ${t('P 为印刷页码|Pは冊子頁', true)}</p></div></aside>`;
   }
   const colNames = () => [t('项目|項目'), t('选型明细|仕様'), t('手册|頁'), t('未税日元|税抜円')];
   const rowValues = (r) => [
