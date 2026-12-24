@@ -1,9 +1,20 @@
 # TAKARA STANDARD プレデンシア（Predencia）选型报价系统
 
+## 2026.12 版
+
+网站入口为 `index.html`，选型规则和价格表在 `catalog.js`，页面和报价在 `selector.js`，执行 `node test.cjs` 校验新版。新版手册共 138 个 PDF 页面，页面引用为印刷页码。
+
+- 手册套装按 P35 和 P37–48 的整套价直接计价，按住宅类型分别维护适用规格。
+- 标准尺寸自由选配的基价为实景方案扣除原列部件差价的估算值。例如 P43 的 1616 规格为 1,463,600 − 204,100 = 1,259,500 日元。定尺采用 P109 的 12 行、13 列原表，按浴室外寸查价。
+- 新款微气泡浴按 P66、P111 的具体型号与安装说明报价。报价沿用旧版大陆地区含安装换算方式。
+- 2026.8 旧版选型和本地手册从 `legacy.html` 访问。下文仅适用于旧版。
+
+## 2026.8 版存档
+
 本地开发部署目录：`E:\自媒体账号阶段性成活\个人主页管理\takara-predencia\web\`（不推送 git，部署时拷到 elfDXiao.github.io 对应目录）。
 
 ## 页面
-- 入口：`index.html`（双击即可直开，file:// 可用；数据内嵌于 `data/products.js`，无 fetch）
+- 入口：`legacy.html`（双击即可直开，file:// 可用；数据内嵌于 `data/products.js`，无 fetch）
 - 命名空间：`window.PREDENCIA`（`PREDENCIA_DATA` 数据 / `PREDENCIA.price` / `PREDENCIA.quote` / `PREDENCIA.wizard`）
 
 ## 系统特性

@@ -10,13 +10,13 @@ const { JSDOM } = require('jsdom');
 const WEB = path.join(__dirname, '..');
 function load(f) { return fs.readFileSync(path.join(WEB, f), 'utf8'); }
 
-const html = load('index.html')
+const html = load('legacy.html')
   .replace('data/products.js', 'data/products.js')
   .replace('js/price.js', 'js/price.js')
   .replace('js/quote.js', 'js/quote.js')
   .replace('js/wizard.js', 'js/wizard.js');
 
-const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: require('url').pathToFileURL(path.join(WEB, 'index.html')).href });
+const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: require('url').pathToFileURL(path.join(WEB, 'legacy.html')).href });
 const { window } = dom;
 const { document } = window;
 
@@ -170,8 +170,8 @@ document.querySelector('#sumCopy').click();
 
 /* ---------- 页面级无公式泄漏 ---------- */
 section('页面级无公式泄漏');
-const htmlAll = load('index.html');
-ok(!htmlAll.includes('rmbRate') && !htmlAll.includes('×1.2') && !htmlAll.includes('× 1.2') && !htmlAll.includes('系数'), 'index.html 无 rmbRate/×1.2/系数');
+const htmlAll = load('legacy.html');
+ok(!htmlAll.includes('rmbRate') && !htmlAll.includes('×1.2') && !htmlAll.includes('× 1.2') && !htmlAll.includes('系数'), 'legacy.html 无 rmbRate/×1.2/系数');
 const wizSrc = load('js/wizard.js');
 ok(!wizSrc.includes('rmbRate') && !wizSrc.includes('×1.2') && !wizSrc.includes('× 1.2'), 'wizard.js 无 rmbRate/×1.2 算式');
 ok(quoteDoc.textContent.includes('据付人工費込み') || quoteDoc.textContent.includes('已含安装人工费'), '报价单含「已含安装人工费/据付人工費込み」');
