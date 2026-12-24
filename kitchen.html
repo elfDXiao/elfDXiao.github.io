@@ -19,6 +19,54 @@
     .badge.live { color:#fff; background:var(--accent); border-color:var(--accent); }
     .badge.local { color:var(--ink-3); border-color:var(--line); background:transparent; }
     .select-thumb { position: relative; }
+    .systems { padding-top: clamp(20px, 3vw, 36px); }
+    .systems [hidden] { display: none; }
+    .systems .container { scroll-margin-top: calc(var(--nav-h) + 8px); }
+    .system-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      position: sticky;
+      top: var(--nav-h);
+      z-index: 5;
+      margin-bottom: clamp(16px, 2.5vw, 28px);
+      border: 1px solid var(--wow-gold);
+      background: #382611;
+      box-shadow: 0 4px 12px #321e1026;
+    }
+    .system-tabs .tab-btn {
+      cursor: pointer;
+      border-radius: 0;
+      padding: 12px 2px;
+      min-height: 48px;
+      font: 600 clamp(15px, 2vw, 19px)/1.5 var(--serif);
+      letter-spacing: .08em;
+    }
+    .system-tabs .tab-btn:hover:not(.active) { background: #fff5d7; }
+    .system-tabs .tab-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+    .systems .select-card { scroll-margin-top: calc(var(--nav-h) + 70px); }
+    @media (min-width: 681px) and (max-width: 1120px) {
+      .nav .brand small { display: none; }
+      .nav .brand { font-size: clamp(15px, 2vw, 20px); letter-spacing: .08em; }
+      .nav .nav-links { gap: 0; }
+      .nav .nav-links a { white-space: nowrap; font-size: clamp(12px, 1.4vw, 14px); padding-inline: clamp(3px, 2vw - 11px, 10px); letter-spacing: 0; }
+    }
+    /* Keep edge tooltips inside the viewport when the seven skill links wrap. */
+    @media (min-width: 721px) and (max-width: 960px) {
+      .wskills .wsk:first-child .wtip { left: 0; transform: none; }
+      .wskills .wsk:nth-child(6) .wtip { left: auto; right: 0; transform: none; }
+    }
+    @media (min-width: 721px) and (max-width: 775px) {
+      .wskills .wsk:last-child .wtip { left: 0; transform: none; }
+    }
+    @media (min-width: 776px) and (max-width: 960px) {
+      .wskills .wsk:last-child .wtip { left: auto; right: 0; transform: none; }
+    }
+    @media (min-width: 961px) {
+      .systems .select-grid {
+        grid-template-columns: repeat(auto-fit, minmax(0, calc((100% - 60px) / 4)));
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body class="page">
@@ -50,9 +98,37 @@
       </div>
     </section>
 
-    <section class="section-tight">
+    <section class="section-tight systems">
       <div class="container">
-        <div class="select-grid">
+        <div class="system-tabs" role="tablist" aria-label="选型系统分类" hidden>
+          <button class="tab-btn" type="button" role="tab" id="tab-kitchen" aria-controls="systems-kitchen">系统厨房</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-bathroom" aria-controls="systems-bathroom">整体浴室</button>
+          <button class="tab-btn" type="button" role="tab" id="tab-vanity" aria-controls="systems-vanity">洗面柜</button>
+        </div>
+        <div class="select-grid" id="systems-kitchen" role="tabpanel" aria-labelledby="tab-kitchen">
+          <a class="select-card" href="kitchen-selector/index.html">
+            <div class="select-thumb"><img src="assets/img/covers/stedia-cover-2610.jpg" alt="Cleanup STEDIA 2026.10 系统厨房手册封面"></div>
+            <div class="select-body">
+              <h3>Cleanup STEDIA 厨房选型<span class="badge live">已上线</span></h3>
+              <span class="select-link">进入系统 <span class="arr">→</span></span>
+            </div>
+          </a>
+          <a class="select-card" href="centro-selector/index.html">
+            <div class="select-thumb"><img src="assets/img/covers/centro-cover-2610.jpg" alt="Cleanup CENTRO 2026.10 系统厨房手册封面"></div>
+            <div class="select-body">
+              <h3>Cleanup CENTRO 厨房选型<span class="badge live">已上线</span></h3>
+              <span class="select-link">进入系统 <span class="arr">→</span></span>
+            </div>
+          </a>
+          <a class="select-card" href="takara-selector/index.html">
+            <div class="select-thumb"><img src="assets/img/covers/takara-kitchen-2609.jpg" alt="Takara Standard 2026.9 系统厨房手册封面"></div>
+            <div class="select-body">
+              <h3>Takara Standard 厨房选型<span class="badge live">已上线</span></h3>
+              <span class="select-link">进入系统 <span class="arr">→</span></span>
+            </div>
+          </a>
+        </div>
+        <div class="select-grid" id="systems-bathroom" role="tabpanel" aria-labelledby="tab-bathroom">
           <a class="select-card" href="selevia-selector/index.html">
             <div class="select-thumb"><img src="assets/img/covers/selevia-2610.jpg" alt="Cleanup SELEVIA 整体浴室选型系统"></div>
             <div class="select-body">
@@ -64,20 +140,6 @@
             <div class="select-thumb"><img src="assets/img/covers/rakuvia-2610.jpg" alt="Cleanup rakuvia 整体浴室选型系统"></div>
             <div class="select-body">
               <h3>Cleanup rakuvia 整体浴室选型系统<span class="badge live">已上线</span></h3>
-              <span class="select-link">进入系统 <span class="arr">→</span></span>
-            </div>
-          </a>
-          <a class="select-card" href="vanity-selector/index.html">
-            <div class="select-thumb"><img src="assets/img/covers/cleanup-vanity-2610.jpg" alt="Cleanup 洗面柜 2026.10 价格修订版手册封面"></div>
-            <div class="select-body">
-              <h3>Cleanup 洗面柜选型系统<span class="badge live">已上线</span></h3>
-              <span class="select-link">进入系统 <span class="arr">→</span></span>
-            </div>
-          </a>
-          <a class="select-card" href="takara-vanity-selector/index.html">
-            <div class="select-thumb"><img src="assets/img/covers/takara-vanity-2609.jpg" alt="Takara Standard 洗面柜 2026.9 版手册封面"></div>
-            <div class="select-body">
-              <h3>Takara Standard 洗面柜选型系统<span class="badge live">已上线</span></h3>
               <span class="select-link">进入系统 <span class="arr">→</span></span>
             </div>
           </a>
@@ -144,24 +206,19 @@
               <span class="select-link">进入系统 <span class="arr">→</span></span>
             </div>
           </a>
-          <a class="select-card" href="kitchen-selector/index.html">
-            <div class="select-thumb"><img src="assets/img/covers/stedia-cover-2610.jpg" alt="Cleanup STEDIA 2026.10 系统厨房手册封面"></div>
+        </div>
+        <div class="select-grid" id="systems-vanity" role="tabpanel" aria-labelledby="tab-vanity">
+          <a class="select-card" href="vanity-selector/index.html">
+            <div class="select-thumb"><img src="assets/img/covers/cleanup-vanity-2610.jpg" alt="Cleanup 洗面柜 2026.10 价格修订版手册封面"></div>
             <div class="select-body">
-              <h3>Cleanup STEDIA 厨房选型<span class="badge live">已上线</span></h3>
+              <h3>Cleanup 洗面柜选型系统<span class="badge live">已上线</span></h3>
               <span class="select-link">进入系统 <span class="arr">→</span></span>
             </div>
           </a>
-          <a class="select-card" href="centro-selector/index.html">
-            <div class="select-thumb"><img src="assets/img/covers/centro-cover-2610.jpg" alt="Cleanup CENTRO 2026.10 系统厨房手册封面"></div>
+          <a class="select-card" href="takara-vanity-selector/index.html">
+            <div class="select-thumb"><img src="assets/img/covers/takara-vanity-2609.jpg" alt="Takara Standard 洗面柜 2026.9 版手册封面"></div>
             <div class="select-body">
-              <h3>Cleanup CENTRO 厨房选型<span class="badge live">已上线</span></h3>
-              <span class="select-link">进入系统 <span class="arr">→</span></span>
-            </div>
-          </a>
-          <a class="select-card" href="takara-selector/index.html">
-            <div class="select-thumb"><img src="assets/img/covers/takara-kitchen-2609.jpg" alt="Takara Standard 2026.9 系统厨房手册封面"></div>
-            <div class="select-body">
-              <h3>Takara Standard 厨房选型<span class="badge live">已上线</span></h3>
+              <h3>Takara Standard 洗面柜选型系统<span class="badge live">已上线</span></h3>
               <span class="select-link">进入系统 <span class="arr">→</span></span>
             </div>
           </a>
@@ -205,6 +262,48 @@
     </div>
   </footer>
 
+  <script>
+    (() => {
+      const list = document.querySelector('.system-tabs');
+      const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+      function show(tab) {
+        for (const item of tabs) {
+          const selected = item === tab;
+          item.classList.toggle('active', selected);
+          item.setAttribute('aria-selected', String(selected));
+          item.tabIndex = selected ? 0 : -1;
+          document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+        }
+      }
+      function restore() {
+        show(tabs.find(tab => tab.id === 'tab-' + location.hash.slice(1)) || tabs[0]);
+      }
+      function select(tab) {
+        show(tab);
+        history.replaceState(history.state, '', '#' + tab.id.slice(4));
+        list.parentElement.scrollIntoView({ behavior: 'instant' });
+      }
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', event => {
+          let next;
+          switch (event.key) {
+            case 'ArrowLeft': next = (i + tabs.length - 1) % tabs.length; break;
+            case 'ArrowRight': next = (i + 1) % tabs.length; break;
+            case 'Home': next = 0; break;
+            case 'End': next = tabs.length - 1; break;
+            default: return;
+          }
+          event.preventDefault();
+          tabs[next].focus({ preventScroll: true });
+          select(tabs[next]);
+        });
+      });
+      restore();
+      list.hidden = false;
+      window.addEventListener('hashchange', restore);
+    })();
+  </script>
   <script src="js/main.js"></script>
   <script src="js/wow-char.js?v=261220-audit1" data-sect="kitchen" defer></script>
 </body>
