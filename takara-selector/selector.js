@@ -69,7 +69,7 @@
   const fmt = (n) => n.toLocaleString('en-US');
   const yen = (n) => '¥' + fmt(n);
   const around = (n) => t('约 |約', true) + yen(n);
-  const convert = (n) => (+rate > 0 && Number.isFinite(n * rate) ? 'CNY ' + fmt(Math.round(n * rate)) : '—');
+  const convert = (n) => (n > 0 && +rate > 0 && Number.isFinite(n * rate) ? 'CNY ' + fmt(Math.round(n * rate)) : '—');
   const grade = (d) =>
     d.s === 2 ? t('统一价|共通') : t('第 ' + (d.group + 1) + ' 组|グループ ' + (d.group + 1), true);
   const label = (o) => t(o.name) + (o.code ? ' · ' + o.code : '');

@@ -115,3 +115,12 @@ for (const [size, k] of sizes) {
       }
 }
 console.log('RAKUVIA', count, 'prices, 7 sizes, dependencies and', assets.size, 'assets OK')
+{
+  const plan10 = build({ plan: 'PLAN10' })
+  assert.equal(plan10.sel.counterColor, 'HS')
+  assert.equal(plan10.total, 1804000)
+  const alternate = build({ plan: 'Basic', planSize: '1620' })
+  assert(alternate.issues.some(n => n.includes('1616 实景') && n.includes('1620 规格')))
+  assert(!build({ plan: 'Basic' }).issues.some(n => n.includes('附件为手册')))
+  assert(!build(alternate.sel).issues.some(n => n.includes('附件为手册')))
+}

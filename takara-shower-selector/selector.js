@@ -87,7 +87,8 @@
       warning =
         '参考原册场景搭配，合计按 P16 基价及所选部件计算，可能与整套约价不同。|写真プランを参考にP16の価格と選択部材で計算。概算とは差があります。';
     const detail =
-      pair(t('最小安装|最小設置', true), c.space) +
+      pair(t('平面最小安装|平面最小設置', true), c.space) +
+      pair(t('P26 图示外高（另核净高）|P26 図示外高さ（必要高さは要確認）', true), (x.h ? 2355 : 2215) + ' mm') +
       pair(t('墙面|パネル', true), c.wall.code + (x.design === 2 ? ' + ' + c.around.code : '')) +
       pair(t('地面|床', true), c.floor.code) +
       pair(t('门位|ドア', true), c.hand.name + ' · ' + c.clear) +

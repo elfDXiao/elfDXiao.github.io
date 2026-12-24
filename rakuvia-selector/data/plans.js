@@ -191,6 +191,7 @@ const rakuviaPlans = (() => {
         pos: 'CR',
         layout,
         wall: 'TH',
+        counterColor: 'HS',
         floor: 'BJ',
         tub: 'H',
         floorHeat: 'Z',

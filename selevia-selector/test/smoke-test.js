@@ -80,3 +80,19 @@ for (const [size, k] of sizes) {
       }
 }
 console.log('SELEVIA', count, 'priced plan/size combinations, 7 sizes and dependencies OK')
+{
+  const plan05 = build({ plan: 'PLAN05' })
+  assert.equal(plan05.sel.fan, 'H')
+  assert.equal(plan05.sel.hanger, 'N')
+  assert.equal(plan05.total, 1905000)
+  const wide = build({ mirror: 'W' })
+  assert.equal(build({ ...wide.sel, tv: 'A' }).sel.tv, 'Z')
+  const tv = build({ tv: 'A' })
+  assert.equal(tv.sel.tv, 'A')
+  assert.equal(build({ ...tv.sel, mirror: 'W' }).sel.tv, 'Z')
+  assert(build({ mirror: 'W', tv: 'A' }).groups.find(g => g.key === 'tv').options.find(o => o.id === 'A').reason)
+  const alternate = build({ plan: 'PLAN05', planSize: '1620' })
+  assert(alternate.issues.some(n => n.includes('1618 实景') && n.includes('1620 规格')))
+  assert(!plan05.issues.some(n => n.includes('附件为手册')))
+  assert(!build(alternate.sel).issues.some(n => n.includes('附件为手册')))
+}

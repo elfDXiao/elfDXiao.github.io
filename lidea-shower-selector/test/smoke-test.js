@@ -65,3 +65,14 @@ console.log(
   variants,
   'option cases OK',
 )
+
+// P57 HT243 accent cell marker *2: CB is allowed on these smaller sizes.
+for (const size of ['0914', '0912'])
+  for (const type of ['FX', 'FZ'])
+    for (const surround of ['HT541', 'HT613', 'HT611']) {
+      const input = { family: 'NS', type, size, layout: '1', surround, wall: 'HT243', light: 'CB' }
+      const q = build(input)
+      assert.equal(q.sel.light, 'CB', JSON.stringify(input))
+      assert.equal(build(q.sel).total, q.total)
+    }
+assert.equal(build({ family: 'NS', type: 'FX', size: '0914', layout: '1', surround: 'HT541', wall: 'HT243', light: 'CB' }).total, 764400)

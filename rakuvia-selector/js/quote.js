@@ -851,6 +851,12 @@ function rakuviaCatalog() {
         )
       }
     }
+    if (plan && plan.size !== sel.size)
+      issues.push(
+        plan.id + ' · 附件为手册 ' + plan.size + ' 实景及其标价，仅供参考；本报价按 ' + sel.size +
+        ' 规格，以报价明细与合计为准。|添付写真・セット価格は掲載サイズ ' + plan.size +
+        ' の参考です。見積は ' + sel.size + ' 仕様の明細と合計をご確認ください。',
+      )
     if (plan)
       lines.unshift({ step: 0, title: '手册方案|プラン', label: plan.id, code: 'P.' + plan.page, price: 0 })
     else lines.push(...extras)

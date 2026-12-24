@@ -94,3 +94,15 @@ assert.equal(
 )
 assert.equal(build({}, [{ price: 100 }], 0.05).rmb, Math.round(841600 * 1.1 * 0.05 * 0.8))
 console.log('Renobio Fit OK — 16 bases, 48 plans, 64 door configurations, equipment and pricing')
+
+// Exact manufacturer part identity is available separately from the display code.
+{
+  const q = build({ type: 'N', size: '1216', fan: 'P' })
+  assert.equal(q.total, 1003200)
+  assert(q.lines.some(l => l.code === 'P · UFD-112A' && l.manufacturerPart === 'UFD-112A'))
+  for (const fan of ['P', 'F', 'G']) {
+    const quote = build({ type: 'N', size: '1216', fan })
+    assert(quote.issues.some(n => n.includes('AC 100 V') && n.includes('220 V')))
+  }
+  assert(!build({ type: 'N', size: '1216', fan: 'N' }).issues.some(n => n.includes('220 V')))
+}

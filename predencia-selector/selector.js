@@ -64,6 +64,21 @@
       C.plans[x.plan]?.name ||
         (x.plan === -1 ? '标准尺寸自由选配|規格サイズ' : '定尺自由选配|ぴったりサイズ'),
     );
+  // Custom accessory selection supports one of each model; never absorb a paid duplicate silently.
+  function overlapExtras() {
+    const base = C.editable({ ...x, extras: [] });
+    if (!base) return [];
+    const options = m.groups.find((g) => g.key === 'extras')?.options || [];
+    return x.extras.filter((id) => base.extras.includes(id))
+      .map((id) => options.find((a) => a.id === id)?.name || String(id));
+  }
+  function overlapMessage() {
+    const names = overlapExtras();
+    if (!names.length) return '';
+    return t('以下额外配件与原套装内含配件重复：|下記の追加部品は元セットの内蔵部品と重複します：') +
+      names.map((name) => t(name)).join('、') +
+      '。' + t('逐项选配每款仅支持一件，转换将取消重复增配及对应费用；需要额外一件时请保留套装模式。|個別選択は各1点のみで、変更すると重複追加分とその費用が除かれます。追加分が必要な場合はセットプランのままにしてください。');
+  }
   function model() {
     const c = C.configure(x),
       p = C.plans[x.plan];
@@ -210,7 +225,9 @@
         (estimate === m.total
           ? ''
           : ' · ' + t('与整套价相差|セットとの差額') + ' ' + adjusted(estimate - m.total)) +
-        '</p></div>';
+        '</p>' +
+        (overlapMessage() ? '<p class="warning">' + esc(overlapMessage()) + '</p>' : '') +
+        '</div>';
     }
     const summary = m.rows
       .slice(2)
@@ -426,6 +443,8 @@
     else if (act === 'edit') {
       const next = C.editable(x);
       if (next) {
+        const warning = overlapMessage();
+        if (warning && !confirm(warning + '\n' + t('确认转换？|変更しますか？'))) return;
         x = next;
         navigate(1);
       }

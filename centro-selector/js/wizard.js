@@ -358,7 +358,7 @@
  <button class="btn btn-solid" data-act="print">${t('打印|印刷')} / PDF</button></div>
  <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" type="${id === 'rate' ? 'number' : 'text'}" value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
  <div class="paper survey-doc"><div class="pair"><h2>CENTRO · ${m.conflicts.length ? t('选型草案 · 存在冲突|仮見積・要修正') : t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
- <p>Cleanup 2026.10 · ${rows[4].join('　')} · ${t('P 为规划册页码|Pは計画用カタログのページ')}</p><div id="contact"></div>
+ <p>Cleanup 2026.10 · ${rows[4].join('　')} · ${t('P 为规划册印刷页码，纯数字为商品手册 PDF 页码。|Pは計画用カタログの冊子頁、数字のみは商品カタログのPDF頁。')}</p><div id="contact"></div>
  <table class="quote-table"><thead><tr>${rows[5].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
  ${m.lines.map((l, i) => `<tr><td>${go(l.step, t(l.title))}</td><td>${t(l.name)}</td><td>${t(l.detail)}</td><td>${l.reference ? t('单价 |単価 ', true) + money(l.reference) : i === 0 ? money(l.amount) : l.amount === 0 ? '—' : delta(l.amount)}</td><td>${l.source || ''}</td></tr>`).join('')}
  </tbody></table><div id="stats">${stats()}</div>${noteBox()}

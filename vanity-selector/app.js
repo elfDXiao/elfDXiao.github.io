@@ -18,6 +18,7 @@
     step = 1,
     mode = 'series',
     limits = {},
+    failedLimits = null,
     result = build(),
     plan = '',
     timer;
@@ -172,7 +173,7 @@
             '" placeholder="' +
             brief('不限|指定なし') +
             '" value="' +
-            (limits[key] || '') +
+            ((failedLimits || limits)[key] || '') +
             '"></label>',
         )
         .join('') +
@@ -362,7 +363,22 @@
     $('btnFinish').hidden = step !== 6;
     $('quickQuote').hidden = step === 6;
     $('quickQuote').textContent = brief('报价|見積') + ' ' + money(result.total);
+    $('wizTip').textContent = failedLimits ? t(fitNotes()[0]) : '';
     summary();
+  }
+  function fitNotes() {
+    const notes = [];
+    const format = (v) => v || '—';
+    if (failedLimits) {
+      const opening = format(failedLimits.width) + ' × ' + format(failedLimits.depth) + ' cm';
+      notes.push('没有匹配尺寸：' + opening + '（宽 × 深）。以下为上一次配置的报价草稿，不适用于该筛选条件。|該当するサイズなし：' + opening + '（幅 × 奥行）。以下は前回仕様の仮見積で、入力寸法には適合しません。');
+    } else if (limits.width || limits.depth) {
+      const opening = format(limits.width) + ' × ' + format(limits.depth) + ' cm';
+      notes.push('按输入净宽 × 最大进深 ' + opening + ' 筛选产品标称尺寸；安装余量及现场条件另核。|入力幅 × 最大奥行 ' + opening + ' による公称寸法の絞込み。施工余裕と現場条件は別途確認。');
+    }
+    if (result.a.side && (result.a.storage === 'tall' || result.a.top === '1'))
+      notes.push('含侧高柜或顶柜时，整组最高点另核；所列主柜高度不代表整组高度。|トール収納・上置き付きは組合せ全体の最高点を別途確認。本体側高さは全体の高さではありません。');
+    return notes;
   }
   function summary() {
     const { a, span, d, h, liters, total, notes } = result;
@@ -382,14 +398,14 @@
       line('总宽 × 深|幅 × 奥行', span + ' × ' + d + ' cm') +
       line('台盆|ボール', liters + ' L × ' + result.count) +
       line(a.s === 'T' ? '台高|高さ' : '盆高|高さ', h + ' cm') +
-      (result.overall ? line('主柜含镜总高|ミラー込み高さ', result.overall + ' cm') : '') +
+      (result.overall ? line('主柜含镜总高|本体側ミラー込み高さ', result.overall + ' cm') : '') +
       line('下柜|下台', brief(value('cab').label)) +
       line('门板|扉', a.door + ' · ' + brief(value('door').label)) +
       line('龙头|水栓', brief(value('tap').label)) +
       line('镜柜|ミラー', brief(value('mirror').label)) +
       line('日元未税|税抜合計', money(total)) +
       line('人民币折合|人民元', rmb(), true);
-    $('warnings').innerHTML = notes.map((x) => '<p>' + brief(x) + '</p>').join('');
+    $('warnings').innerHTML = [...fitNotes(), ...notes].map((x) => '<p>' + esc(t(x)) + '</p>').join('');
   }
   function switchView(next, go = step) {
     view = next;
@@ -408,11 +424,11 @@
     const s = available(result.a.s).length ? result.a.s : Object.keys(series).find((s) => available(s).length);
     if (!s) {
       limits = old;
-      $('wizTip').textContent = brief(
-        '没有匹配尺寸。最小款 BTS 需宽 50、深 40 cm。当前报价仍为上一次选择。|該当なし。最小は幅50・奥行40 cmです。見積は変更していません。',
-      );
+      failedLimits = { ...next };
+      wizard();
       return;
     }
+    failedLimits = null;
     const before = result;
     result = build(s === result.a.s ? result.a : { s }, limits);
     if (before.span !== result.span || before.a.s !== s) {
@@ -481,7 +497,7 @@
   const customer = () =>
     ['customerName', 'customerPhone', 'customerNote'].map((id) => $(id).value.trim()).filter(Boolean);
   const tableHead = () => ['部件|品目', '型号|品番', '数量|数量', '小计|金額'].map(t);
-  const documentName = () => 'Cleanup ' + seriesName() + ' · ' + t('洗面柜报价单|洗面化粧台見積書');
+  const documentName = () => 'Cleanup ' + seriesName() + ' · ' + (failedLimits ? t('报价草稿 · 尺寸不匹配|仮見積・寸法不適合') : t('洗面柜报价单|洗面化粧台見積書'));
   const size = () =>
     t('总宽 × 深|幅 × 奥行') +
     ' ' +
@@ -492,7 +508,7 @@
     result.liters +
     ' L × ' +
     result.count +
-    (result.overall ? ' · ' + brief('主柜总高|全高') + ' ' + result.overall + ' cm' : '') +
+    (result.overall ? ' · ' + brief('主柜总高|本体側高さ') + ' ' + result.overall + ' cm' : '') +
     ' · 2026.10 · P.' +
     refPages().join(' / ');
   const selected = () => result.groups.filter((x) => x.value.id !== '0');
@@ -532,7 +548,7 @@
       size() +
       '</p><p>' +
       customer().map(esc).join(' · ') +
-      '</p></header>' +
+      '</p>' + fitNotes().map((x) => '<p class="quote-note">' + esc(t(x)) + '</p>').join('') + '</header>' +
       configuration() +
       '<table class="quote-table"><thead><tr>' +
       tableHead()
@@ -566,6 +582,7 @@
     return [
       [documentName()],
       [size()],
+      ...fitNotes().map((x) => [t(x)]),
       customer(),
       ...specs().map((x) => [x]),
       tableHead(),
@@ -622,6 +639,7 @@
   for (const id of ['btnFinish', 'quickQuote', 'sumToQuote']) $(id).onclick = () => switchView('quote');
   $('reset').onclick = () => {
     limits = {};
+    failedLimits = null;
     result = build();
     mode = 'series';
     plan = '';

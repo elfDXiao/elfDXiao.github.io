@@ -306,7 +306,10 @@ function lixilShowerCatalog() {
         }),
         accent ? 'HN972' : 'HN301',
       )
-      const mark = walls.find((w) => w.id === wall).mark
+      // P.57: HT243 is *1 only for its full-panel code XD; XU/R9/XT are *2.
+      const mark = accent && wall === 'HT243' && ['HT541', 'HT613', 'HT611'].includes(bg)
+        ? 2
+        : walls.find((w) => w.id === wall).mark
       const dark =
         (!accent || !['HN301', 'LE301'].includes(bg)) && ((mark === 1 && !small) || (mark === 2 && big))
       const colors = [

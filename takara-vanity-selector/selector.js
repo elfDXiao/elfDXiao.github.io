@@ -73,8 +73,13 @@
     const jp = a.spec
       .split('扉')[1]
       ?.split(/引手|ボウル|カウンター|\(/)[0]
+      .replace(/^[\s:：]+/, '')
       .trim();
-    return jp && C.doors[a.s].find((d) => jp.includes(d.name.split('|')[1]));
+    if (!jp) return undefined;
+    const group = a.spec.match(/グループ\s*(\d+)/)?.[1];
+    return C.doors[a.s].find(
+      (d) => d.name.split('|')[1] === jp && (!group || d.group === Number(group) - 1),
+    );
   }
   function model() {
     const sumLabel = t('未税合计|税抜合計', true);

@@ -41,6 +41,7 @@
     planId = '',
     cold = false,
     q,
+    linkedUndo = null,
     timer
   const tr = (s, l = lang) => {
     const [zh, ja] = s.split('|')
@@ -74,7 +75,7 @@
   // Manual rows can also conflict after changing a regular option or switching modes.
   const partKey = (code) => String(code || '').normalize('NFKC').trim().toUpperCase()
   function duplicateParts(result) {
-    const codes = new Set(result.lines.filter((x) => !x.manual).map((x) => partKey(x.code)))
+    const codes = new Set(result.lines.filter((x) => !x.manual).flatMap((x) => [partKey(x.code), partKey(x.manufacturerPart)]).filter(Boolean))
     return result.lines.filter((x) => x.manual && codes.has(partKey(x.code)))
   }
   const positive = (result) => Number.isFinite(result.total) && result.total > 0
@@ -115,7 +116,8 @@
     Object.entries(values).forEach(([k, v]) => ($('sum' + k).textContent = v))
     const error = quoteError()
     if (error) $('quoteDoc').textContent = error
-    $('warnings').innerHTML = (error ? [error, ...q.issues] : q.issues).map((x) => '<p>' + escape(tr(x)) + '</p>').join('')
+    $('warnings').innerHTML = (error ? [error, ...q.issues] : q.issues).map((x) => '<p>' + escape(tr(x)) + '</p>').join('') +
+      (linkedUndo ? '<p><button type="button" class="btn btn-line" data-undo-linked>' + escape(tr('撤销本次吊顶及联动调整|天井と連動変更を元に戻す')) + '</button></p>' : '')
     $('quickQuote').textContent =
       word('报价|見積') + ' ' + (q.rmb === null ? yen(q.total) : 'RMB ' + q.rmb.toLocaleString('en-US'))
   }
@@ -435,6 +437,7 @@
   function go(n) {
     if (planId) {
       if (!confirm(word('返回自由选配并恢复原来的选择？|自由選択に戻りますか？'))) return
+      linkedUndo = null
       mode = 'free'
       planId = ''
     }
@@ -455,6 +458,8 @@
   }
   function choose(key, id) {
     const old = q, previousExtras = extras
+    const prior = !shower && !planId && key === 'ceiling' && old.sel.ceiling !== id
+      ? { state: structuredClone(state), extras: structuredClone(extras) } : null
     state = { ...state }
     if (bath || fit) $('toast').hidden = true
     if (key === 'plan') {
@@ -515,8 +520,13 @@
         return tell(word('更改后合计不大于零，请先减少手填扣款|合計が0円以下です。値引きを見直してください'))
       }
     }
+    linkedUndo = null
     render()
     const changed = q.groups.filter((g) => g.key !== key && old.sel[g.key] && String(old.sel[g.key]) !== g.pick.id)
+    if (prior && Object.keys({ ...old.sel, ...q.sel }).some((k) => k !== 'ceiling' && JSON.stringify(old.sel[k]) !== JSON.stringify(q.sel[k]))) {
+      linkedUndo = prior
+      update()
+    }
     if (bath && old.promo && !q.promo && key !== 'campaign')
       tell(word('配置已变更，原优惠已取消。|仕様変更により割引を解除しました。'))
     else if (changed.length && !['size', 'type', 'plan', 'family', 'install'].includes(key))
@@ -541,7 +551,14 @@
     const b = e.target.closest('button')
     if (!b) return
     const { img, title, view, lang: l, key, value, step: s, mode: m, cold: c, del } = b.dataset
-    if (img) show(img, title)
+    if (b.hasAttribute('data-undo-linked')) {
+      if (!linkedUndo || !confirm(word('撤销本次吊顶及联动调整？|天井と連動変更を元に戻しますか？'))) return
+      state = linkedUndo.state
+      extras = linkedUndo.extras
+      linkedUndo = null
+      render()
+      tell(word('已恢复调整前的配置|変更前の仕様を復元しました'))
+    } else if (img) show(img, title)
     else if (view) tab(view)
     else if (l) {
       lang = l
@@ -552,12 +569,14 @@
     else if (m === 'edit' && shower && planId) {
       if (extras.length && !confirm(word('使用该方案会清除此前手填项，继续吗？|追加明細を消去しますか？')))
         return
+      linkedUndo = null
       state = { ...q.sel }
       extras = []
       planId = ''
       mode = 'free'
       go(guided ? 0 : 1)
     } else if (m) {
+      if (m !== mode) linkedUndo = null
       if (fit && m === 'plans' && !planId) {
         planPosition = {}
         cold = state.region === 'C'
@@ -570,12 +589,14 @@
       planId = m === 'plans' ? planId || (guided && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
       render()
     } else if (c != null) {
+      linkedUndo = null
       cold = c === '1'
       render()
     } else if (del != null) {
       const remaining = extras.filter((_, i) => i !== +del)
       if (!positive(build(state, remaining, Number($('rate').value))))
         return tell(word('移除后合计不大于零，请先移除或减少扣款项|削除後は0円以下です。先に値引きを見直してください'))
+      linkedUndo = null
       extras = remaining
       render()
     }
@@ -588,8 +609,9 @@
       price = Number(f.get('cost'))
     if (!code || !label || !Number.isInteger(price) || q.total + price <= 0)
       return tell(word('请核对品番、名称和金额|入力内容を確認'))
-    if (q.lines.some((x) => partKey(x.code) === partKey(code)))
+    if (q.lines.some((x) => partKey(x.code) === partKey(code) || (!x.manual && partKey(x.manufacturerPart) === partKey(code))))
       return tell(word('已存在相同品番|品番が重複しています'))
+    linkedUndo = null
     extras.push({ code, label, price, title: '手填项目|追加明細', step: steps.length - 1, manual: true })
     render()
   })
@@ -599,6 +621,7 @@
   $('btnBack').onclick = () => tab('wizard')
   $('reset').onclick = () => {
     if (!confirm(word('清空当前选配和手填项？|選択をリセットしますか？'))) return
+    linkedUndo = null
     step = 0
     mode = 'free'
     planId = ''
@@ -631,10 +654,11 @@
   const heading = () => ['项目|項目', '规格|仕様', '品番|品番', '未税日元|税抜円'].map((x) => tr(x))
   function rows() {
     const d = q.dimensions || catalog.dims[q.sel.size]
+    const interior = fit || series === 'Shower Room' ? tr('室内净尺寸（非安装预留尺寸）|内法寸法（設置必要寸法ではありません）') + ' ' : ''
     return [
       [
         tr('基本规格|基本仕様'),
-        (q.typeLabel || q.sel.type) + ' ' + q.sel.size + ' · ' + (shower ? d.join(' × ') : d[0] + ' × ' + d[1]) + ' mm',
+        (q.typeLabel || q.sel.type) + ' ' + q.sel.size + ' · ' + interior + (shower ? d.join(' × ') : d[0] + ' × ' + d[1]) + ' mm',
         q.model,
         q.basic,
       ],
@@ -659,6 +683,7 @@
     tr(
       edition + ' 版 · 日元标价另计组装费。金额仅供参考，订购前请核对安装条件、配套件与供货时间。|' + edition + ' 版・組立費別途。発注前に取付条件、部材と納期をご確認ください。',
     ),
+    ...(a ? [tr('本代 Sazana 日本发售日为 2027 年 2 月 1 日；实际交期请向经销商确认。|本世代サザナの日本発売日は2027年2月1日。納期は販売店にご確認ください。')] : []),
     ...q.issues.map((x) => tr(x)),
     ...(warranty && $('smileNote').checked ? [tr(
       '待核实 · Cleanup Retail 日本境内指定改造订单申请 Smile 会员后，可享免费 Light 计划。自使用起本体和适用原厂设备共 6 年维修保障，具体以官方审核为准。大陆订单不适用，报价金额不变。|要確認・日本国内のクリナップリテール対象工事でスマイル会員入会時にライトプラン無償。使用開始から本体・対象機器を6年間保証。適用条件は要審査。見積金額の変更なし。',
@@ -723,8 +748,9 @@
           q.plan.id +
           ' · P.' +
           q.plan.page +
-          '</h3><img src="img/' +
-          q.plan.page +
+          '</h3>' +
+          (cleanup && q.plan.size !== q.sel.size ? '<p class="quote-note">' + escape(tr('手册实景 ' + q.plan.size + '；本报价 ' + q.sel.size + '，图片为参考，以明细和合计为准。|カタログ写真 ' + q.plan.size + '；本見積 ' + q.sel.size + '、写真は参考、明細と合計を優先。')) + '</p>' : '') +
+          '<img src="img/' + q.plan.page +
           '.webp" alt="' +
           q.plan.id +
           '"></section>'

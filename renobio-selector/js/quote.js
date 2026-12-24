@@ -175,6 +175,10 @@ function renobioFitCatalog() {
       multi: true,
       note: '不选则按第 37 页标准开孔。|未選択時は標準加工。',
     })
+    if (['P', 'F', 'G'].includes(s.fan))
+      issues.push(
+        '所选换气干燥暖风机为日本 AC 100 V 规格，不可直接接入 220 V。下单前请供应商与有资质的电气施工方确认现场电源及报价包含范围。|選択した換気乾燥暖房機は日本仕様 AC 100 V です。220 V へ直接接続しないでください。発注前に販売店・有資格電気工事業者へ現場電源と見積範囲をご確認ください。',
+      )
     const [depth, w] = dims[s.size]
     const footprint = depth + (['J', 'P'].includes(s.supply_piping) ? 95 : 80) + ' × ' + (w + 70) + ' mm'
     const fitNote =
@@ -213,7 +217,10 @@ function renobioFitCatalog() {
       )
     for (const line of lines) {
       const part = fitPart(line.key, line.item, s, width)
-      if (part) line.code = [line.code, part].filter(Boolean).join(' · ')
+      if (part) {
+        line.manufacturerPart = part
+        line.code = [line.code, part].filter(Boolean).join(' · ')
+      }
       delete line.item
     }
     lines.push(...extras)

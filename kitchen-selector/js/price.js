@@ -812,6 +812,8 @@
       );
       schedule[schedule.length - 2] = lastBase.id;
     }
+    if (['pair', 'isle'].includes(s.layout))
+      notes.push({ step: 1, msg: '本套餐灶侧宽度 ' + (s.leg || 180) + ' cm；通道净宽及开门、抽屉余量未核验。|本プランのコンロ側間口 ' + (s.leg || 180) + ' cm。通路の有効幅と扉・引出しの開閉は未確認。' });
     const spans = window.StediaChecks.check(s, chosen, notes);
     A.reconcile(s, chosen, spans, lines, notes, add);
     const conflicts = notes.filter((n) => n.level === 'error');

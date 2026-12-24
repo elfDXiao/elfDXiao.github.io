@@ -32,7 +32,7 @@
       ],
       ...['customer', 'phone', 'memo'].map((k, i) => [t(labels[i]), form[k] || '']),
       [t('套餐|プラン'), t(K.plans[m.r.plan][0])],
-      [t('项目|項目'), t('规格|仕様'), t('型号或尺寸|品番・寸法'), 'JPY', 'PDF'],
+      [t('项目|項目'), t('规格|仕様'), t('型号或尺寸|品番・寸法'), 'JPY', t('手册页码|カタログ頁')],
       ...m.lines.map((l) => [
         t(l.title),
         t(l.name),
@@ -65,6 +65,7 @@
         t(b.extra),
       ]);
     for (const n of m.notes) rows.push([t(n.msg)]);
+    rows.push([t('P 为规划册印刷页码，纯数字为商品手册 PDF 页码。|Pは計画用カタログの冊子頁、数字のみは商品カタログのPDF頁。')]);
     rows.push([t('仅计物料，不含搬运、安装和工程费用。|部材のみ。搬入・取付・工事費別途。')]);
     return rows;
   }
