@@ -3,14 +3,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="日系产品资料库 —— 系统厨房、卫浴、收纳部品图文资料。">
+  <meta name="description" content="日系整体浴室、系统厨房与洗面柜产品手册，按类别、品牌或系列查找并下载 PDF。">
   <title>日系产品资料库 · elf_D老肖的世界</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23211f1b'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='%23f6f4ef' font-family='serif'>老</text></svg>">
   <link rel="stylesheet" href="css/style.css?v=261220-audit1">
   <link rel="stylesheet" href="css/glass.css">
   <link rel="stylesheet" href="css/wow.css">
+  <link rel="stylesheet" href="css/catalog-nav.css?v=261224">
   <style>
     #libGrid .price .download-link + span { font-family: Consolas, monospace; text-transform: none; }
+    #libGrid [hidden] { display: none; }
+    .lib-toolbar {
+      display: grid;
+      grid-template-columns: minmax(225px, 2fr) minmax(400px, 3fr);
+      padding: 10px;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .lib-search { min-width: 0; max-width: none; }
+    #libSearch { height: 46px; padding-left: 40px; }
+    #libSearch::placeholder { color: #ceb98f; }
+    #libFilters {
+      display: grid;
+      grid-template-columns: .75fr 1fr 1fr .9fr;
+      gap: 4px;
+    }
+    #libFilters button {
+      color: #4a3418;
+      font: 600 clamp(14px, 1.6vw, 17px)/1.4 var(--serif);
+      min-height: 46px;
+      padding: 6px 0;
+      cursor: pointer;
+      background: linear-gradient(#fffaf0, #ecdbb7) !important;
+      border: 1px solid #af8d50 !important;
+    }
+    #libFilters button.active {
+      background: linear-gradient(#4a3519, #2a1c0b) !important;
+      border-color: var(--wow-gold) !important;
+      color: var(--wow-gold-lt);
+      box-shadow: inset 0 -3px var(--wow-gold);
+    }
+    #libFilters button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+    @media (max-width: 800px) {
+      .lib-toolbar { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 6px; }
+      #libFilters { gap: 2px; }
+      #libFilters button { letter-spacing: 0; }
+    }
+    @media (max-width: 360px) {
+      #libFilters button { font-size: 13px; }
+    }
   </style>
 </head>
 <body class="page">
@@ -39,7 +80,7 @@
       <div class="container">
         <p class="breadcrumb">Section 01 · Library</p>
         <h1 class="sec-title">日系产品资料库</h1>
-        <p class="sec-sub">收录我们常用的日系厨房、卫浴与收纳部品。可按分类筛选或直接搜索，方便随时查阅与比价。</p>
+        <p class="sec-sub">查阅和下载日系整体浴室、系统厨房与洗面柜手册。可按类别筛选，也可搜索品牌或系列。</p>
       </div>
     </section>
 
@@ -48,11 +89,11 @@
         <div class="lib-toolbar">
           <div class="lib-search">
             <span class="ico">⌕</span>
-            <input type="search" id="libSearch" placeholder="搜索产品名称 / 品牌">
+            <input type="search" id="libSearch" aria-label="搜索品牌、系列或产品名称" placeholder="搜索品牌、系列或产品名称">
           </div>
-          <div class="lib-filters" id="libFilters"></div>
+          <div class="lib-filters" id="libFilters" role="group" aria-label="资料分类"></div>
         </div>
-        <p class="lib-count" id="libCount"></p>
+        <p class="lib-count" id="libCount" role="status"></p>
         <div class="product-grid" id="libGrid"></div>
         <p class="lib-empty" id="libEmpty" style="display:none;">没有找到相关产品，换个关键词试试。</p>
       </div>
@@ -84,9 +125,9 @@
     </div>
   </footer>
 
-  <script src="js/product-data.js?v=261223-takara-v2"></script>
+  <script src="js/product-data.js?v=261224-categories"></script>
   <script src="js/ph.js"></script>
-  <script src="js/database.js?v=20261220-manuals"></script>
+  <script src="js/database.js?v=261224-categories"></script>
   <script src="js/main.js"></script>
   <script src="js/wow-char.js?v=261220-audit1" data-sect="database" defer></script>
 </body>
