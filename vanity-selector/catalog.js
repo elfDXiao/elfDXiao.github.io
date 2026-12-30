@@ -171,7 +171,7 @@ const Vanity = (() => {
           opt(
             id,
             layouts[id],
-            { N: 'center', L: split ? 'vanity' : 'offset', R: split ? 'office' : 'offset', D: 'double' }[id],
+            { N: 'center', L: split ? 'vanity' : 'offset', R: split ? 'office' : 'offsetR', D: 'double' }[id],
             id === 'D' && ![150, 165, 180].includes(w)
               ? '仅 150 / 165 / 180 cm|150・165・180 cm のみ'
               : s === 'T' && id !== 'N' && ![90, 100, 120].includes(w)
@@ -240,8 +240,8 @@ const Vanity = (() => {
       }
       group(2, 'ends', '两侧收口|両側の納まり', [
         opt(0, '双侧装饰板|パネル2枚', 'inset'),
-        opt(1, '单侧靠墙|片側フィラー'),
-        opt(2, '双侧靠墙|両側フィラー'),
+        opt(1, '单侧靠墙|片側フィラー', 'tFiller'),
+        opt(2, '双侧靠墙|両側フィラー', 'tFiller'),
       ]);
     }
     const door = group(
@@ -256,7 +256,7 @@ const Vanity = (() => {
                 opt(
                   id,
                   colors[id],
-                  { T: 'oak', H: 'walnut', R: 'charcoal', U: 'stone' }[id] || id,
+                  s === 'E' ? 'eFinish' + id : id,
                   '',
                   s === 'E' ? null : grade[i],
                 ),
@@ -273,7 +273,7 @@ const Vanity = (() => {
           '拉手|取手',
           s === 'E'
             ? [opt('B', '黑色|ブラック', 'bar'), opt('N', '无拉手|取手レス', 'plain')]
-            : [opt('S', '银色|シルバー', 'silver'), opt('B', '黑色|ブラック', 'black')],
+            : [opt('S', '银色|シルバー', s === 'T' ? 'tHandleS' + (cab === 'C' ? 'C' : '') : 'silver'), opt('B', '黑色|ブラック', s === 'T' ? 'tHandleB' + (cab === 'C' ? 'C' : '') : 'black')],
         )
       : '';
     const palettes = {
@@ -314,7 +314,7 @@ const Vanity = (() => {
         opt(
           id,
           faucets[id],
-          { T: id === 'V' ? 'tShower' : 'tTouch', S: 'sWall', F: 'fWall', B: 'b' + id, G: 'g' + id }[s] ||
+          { T: id === 'V' ? 'tShower' : 'tTouch', S: 'sWall', F: 'fWall', B: 'b' + id + (w === 50 && 'SW'.includes(id) ? '50' : ''), G: 'g' + id }[s] ||
             'e' + (id === 'V' ? 'shower' : id),
           s === 'G' && cab === 'D' && id !== 'V'
             ? '抽屉款仅配花洒|引出しはシャワーのみ'
@@ -412,8 +412,8 @@ const Vanity = (() => {
       if (split) unit(a.second, other);
       if (cab === 'float') {
         const drain = group(4, 'drain', '悬浮柜排水套件|フロート用配管', [
-          opt('wall', '墙排 P 型|壁排水'),
-          opt('floor', '地排 S 型|床排水'),
+          opt('wall', '墙排 P 型|壁排水', 'eDrainWall'),
+          opt('floor', '地排 S 型|床排水', 'eDrainFloor'),
         ]);
         add(
           '排水套件|配管キット',
@@ -552,7 +552,7 @@ const Vanity = (() => {
             '镜框饰面|ミラーカラー',
             [el ? door : 'T', 'T', 'H', 'R', 'U']
               .filter((v, i, x) => x.indexOf(v) === i)
-              .map((v) => opt(v, colors[v])),
+              .map((v) => opt(v, colors[v], (el ? 'eTint' : 'rTint') + v)),
           )
         : '';
       if (el) {
@@ -590,7 +590,7 @@ const Vanity = (() => {
             'mg',
             '磁吸板颜色|MGカラー',
             Object.entries({ A: colors.T, W: colors.H, C: '混凝土|コンクリート', M: '砂浆灰|モルタル' }).map(
-              ([k, v]) => opt(k, v, 'mg' + k),
+              ([k, v]) => opt(k, v, s + 'Mg' + (panel === 'A' ? 'Front' : 'Under') + k),
             ),
           );
           const parts = panel === 'A' && split ? [mainW, other] : [w];
@@ -682,7 +682,7 @@ const Vanity = (() => {
       );
     }
     if (s === 'E') {
-      if (group(6, 'towel', '毛巾杆|タオル掛け', yes('黑色毛巾杆|タオル掛け')) === '1')
+      if (group(6, 'towel', '毛巾杆|タオル掛け', yes('黑色毛巾杆|タオル掛け', 'eTowel')) === '1')
         add('毛巾杆|タオル掛け', 'ZKHCBB-BV', 5, 1, 6);
       if (group(6, 'seal', '台盆密封胶|シーリング剤', yes('同色推荐胶|推奨色')) === '1')
         add('密封胶|シーリング剤', 'BV-BC' + (bowl === 'W' ? 'H' : 'U'), 5, 1, 6);
@@ -864,7 +864,7 @@ const Vanity = (() => {
             add('侧顶柜|上置き', stem + 'A' + num + door + (s === 'T' ? '' : handle) + r, cost(top[s][i]), 1, 6);
         }
       }
-      if (s === 'T' && group(6, 'towel', '毛巾杆|タオル掛け', yes('同色毛巾杆|タオル掛け', 'towel')) === '1')
+      if (s === 'T' && group(6, 'towel', '毛巾杆|タオル掛け', yes('同色毛巾杆|タオル掛け', handle === 'B' ? 'towelB' : 'towel')) === '1')
         add('毛巾杆|タオル掛け', 'AN-ZKHTE' + handle, 4, 1, 6);
       if (short && cab === 'F' && group(6, 'pipe', '配管遮挡|配管カバー', yes('加配盖板|カバー')) === '1')
         add('管路盖板|配管カバー', prefix + '-HC' + w, { 60: 7, 75: 9, 90: 10 }[w], 1, 6);

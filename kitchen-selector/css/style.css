@@ -168,7 +168,7 @@ dialog header {
 .photos .picture img {
   height: auto;
   aspect-ratio: 1.06;
-  object-fit: cover;
+  object-fit: contain;
 }
 .handle .picture img,
 .khandle .picture img {

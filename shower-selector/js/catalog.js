@@ -538,7 +538,7 @@ function showerCatalog() {
           'spareColor',
           '另购扶手颜色|別売品 色番',
           colors.map(([, label], i) =>
-            opt(['#NW1', '#SY', '#SG6'][i], label, 0, null, '', ['#NW1', '#SY', '#SG6'][i]),
+            opt(['#NW1', '#SY', '#SG6'][i], label, 0, ['spare-white', 'spare-beige', 'spare-gray'][i], '', ['#NW1', '#SY', '#SG6'][i]),
           ),
         )
     }

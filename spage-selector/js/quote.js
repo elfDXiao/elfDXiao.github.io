@@ -149,6 +149,7 @@ function spageCatalog() {
         basePrice: base(k, size, install),
       })),
       'P',
+      '官方类型示例照片为1616尺寸、墙色另选。|メーカータイプ写真は1616サイズ、壁色変更例。',
     )
     const cold =
       group(0, 'region', '地区|地域', [
@@ -272,7 +273,7 @@ function spageCatalog() {
       1,
       'tubBar',
       '浴缸内扶手|浴槽内握りバー',
-      [bath('2', mini ? 37000 : 0), bath('N', mini ? 0 : -37000, !mini && !A ? invalid : '')],
+      [{ ...bath('2', mini ? 37000 : 0), img: 'img/feat/bathtub-bar-' + ({FULL:'full', WIDE:'grf', GRF:'grf', MULTI:'grf', RECW:'rec', REC:'rec', HI:'hi', STR:'str'}[shape]) + '.jpg' }, bath('N', mini ? 0 : -37000, !mini && !A ? invalid : '')],
       mini ? 'N' : '2',
     )
     const ceramicReason = !apt && mini ? '独栋 1216 不适用|戸建1216不可' : ''
@@ -281,11 +282,11 @@ function spageCatalog() {
       'layout',
       '墙板铺贴|壁パネル',
       [
-        option('0', '四面同色|全面張り', 0, 'img/feat/wall_00.jpg'),
-        option('1', 'B 面跳色 · 器具侧|アクセント B面', 0, 'img/feat/wall_03.jpg'),
-        option('2', 'C 面跳色 · 浴缸侧|アクセント C面', 0, 'img/feat/wall_04.jpg'),
-        option('B', '陶瓷墙板 · B 面|セラミック B面', 0, 'img/handbook/wall-ST01UB.jpg', ceramicReason),
-        option('C', '陶瓷墙板 · C 面|セラミック C面', 0, 'img/handbook/wall-KR03UB.jpg', ceramicReason),
+        option('0', '四面同色|全面張り', 0, 'img/handbook/layout-0.jpg'),
+        option('1', 'B 面跳色 · 器具侧|アクセント B面', 0, 'img/handbook/layout-1.jpg'),
+        option('2', 'C 面跳色 · 浴缸侧|アクセント C面', 0, 'img/handbook/layout-2.jpg'),
+        option('B', '陶瓷墙板 · B 面|セラミック B面', 0, 'img/handbook/layout-B.jpg', ceramicReason),
+        option('C', '陶瓷墙板 · C 面|セラミック C面', 0, 'img/handbook/layout-C.jpg', ceramicReason),
       ],
       '0',
       '陶瓷方案按周边墙板计价，优惠需另行选择。|セラミックはベース別価格。割引は別途選択。',
@@ -547,7 +548,7 @@ function spageCatalog() {
             ok && !small && !shift && !slide && doorHeight(door) === (i >= 9 ? 2200 : 2000) ? '' : invalid,
           )
         }),
-      ]) !== 'off'
+      ], 'off', '照片为官方800W透明或400W×2200H烟色/乳白安装示例；具体尺寸以选项为准，银色透明无独立官方照片。|写真はメーカー設置例、寸法は選択項目参照。シルバー透明は個別掲載なし。') !== 'off'
     const counter = group(
       7,
       'counter',

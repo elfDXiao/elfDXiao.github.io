@@ -59,3 +59,6 @@
     break-inside: avoid;
   }
 }
+
+/* Catalog floor logos are part of the selected material description. Preserve them. */
+#app .block-floor .sample { object-fit: contain; padding: 4px; }

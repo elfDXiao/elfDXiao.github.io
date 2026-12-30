@@ -109,6 +109,7 @@ function lideaCatalog() {
         basePrice: base(id, size),
       })),
       'M',
+      '照片为1616代表效果，墙色已从标准规格变更。|写真は1616の参考例、標準仕様から壁色を変更。',
     )
     const H = type === 'H',
       B = type === 'B',
@@ -230,13 +231,16 @@ function lideaCatalog() {
           ],
       C && !quartz ? '1' : '3',
     )
+    // P.115: the illustrated handle shape depends on the selected bathtub, not just finish.
+    const barImageKind = shape === 'MW' || (shape === 'MN' && !small) ? 'minamoLarge'
+      : shape === 'WD' ? 'wide' : shape === 'SL' ? 'straight' : 'curved'
     group(
       1,
       'bar',
       '浴缸内扶手|浴槽内握りバー',
       [
-        alias('bathtub', 'BAR', '1'),
-        alias('bathtub', 'BAR', '2', wide || mini || (shape === 'MN' && !small) ? 37000 : 27000),
+        { ...alias('bathtub', 'BAR', '1'), img: 'img/handbook/tub-bar-1-' + barImageKind + '.jpg' },
+        { ...alias('bathtub', 'BAR', '2', wide || mini || (shape === 'MN' && !small) ? 37000 : 27000), img: 'img/handbook/tub-bar-2-' + barImageKind + '.jpg' },
         alias('bathtub', 'BAR', 'N'),
       ],
       mini ? 'N' : '1',
@@ -496,7 +500,7 @@ function lideaCatalog() {
           ok ? '' : '需适配门位和 800 × 2000 平开门|800×2000開き戸・対応位置のみ',
         )
       }),
-    ])
+    ], 'off', '银色隔断图为手册代表照，黑色隔断仅提供原厂色样（无对应实景）。|シルバーは参考写真、ブラックは色見本（該当写真なし）。')
     const faucet = group(
       7,
       'faucet',
@@ -564,7 +568,7 @@ function lideaCatalog() {
         7,
         'upper',
         '上层台面|アッパーカウンター',
-        ['1', '2'].map((id) => alias('counter', 'AC', id)),
+        ['1', '2'].map((id) => ({ ...alias('counter', 'AC', id), img: 'img/handbook/upper-' + id + '-' + size + '.jpg' })),
       )
     const key = black ? 'BlackFaucet' : system ? 'ShowerSystem' : 'ThermoMetal/WideLever'
     const head = group(
@@ -912,13 +916,15 @@ function lideaCatalog() {
           (clean && floorPipe) ||
           (jet === 'K20' && !floorPipe) ||
           (tubTap && system && !['E', 'NI', 'U'].includes(id))
-        return row(
+        const item = row(
           'water_pipe',
           id,
           o.water_pipe[id].priceByType[tubTap ? 'WallFaucet' : 'FaucetNone'],
           blocked ? invalid : '',
           { U: 'ウ', E: 'エ', NI: 'ニ' }[id] || id,
         )
+        if (tubTap && 'ABDFR'.includes(id)) item.img = 'img/handbook/water-' + id + '-wall.jpg'
+        return item
       }),
       jet === 'K20' ? (tubTap ? 'NI' : 'R') : tubTap ? (pan ? 'E' : 'U') : pan ? 'D' : 'A',
     )

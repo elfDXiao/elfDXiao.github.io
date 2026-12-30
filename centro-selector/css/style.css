@@ -808,7 +808,7 @@ dialog > div {
 #app .top .choice > .picture img,
 #app .hotTop .choice > .picture img,
 #app .counter .choice > .picture img {
-  object-fit: cover;
+  object-fit: contain;
   height: 82px;
 }
 #app .choice .detail,
@@ -822,7 +822,7 @@ dialog > div {
   cursor: not-allowed;
 }
 #app .layout .choice > .picture img {
-  object-fit: cover;
+  object-fit: contain;
   height: 154px;
 }
 #app .proof-grid {

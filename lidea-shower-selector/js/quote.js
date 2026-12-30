@@ -33,10 +33,10 @@ function lixilShowerCatalog() {
     '安装与配件|据付・その他',
   ]
   const types = {
-    UZ: ['Aqua Tower · 带座椅|アクアタワー・ベンチあり', 'SU03G'],
-    UX: ['OG1 顶喷 · 无座椅|シャワーシステム・ベンチなし', 'SU18A'],
-    FZ: ['恒温龙头 · 带座椅|サーモ水栓・ベンチあり', 'SU06G'],
-    FX: ['恒温龙头 · 无座椅|サーモ水栓・ベンチなし', 'SU07F'],
+    UZ: ['Aqua Tower · 带座椅|アクアタワー・ベンチあり', 'type-UZ'],
+    UX: ['OG1 顶喷 · 无座椅|シャワーシステム・ベンチなし', 'type-UX'],
+    FZ: ['恒温龙头 · 带座椅|サーモ水栓・ベンチあり', 'type-FZ'],
+    FX: ['恒温龙头 · 无座椅|サーモ水栓・ベンチなし', 'type-FX'],
     'SPB-EL': ['嵌入式 · 哑光白|ビルトイン・マットホワイト', 'SU08E'],
     'SPB-EH': ['嵌入式 · 白石纹|ビルトイン・ホワイトストーン', 'SU09D'],
     'SPP-EL': ['两面带外饰板 · 哑光白|ピットイン・マットホワイト', 'SU11D'],
@@ -106,6 +106,7 @@ function lixilShowerCatalog() {
         ),
       ),
       sp ? 'SPB-EL' : 'UX',
+      sp ? '实景为官方结构参考照片。|写真は公式の参考例。' : '参考照片含选装：UZ 0914、UX/FZ 0912、FX 0812。|UZ 0914、UX/FZ 0912、FX 0812のオプション付参考写真。',
     )
     const pit = type === 'SPP-EL',
       bench = type.endsWith('Z'),
@@ -484,19 +485,21 @@ function lixilShowerCatalog() {
         '门色与面板|ドアカラー・面材',
         fold || swing
           ? [
-              opt('4', '白色 WM|Sホワイト WM'),
-              opt('2', '黑色 K|ブラック K'),
-              opt('3', '银色 S1|シルバー S1'),
-              ...(glass ? [opt('8', '银色 · 乳白玻璃|シルバー 乳白')] : []),
+              opt('4', '白色 WM|Sホワイト WM', 0, glass ? 'finish-glass-4' : 'finish-4'),
+              opt('2', '黑色 K|ブラック K', 0, glass ? 'finish-glass-2' : 'finish-2'),
+              opt('3', '银色 S1|シルバー S1', 0, glass ? 'finish-glass-3' : 'finish-3'),
+              ...(glass ? [opt('8', '银色 · 乳白玻璃|シルバー 乳白', 0, 'finish-glass-8')] : []),
             ]
           : [
               ...(high
                 ? []
                 : door === 'TE'
-                  ? [opt('5', '银色 · 镜面烟灰|シルバー ミラースモーク')]
-                  : [opt('3', '银色 · 透明玻璃|シルバー 透明')]),
-              opt('6', '黑色 · 烟黑玻璃|ブラック ブラックスモーク', door === 'オ1' ? 10000 : 0),
+                  ? [opt('5', '银色 · 镜面烟灰|シルバー ミラースモーク', 0, 'TE-silver')]
+                  : [opt('3', '银色 · 透明玻璃|シルバー 透明', 0, 'finish-3-clear')]),
+              opt('6', '黑色 · 烟黑玻璃|ブラック ブラックスモーク', door === 'オ1' ? 10000 : 0, door === 'TE' ? 'TE-black' : 'finish-6-smoke'),
             ],
+        undefined,
+        '实景为厂家代表照，黑色无框平开门图为2200高示例。|写真は公式参考例、黒テンパー開き戸は2200Hの例。',
       )
       if (swing) {
         group(
@@ -528,13 +531,13 @@ function lixilShowerCatalog() {
               .map((x) => x + (id === 'F45' ? ' 2200H' : ' 2000H'))
               .join('|'),
             p,
-            id === 'F43' || id === 'F45' ? 'fixB' : 'fix',
+            'partition-' + id,
             !canFix || high !== (id === 'F45')
               ? '需匹配门型、门高和门位，见 P.61|ドア・高さ・位置を確認'
               : '',
           ),
         ),
-      ])
+      ], 'off', '银透明与黑烟隔断为手册代表实景（黑烟图为2200H）；F40仅有黑色样，无匹配实景。|シルバー透明・黒スモークは参考写真（黒スモーク2200H）、F40は黒色見本のみ。')
     }
     function fittings(height) {
       const hit =
@@ -852,7 +855,7 @@ function lixilShowerCatalog() {
                     .map((c) => c + (p === 62000 ? ' 1522 × 1500' : ' 1000 × 1000'))
                     .join('|'),
                   p + 5900,
-                  'win',
+                  'win-' + ({ F01: 'w', F02: 'k', F05: 'w', F06: 'k', F46: 'p', F47: 'm', F48: 'd' }[id]),
                 ),
               ),
             opt('F11', '仅加固洞口|窓開口補強のみ', 5900),
@@ -879,7 +882,7 @@ function lixilShowerCatalog() {
                 depth +
                 ' mm',
               [30000, 40000, 40000, 55000, 70000, 65000][i],
-              'frame',
+              id === 'S95' ? 'frame-black' : 'frame',
               tall || fix !== (id === 'S08') ? '请核对门高及隔断|高さ・間仕切りを確認' : '',
             )
           }),

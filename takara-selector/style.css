@@ -121,10 +121,10 @@ html {
   transition: transform 0.2s;
 }
 .wide .picture img {
-  object-fit: cover;
+  object-fit: contain;
 }
 .picture:hover img {
-  transform: scale(1.04);
+  transform: none;
 }
 .swatch .picture img {
   aspect-ratio: auto;

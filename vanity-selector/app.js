@@ -250,7 +250,7 @@
           return card({
             img: o.img,
             label: t(o.label),
-            note: key === 'pos' && o.id === 'R' && o.img === 'offset' ? t('右偏位置示意（镜像）|右寄せイメージ（左右反転）') : o.note ? t(o.note) : '',
+            note: key === 'pos' && o.img === 'offsetR' ? t('手册 P.13 实景，颜色为示例|P.13掲載例・色はイメージ') : o.note ? t(o.note) : '',
             code: ['door', 'bowl', 'mg'].includes(key) ? o.id : '',
             price: on
               ? brief('已选|選択中')

@@ -30,3 +30,11 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Preserve all option image boundaries, including complete material samples. */
+#app .opt-card .sample {
+  object-fit: contain;
+}
+#app .block-pipe .sample {
+  aspect-ratio: 2;
+}

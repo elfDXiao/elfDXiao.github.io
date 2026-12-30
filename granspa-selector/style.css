@@ -121,7 +121,10 @@ html {
   transition: transform 0.2s;
 }
 .wide .picture img {
-  object-fit: cover;
+  object-fit: contain;
+}
+.wide .picture:hover img {
+  transform: none;
 }
 .picture:hover img {
   transform: scale(1.04);

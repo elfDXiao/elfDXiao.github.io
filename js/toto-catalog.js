@@ -234,9 +234,9 @@ function totoCatalog(a, plans) {
       'layout',
       '铺贴方式|壁プラン',
       [
-        ['1', '正面跳色|正面アクセント'],
-        ['2', '浴缸侧跳色|浴槽横アクセント'],
-        ['0', '四面同色|4面同色'],
+        ['1', '正面跳色|正面アクセント', 0, 'layout-1'],
+        ['2', '浴缸侧跳色|浴槽横アクセント', 0, 'layout-2'],
+        ['0', '四面同色|4面同色', 0, 'layout-0'],
       ],
       N ? '0' : '1',
     )
@@ -358,14 +358,14 @@ function totoCatalog(a, plans) {
         ]),
       )
       group(3, 'apron', '浴缸裙板|エプロン', [
-        ['-', colors[0], 0, 'BW'],
-        ...[...(F ? 'V' : 'VPAK')].map((c, i) => ['YQAB' + c, colors[i + 1]]),
+        ['-', colors[0], 0, 'apron-white'],
+        ...[...(F ? 'V' : 'VPAK')].map((c, i) => ['YQAB' + c, colors[i + 1], 0, 'apron-AB' + c]),
         ...(!F
           ? [...'MGWVPAK'].map((c, i) => [
               'YQAL' + c,
               '人大 · ' + ['摩卡色|モカ', '灰色|グレー', ...colors][i],
               i < 2 ? 41000 : 31400,
-              i < 2 ? 'YQAL' + c : 'L' + c,
+              'apron-AL' + c,
             ])
           : []),
       ])
@@ -435,8 +435,8 @@ function totoCatalog(a, plans) {
         ) === 'FBH01'
       if (!small && !superWide && tub !== 'RF')
         group(3, 'lid', '保温缸盖|断熱ふた', [
-          ['-', '两片|2枚'],
-          ['YPH13', '三片|3枚'],
+          ['-', '两片|2枚', 0, 'lid-2'],
+          ['YPH13', '三片|3枚', 0, 'lid-3'],
         ])
     }
     group(
@@ -445,8 +445,8 @@ function totoCatalog(a, plans) {
       '浴缸侧扶手|インテリア・バー',
       F
         ? [
-            ['-', '金属色 800|メタル 800'],
-            ['KNR8N', colors[0], -5250],
+            ['-', '金属色 800|メタル 800', 0, 'bar-f'],
+            ['KNR8N', colors[0], -5250, 'bar-n'],
             ['KNA00', '无扶手|なし', -27100],
           ]
         : [
@@ -455,7 +455,7 @@ function totoCatalog(a, plans) {
               'KNR6' + x,
               ['金属色|メタル', colors[0], colors[1], '灰色|グレー'][i],
               i ? 16300 : 21500,
-              a ? undefined : 'synla-bar-' + x.toLowerCase(),
+              (a ? 'bar-' : 'synla-bar-') + x.toLowerCase(),
             ]),
           ],
     )
@@ -471,8 +471,8 @@ function totoCatalog(a, plans) {
       const qty = small ? (a && tub === 'K' ? 1 : 2) : pair ? 2 : 1
       group(3, 'grip', '缸内把手|ハンドグリップ', [
         none,
-        [grips[0], '树脂 × ' + qty + '|樹脂 × ' + qty, small ? 4200 * qty : 8350 * qty],
-        [grips[1], '不锈钢 × ' + qty + '|ステンレス × ' + qty, 25100 * qty],
+        [grips[0], '树脂 × ' + qty + '|樹脂 × ' + qty, small ? 4200 * qty : 8350 * qty, 'grip-' + (small ? 'v' : 'h') + '-resin'],
+        [grips[1], '不锈钢 × ' + qty + '|ステンレス × ' + qty, 25100 * qty, 'grip-' + (small ? 'v' : 'h') + '-steel'],
       ])
     }
     const floors = a
@@ -528,13 +528,13 @@ function totoCatalog(a, plans) {
             ['ISA53', '黑色 H2300|ブラック H2300', 218100, 'black'],
           ]
         : []),
-      ...(!a ? [['ISJ65', '斜顶 H2300|勾配 H2300', 250800, null, (big || premium) && invalid]] : []),
-      ['ISJ64', '斜顶 H2150|勾配 H2150', 62700, null, (superWide || (!a && (big || premium))) && invalid],
+      ...(!a ? [['ISJ65', '斜顶 H2300|勾配 H2300', 250800, 'ceiling-slope', (big || premium) && invalid]] : []),
+      ['ISJ64', '斜顶 H2150|勾配 H2150', 62700, 'ceiling-slope', (superWide || (!a && (big || premium))) && invalid],
       [
         'ISJ62',
         '斜顶 H2000|勾配 H2000',
         62700,
-        null,
+        'ceiling-slope',
         (superWide || (!a && (big || premium)) || F || tub === 'S' || tub === 'W') && invalid,
       ],
     ])
@@ -664,7 +664,7 @@ function totoCatalog(a, plans) {
     const wash = all || sel.drain === 'YFS32'
     if (a && wash) {
       group(6, 'pan', '配套防水盘|専用パン', [['CXX01', '已计入洗缸价|洗浄価格に含む']])
-      if ('VW'.includes(tub)) group(6, 'fasten', '三点固定|3点留め', [['KGA13', '缸盖固定|ふた固定', 2300]])
+      if ('VW'.includes(tub)) group(6, 'fasten', '三点固定|3点留め', [['KGA13', '缸盖固定|ふた固定', 2300, lid === 'YPH13' ? 'lid-fasten-3' : 'lid-fasten-2']])
     }
     if (a && !wash) group(6, 'pan', '保温防水盘|断熱防水パン', [none, ['CXA01', '浴缸侧|浴槽側', 104500]])
     if (sel.drain === 'YFE49')
@@ -743,7 +743,7 @@ function totoCatalog(a, plans) {
           ])
       group(7, 'light', 'LED 照明', lights, P ? 'KSDQ' + (4 - tier) : N ? 'KSWE' + (big ? 2 : 1) : 'KSCF1')
       if (sel.light.startsWith('KSD'))
-        group(7, 'dim', '调光|調光', [none, ['LEH11', '调光系统|調光システム', 43900]])
+        group(7, 'dim', '调光|調光', [none, ['LEH11', '调光系统|調光システム', 43900, 'dim-light']])
     } else if (premium) {
       group(7, 'light', '调光调色 · 4 灯|調光調色・4灯', [
         ['-', '台下＋肩部照明|カウンター下・肩楽湯', 0, 'dim', !joy && '需要乐汤|楽湯必須'],
@@ -819,7 +819,7 @@ function totoCatalog(a, plans) {
           'IKJ' + ch + x,
           label + suffix + '|' + (heat ? '暖房換気扇' : label) + ' ' + v + 'V' + (j ? ' リモコン' : ''),
           cost,
-          heat ? 'heat' : 'dry',
+          (heat ? 'heat' : 'dry') + (black ? '-black' : ''),
           slope && invalid,
         ])
       }
@@ -905,14 +905,14 @@ function totoCatalog(a, plans) {
             ? '智能触控|スマートタッチ'
             : '2WAY',
         0,
-        'tap' + t,
+        'tap' + t + (a && (counter.endsWith('K') || (is('PTF') && counter.endsWith('V'))) ? '-' + counter.slice(-1) : ''),
         smart && invalid,
       ],
       ...(is('SN')
         ? [
-            ['SEH8S', '壁挂 70 mm|壁付 70 mm', 0, null, smart && invalid],
-            ['SEE1S', '壁挂 0 mm|壁付 0 mm', 0, null, !(noCounter || smart) && invalid],
-            ['SEH6S', 'G Selection', 38400, null, !(noCounter || smart) && invalid],
+            ['SEH8S', '壁挂 70 mm|壁付 70 mm', 0, 'tap-seh8s', smart && invalid],
+            ['SEE1S', '壁挂 0 mm|壁付 0 mm', 0, 'tap-see1s', !(noCounter || smart) && invalid],
+            ['SEH6S', 'G Selection', 38400, 'tap-seh6s', !(noCounter || smart) && invalid],
           ]
         : []),
       ...(t === 'B' ? [['SEK6S', '2WAY', -410000, 'synla-tap-sek6s']] : []),
@@ -1016,18 +1016,18 @@ function totoCatalog(a, plans) {
             ]
           : [
               ...(t === 'B'
-                ? [['-', 'L800']]
+                ? [['-', 'L800', 0, 'rail-800']]
                 : [
-                    ['-', 'L1000'],
-                    ['SBE5R', 'L800', -3200, null, t === 'C' && invalid],
-                    ['SBRER', '舒适扶手|手すり兼用', 18000, null, t !== 'C' && invalid],
+                    ['-', 'L1000', 0, 'rail-1000'],
+                    ['SBE5R', 'L800', -3200, 'rail-800', t === 'C' && invalid],
+                    ['SBRER', '舒适扶手|手すり兼用', 18000, 'rail-comfort', t !== 'C' && invalid],
                   ]),
-              ['SBA00', '双挂钩|ハンガー2個', -36400],
+              ['SBA00', '双挂钩|ハンガー2個', -36400, 'rail-hook'],
             ],
       N ? 'SBA00' : a ? 'SBRER' : '-',
     )
     group(9, 'towel', '毛巾杆|タオル掛け', [
-      a ? ['-', colors[0], 0, 'KTAWH'] : ['-', '金属方杆|角形メタル'],
+      a ? ['-', colors[0], 0, 'KTAWH'] : ['-', '金属方杆|角形メタル', 0, 'towel-metal'],
       ...(a
         ? [
             ['KTA23', colors[4], 0, 'KTA23'],
@@ -1056,7 +1056,7 @@ function totoCatalog(a, plans) {
         if (!N) {
           mirrors.push(
             ['-', 'W298 × H1175', 0, t === 'S' ? 'mS' : 'mPT', short && invalid],
-            [t === 'S' ? 'KURA4' : 'KURA2', 'H1175 · 防雾|H1175・ヒーター', 81500, null, short && invalid],
+            [t === 'S' ? 'KURA4' : 'KURA2', 'H1175 · 防雾|H1175・ヒーター', 81500, t === 'S' ? 'mS' : 'mPT', short && invalid],
             [t === 'S' ? 'KURE3' : 'KURE1', 'W298 × H1025', 0, null, wallLight && invalid],
             [
               t === 'S' ? 'KURF3' : 'KURF1',
@@ -1074,11 +1074,11 @@ function totoCatalog(a, plans) {
             'KUWS2',
             '半宽镜|ハーフワイド',
             widePrice + off - (superWide ? 26100 : 3100),
-            'wide',
+            'mirror-halfwide',
             wideBlock && invalid,
           ],
-          ['KURS1', 'W340 × H455', off - 6200],
-          ['KURK1', 'H455 · 防雾|H455・ヒーター', off + 24100],
+          ['KURS1', 'W340 × H455', off - 6200, 'mirror-square'],
+          ['KURK1', 'H455 · 防雾|H455・ヒーター', off + 24100, 'mirror-square'],
         )
       }
       mirrors.push(['KUA00', '无镜|鏡なし', F ? -3100 : N ? -5200 : t === 'S' ? -8300 : -11500])
@@ -1086,7 +1086,7 @@ function totoCatalog(a, plans) {
       mirrors.push(
         ['-', '无镜|鏡なし'],
         ['KURE5', 'W298 × H1025', 13600, 'mirror-1025'],
-        ['KURE6', 'H1025 · 防雾|H1025・ヒーター', 43900],
+        ['KURE6', 'H1025 · 防雾|H1025・ヒーター', 43900, 'mirror-1025'],
       )
     else {
       const wid = t === 'C' ? 298 : premium && big ? 450 : 340
@@ -1124,7 +1124,7 @@ function totoCatalog(a, plans) {
           id,
           name,
           cost + (F ? 2200 : N ? 4800 : t === 'S' ? 2200 : 0),
-          img,
+          img && id.endsWith('E') && /[VK]$/.test(counter) ? img + '-' + counter.slice(-1) : img,
           ((F && !['ESE4E', 'ESE5E', 'ESE2E', 'ESE3E', 'ESA00'].includes(id)) ||
             (P && ['ESH5E', 'ESE5E', 'ESH3E', 'ESE3E', 'ESE72'].includes(id)) ||
             (wide && id.startsWith('ESE')) ||
@@ -1168,7 +1168,7 @@ function totoCatalog(a, plans) {
             ' × ' +
             q,
           [5500, 7500, 4200, 6200][i] * q,
-          a ? 'pot' : ['synla-pot-260w', 'synla-pot-260s', 'synla-pot-175w', 'synla-pot-175s'][i],
+          (a ? 'pot-' : 'synla-pot-') + ['260w', '260s', '175w', '175s'][i],
         ]),
       ),
     ])
@@ -1261,7 +1261,7 @@ function totoCatalog(a, plans) {
           'HD' + c + x,
           'H' + h + ' · ' + label.replace('|', '|H' + h + ' · '),
           price + add - doorBase,
-          null,
+          x === 'Y' ? 'smoke' : 'door-finish-' + ({ L: 'W', M: 'P', N: 'K' }[x] || x),
           ((low && h > 2000) || (high && h === 1900) || (!high && h === 2300)) && invalid,
         ]
       }),
@@ -1309,14 +1309,14 @@ function totoCatalog(a, plans) {
           'FAA5' + c,
           '24V TV · ' + surface(c),
           297800,
-          !a && c === 'K' ? 'synla-tv-k' : 'tv',
+          c === 'K' ? (a ? 'tv-k' : 'synla-tv-k') : 'tv',
           (wide || (F && sel.bathTap !== '-')) && invalid,
         ],
         [
           'FEK1' + c,
           a ? '24V TV ＋ 音响 · ' + surface(c) : '24V TV ＋ 音响 · ' + (c === 'K' ? '黑色' : '白色') + '（2027.2 预定）|24V TV ＋ サウンド · ' + (c === 'K' ? 'ブラック' : 'ホワイト') + '（2027.2発売予定）',
           447800,
-          !a && c === 'K' ? 'synla-tv-k' : 'tv',
+          c === 'K' ? (a ? 'tv-k' : 'synla-tv-k') : 'tv',
           (wide || soundBlock || (F && sel.bathTap !== '-')) && invalid,
         ],
       ]),
@@ -1413,8 +1413,8 @@ function totoCatalog(a, plans) {
       ['KDA02', '浴巾架|タオル棚', 7100, 'rack'],
       ['ZPUBK504', '紧急呼叫|非常コール', 10600, 'alarm'],
       ['ZPUBK181W1', '分格瓶架|ボトルラック', 9100, 'bottle'],
-      ['EKK00003', '顶棚清洁器|天井掃除用具', 4050],
-      ['EKL00036', '除锈剂|錆落とし', 1300],
+      ['EKK00003', '顶棚清洁器|天井掃除用具', 4050, 'ceiling-cleaner'],
+      ['EKL00036', '除锈剂|錆落とし', 1300, 'rust-remover'],
     ]) {
       group(13, code, name, [
         none,

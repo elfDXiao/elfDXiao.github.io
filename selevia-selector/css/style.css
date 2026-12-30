@@ -56,6 +56,24 @@
 }
 #app .plans .sample {
   aspect-ratio: 4/5;
-  object-fit: cover;
+  object-fit: contain;
   padding: 0;
+}
+
+/* Preserve manufacturer dimensions and uncropped scene / option photos. */
+#app :is(.block-size, .block-planSize) .sample {
+  aspect-ratio: 1.05;
+  padding-top: 32px;
+}
+#app .block-tub .sample {
+  aspect-ratio: 0.82;
+  padding-top: 32px;
+  object-fit: contain;
+}
+#app :is(.block-counter, .block-tubColor, .block-doorColor, .block-frameColor, .block-sash) .sample {
+  object-fit: contain;
+}
+#app :is(.block-doorColor, .block-frameColor, .block-sash) .sample {
+  aspect-ratio: 1.4;
+  padding: 5px;
 }

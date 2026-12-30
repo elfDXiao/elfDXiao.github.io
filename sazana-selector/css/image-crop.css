@@ -1,0 +1,10 @@
+/* Preserve official product, drawing and plan image boundaries on desktop and mobile. */
+#app .opt-card .sample {
+  object-fit: contain;
+}
+#app :is(.block-door, .block-mirror, .block-rail, .block-layout) .sample {
+  aspect-ratio: 1.2;
+}
+#app :is(.block-size, .block-pos) .sample {
+  padding: 6px;
+}

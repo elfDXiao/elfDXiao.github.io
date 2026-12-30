@@ -242,9 +242,9 @@ function seleviaCatalog() {
     )
     const glass = 'LMNO'.includes(door)
     pick(1, 'doorColor', '门框颜色|ドアカラー', [
-      ['W', '白色|ホワイト', glass ? null : 0],
-      ['K', '黑色|ブラック', short || medium ? null : 0],
-      ['S', '灰银|グレージュシルバー', short ? null : 0],
+      ['W', '白色|ホワイト', glass ? null : 0, 'doorColorW'],
+      ['K', '黑色|ブラック', short || medium ? null : 0, 'doorColorK'],
+      ['S', '灰银|グレージュシルバー', short ? null : 0, 'doorColorS'],
     ])
     // P.113, offset columns in 100 mm increments, alternating R/L and CR/CL.
     const wideOffset = [-1, 9, -1, 2],
@@ -736,11 +736,11 @@ function seleviaCatalog() {
       '窗体|窓',
       [
         zero,
-        ['big', '大窗 1430 × 905|ワイド大窓', beam ? null : 330, 'i144-0', '', ''],
-        ['small', '小窗 980 × 905|ワイド小窓', beam ? null : 275, 'i144-2', '', ''],
+        ['big', '大窗 1430 × 905|ワイド大窓', beam ? null : 330, 'windowGeneric', '', ''],
+        ['small', '小窗 980 × 905|ワイド小窓', beam ? null : 275, 'windowGeneric', '', ''],
       ],
       'Z',
-      '实景方案仅计连接框。窗体和百叶另计。|写真プランの窓本体とブラインドは別途。',
+      '窗体图为手册共用示意，实际尺寸见各选项。实景方案仅计连接框，窗体和百叶另计。|窓画像は共通イメージです。実寸は各選択肢を参照。写真プランの窓本体とブラインドは別途。',
     )
     const big = win === 'big'
     if (win !== 'Z') {
@@ -752,13 +752,13 @@ function seleviaCatalog() {
           (big ? 'WBKS' : 'HONC')[i],
           l,
           0,
-          i ? 'i144-' + (i + 3) : 'i144-0',
+          'sash' + 'WBKS'[i],
         ]),
       )
       pick(12, 'grid', '窗格栅|面格子', [zero, ['A', '含格栅|面格子あり', 110, 'i144-3']])
       pick(12, 'blind', '百叶|ブラインド', [
         zero,
-        [big ? 'BA17-16HZZZZNNN' : 'BA17-12HZZZZNNN', '配套百叶|専用ブラインド', big ? 55 : 50],
+        [big ? 'BA17-16HZZZZNNN' : 'BA17-12HZZZZNNN', '配套百叶|専用ブラインド', big ? 55 : 50, 'i144-1'],
       ])
     }
     const frame = pick(12, 'frame', '窗连接框|窓接続枠', [
@@ -789,9 +789,9 @@ function seleviaCatalog() {
     ])
     if (frame !== 'Z') {
       pick(12, 'frameColor', '连接框颜色|接続枠色', [
-        ['W', '白色|ホワイト'],
-        ['D', '深灰|ダークグレー', frame.startsWith('D') ? null : 0],
-        ['S', '灰银|グレージュシルバー', frame.startsWith('D') ? null : 0],
+        ['W', '白色|ホワイト', 0, 'windowFrameW'],
+        ['D', '深灰|ダークグレー', frame.startsWith('D') ? null : 0, 'windowFrameD'],
+        ['S', '灰银|グレージュシルバー', frame.startsWith('D') ? null : 0, 'windowFrameS'],
       ])
       if (win === 'Z')
         pick(12, 'extraFrame', '第二套同规格连接框|同じ接続枠を追加', [

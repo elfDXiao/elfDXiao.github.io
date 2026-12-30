@@ -13,7 +13,7 @@
 }
 #app :is(.block-wall, .block-surround, .block-floor) .sample {
   aspect-ratio: 1.45;
-  object-fit: cover;
+  object-fit: contain;
   padding: 0;
 }
 #app :is(.block-faucet, .block-rail, .block-door, .block-hug, .block-mirror, .block-head) .sample {
@@ -47,8 +47,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 #app .plans .sample {
-  aspect-ratio: 1.36;
-  object-fit: cover;
+  aspect-ratio: 6 / 7;
+  object-fit: contain;
   padding: 0;
 }
 #app .block-size .sample {

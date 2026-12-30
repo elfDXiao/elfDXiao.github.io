@@ -58,8 +58,8 @@
 }
 #app .plans .sample {
   aspect-ratio: 1.04;
-  object-fit: cover;
-  padding: 0;
+  object-fit: contain;
+  padding: 5px;
 }
 #app .block-size .sample {
   aspect-ratio: 1.36;

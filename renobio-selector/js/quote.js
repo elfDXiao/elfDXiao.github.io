@@ -73,7 +73,9 @@ function renobioFitCatalog() {
       }
     }
     add(0, 'size', '浴室内尺寸 · 深 × 宽|浴室内寸法 D × W', '1216')
-    add(0, 'type', '标准配置 · 未税日元|標準仕様・税抜', 'N')
+    add(0, 'type', '标准配置 · 未税日元|標準仕様・税抜', 'N', {
+      note: '照片均为1216代表图。|写真は1216サイズの参考例です。',
+    })
     add(0, 'region', '使用地区|地域区分', 'H')
     const n = s.type === 'N',
       b = s.type === 'B',

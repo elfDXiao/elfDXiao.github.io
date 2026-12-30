@@ -101,8 +101,8 @@ window.CentroEquipment = ({ s, r, g, opt, no, group }) => {
     ['gasP3', '玻璃面板 · MUS|ガラストップ MUS', 'ZGGRK7A24MUS-K', 364],
     ['gasP1', '玻璃面板 · BUS|ガラストップ BUS', 'ZGGRK7A22BUS-K', 476],
     ['gasP0', '玻璃面板 · VUS|ガラストップ VUS', 'ZGGCK7R24VUS-K', 490],
-    ['ih3', 'IH 双区|2口 IH', 'ZEHCZ6H22RSS', 338],
-    ['ih2', 'IH 双区 + 辐射|2口 IH + ラジエント', 'ZEHCZ6H22LSS', 419],
+    ['ih3', 'IH 三区 · RSS|3口 IH RSS', 'ZEHCZ6H22RSS', 338],
+    ['ih2', 'IH 三区 · LSS|3口 IH LSS', 'ZEHCZ6H22LSS', 419],
     ['ih1', 'IH 三区 · 银|3口 IH 銀', 'ZEHRZ7M24DSS', 438],
     ['ih0', 'IH 三区 · 黑|3口 IH 黒', 'ZEHCZ7H22PKK', 539],
   ];
