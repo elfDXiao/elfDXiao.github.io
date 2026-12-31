@@ -1,5 +1,6 @@
 // Cleanup SELEVIA, October 2026. Tables use thousands of pre-tax yen.
 function seleviaCatalog() {
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js')
   const browser = typeof module === 'undefined'
   const { sizes, walls, wallPrice, finish, colors, ventilation } = browser
     ? seleviaProducts
@@ -439,8 +440,11 @@ function seleviaCatalog() {
         ['4', '四孔环绕喷流|ぐるもみジェット', dual && double ? 594 : null, 'i125-2'],
       ],
       'Z',
-      '仅限一层、16 系或 1717 双层底盘，自动计入追焚延长管。|1階・16系と1717の二重パン専用。延長管を加算。',
+      '仅限一层、16 系或 1717 双层底盘，自动计入 H 型带管接头和延长管。|1階・16系と1717の二重パン専用。H配管付きアダプターと延長管を加算。',
     )
+    const jets = jet !== 'Z'
+    if (jets)
+      issues.push('P.124、147 喷流浴缸仅限一层，已计入 H 型带管接头和延长管。|P.124・147 ジェットは1階のみ。H配管付きと延長配管を含みます。')
     const lid = pick(4, 'lid', '薄型保温浴盖|薄型断熱組フタ', [
       ['D', '两片白|2枚・白', smooth ? 6 : 0, smooth ? 'i126-2' : 'i126-0'],
       ['E', '两片黑|2枚・黒', smooth ? 28 : 22, 'i126-9'],
@@ -554,6 +558,8 @@ function seleviaCatalog() {
         'i132-4',
       ],
     ])
+    if (region === 'K' && bathTap === 'S' && lid !== 'Z')
+      issues.push('P.131 寒冷地区单把手龙头配保温盖时，出水管须朝洗浴区，避免浴盖碰到泄水栓。|P.131 寒冷地仕様ではフタと水抜き栓の干渉を避け、吐水パイプを洗い場側に向けてください。')
     const barPrice =
       table || touch || overhead || faucet === 'KM' ? null : [90, 84, 79, 81][col] + (link ? 5 : 0)
     const support = pick(7, 'support', '扶手置物架|サポートバー＆シェルフ', [
@@ -799,19 +805,22 @@ function seleviaCatalog() {
           [frame, '追加一套|追加1組', groups.find((g) => g.key === 'frame').pick.price / 1000],
         ])
     }
-    pick(13, 'reheat', '追焚接头|追い焚きアダプター', [
-      zero,
-      ['T', '单接头|単体', 12],
-      ['A', '微气泡接头|マイクロバブル単体', 12],
+    // P.124 and P.147. Jet baths require the H adapter before the extension pipe.
+    const reheat = pick(13, 'reheat', '追焚接头|追い焚きアダプター', [
+      ['Z', '不选|なし', jets ? null : 0],
+      ['T', '单接头|単体', jets ? null : 12],
+      ['A', '微气泡接头|マイクロバブル単体', jets ? null : 12],
       ['H', '带管接头|配管付き', 20],
-      ['J', '微气泡带管|マイクロバブル配管付き', 20],
+      ['J', '微气泡带管|マイクロバブル配管付き', jets ? null : 20],
       ['U', '延长型带管|配管付き延長', double ? null : 31],
       ['W', '微气泡延长型|マイクロバブル延長', double ? null : 31],
-      ['G', '仅开孔|穴加工のみ', 3],
+      ['G', '仅开孔|穴加工のみ', jets ? null : 3],
     ])
-    if (double)
+    if ('AJW'.includes(reheat))
+      issues.push('微气泡规格另需兼容热水器和配管。|マイクロバブルには別途対応給湯器・配管が必要です。')
+    if (double && reheat === 'H')
       pick(13, 'extension', '追焚延长管|延長配管', [
-        ['Z', '不延长|なし', jet === 'Z' ? 0 : null],
+        ['Z', '不延长|なし', jets ? null : 0],
         idx < 2 ? ['L', '2000 mm', 33] : ['E', '1500 mm', 33],
       ])
     const single = bathTap === 'S',
@@ -919,7 +928,7 @@ function seleviaCatalog() {
       opt: optTotal,
       total,
       inc,
-      rmb: rate > 0 ? Math.round(inc * rate * 0.7) : null,
+      rmb: toCny(inc, rate, 70),
       model: 'SELEVIA ' + sizeCode + ' · ' + region + ' / ' + pan + ' / ' + pos,
       typeLabel: plan?.id || 'SELEVIA',
     }

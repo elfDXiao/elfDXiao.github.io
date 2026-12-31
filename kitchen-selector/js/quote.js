@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const K = window.Kitchen;
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js');
   function total(m, rate) {
     const base = m.lines[0].amount;
     const unknown = m.lines.filter((l) => l.amount === null);
@@ -8,7 +9,7 @@
     const ex = m.lines.reduce((n, l) => n + l.amount, 0);
     const tax = Math.round(ex * 0.1),
       inc = ex + tax;
-    const cny = Number.isFinite(+rate) && rate > 0 ? Math.round(inc * rate) : null;
+    const cny = toCny(inc, rate);
     return { base, extra: ex - (base ?? 0), ex, tax, inc, cny, unknown };
   }
   function csv(rows) {

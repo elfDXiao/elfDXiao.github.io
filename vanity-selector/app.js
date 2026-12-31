@@ -27,17 +27,18 @@
     return !ja || ja === zh || lang === 'zh' ? zh : lang === 'ja' ? ja : zh + ' / ' + ja;
   };
   const brief = (str) => str.split('|')[lang === 'ja' && str.includes('|') ? 1 : 0];
+  const contactLabels = ['客户名称|お名前', '联系电话|電話番号', '备注|備考'];
 
   const disclaimer =
     '日元未税目录价，人民币仅按输入汇率换算。税费、运输、安装及另购的止水阀未计。|税抜カタログ価格。人民元は入力レート換算。税・運送・取付・別売の止水栓は含みません。';
   const rate = () => {
     const x = $('rate').valueAsNumber;
-    return x > 0 && Number.isFinite(x * result.total) ? x : 0;
+    return selectorCny(result.total, x, 100, 2) !== null ? x : 0;
   };
   const rmb = () =>
     rate()
       ? 'RMB ' +
-        (result.total * rate()).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        selectorCny(result.total, rate(), 100, 2).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
       : t('待输入汇率|レート未入力');
   const names = {
     reset: '重置|リセット',
@@ -82,7 +83,7 @@
     document.querySelector('[data-view=wizard]').textContent = t('选型向导|選択');
     document.querySelector('[data-view=quote]').textContent = t('报价单|見積書');
     document.querySelectorAll('.customer-form label').forEach((l, i) => {
-      l.firstChild.textContent = t(['汇率|為替', '客户名称|お名前', '联系电话|電話番号', '备注|備考'][i]);
+      l.firstChild.textContent = t(i ? contactLabels[i - 1] : '汇率|為替');
       if (i) l.lastElementChild.placeholder = brief('选填|任意');
     });
   }
@@ -495,7 +496,7 @@
     }
   });
   const customer = () =>
-    ['customerName', 'customerPhone', 'customerNote'].map((id) => $(id).value.trim()).filter(Boolean);
+    ['customerName', 'customerPhone', 'customerNote'].map((id) => $(id).value.trim());
   const tableHead = () => ['部件|品目', '型号|品番', '数量|数量', '小计|金額'].map(t);
   const documentName = () => 'Cleanup ' + seriesName() + ' · ' + (failedLimits ? t('报价草稿 · 尺寸不匹配|仮見積・寸法不適合') : t('洗面柜报价单|洗面化粧台見積書'));
   const size = () =>
@@ -547,7 +548,7 @@
       '</h2><p>' +
       size() +
       '</p><p>' +
-      customer().map(esc).join(' · ') +
+      customer().map((value, i) => value && t(contactLabels[i]) + ' ' + esc(value)).filter(Boolean).join(' · ') +
       '</p>' + fitNotes().map((x) => '<p class="quote-note">' + esc(t(x)) + '</p>').join('') + '</header>' +
       configuration() +
       '<table class="quote-table"><thead><tr>' +
@@ -583,6 +584,7 @@
       [documentName()],
       [size()],
       ...fitNotes().map((x) => [t(x)]),
+      contactLabels.map(t),
       customer(),
       ...specs().map((x) => [x]),
       tableHead(),

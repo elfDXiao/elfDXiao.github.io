@@ -5,7 +5,7 @@ const fs = require('node:fs'),
   assert = require('node:assert/strict')
 const root = path.resolve(__dirname, '..')
 const ctx = vm.createContext({ window: {} })
-for (const file of ['data/products.js', 'js/price.js', 'js/quote.js', 'js/wizard.js']) {
+for (const file of ['../js/selector-money.js', 'data/products.js', 'js/price.js', 'js/quote.js', 'js/wizard.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file })
 }
 const catalog = ctx.renobioFitCatalog()

@@ -1,5 +1,6 @@
 // Cleanup RAKUVIA, October 2026. Tables use thousands of pre-tax yen.
 function rakuviaCatalog() {
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js')
   const browser = typeof module === 'undefined'
   const { sizes, walls, wallPrice, finish, ventilation } = browser
     ? rakuviaProducts
@@ -443,6 +444,8 @@ function rakuviaCatalog() {
       'Z',
       '仅限一层、16 系或 1717 双层底盘，自动匹配追焚带管接头和延长管。|1階・16系と1717の二重パン専用。配管付きアダプターと延長管を加算。',
     )
+    if (jet === '2')
+      issues.push('P.102、123 喷流浴缸仅限一层，已计入 H 型带管接头和延长管。|P.102・123 ジェットは1階のみ。H配管付きと延長配管を含みます。')
     const lid = pick(4, 'lid', '浴盖|風呂フタ', [
       ['A', '两片保温盖|断熱2枚割', 0, 'i104-2'],
       ['B', '三片保温盖|断熱3枚割', idx === 6 ? null : 16, 'i104-3'],
@@ -524,6 +527,8 @@ function rakuviaCatalog() {
       ['J', '自动定量|自動計量', half || faucet === 'KM' ? null : 121, 'i110-1'],
       ['S', '单把手|シングルレバー', faucet === 'KM' || region === 'G' ? null : 48, 'i110-0'],
     ])
+    if (region === 'K' && bathTap === 'S' && ['A', 'B'].includes(lid))
+      issues.push('P.109 寒冷地区单把手龙头配保温盖时，出水管须朝洗浴区，避免浴盖碰到泄水栓。|P.109 寒冷地仕様ではフタと水抜き栓の干渉を避け、吐水パイプを洗い場側に向けてください。')
     const shelf = pick(
       7,
       'shelf',
@@ -778,7 +783,7 @@ function rakuviaCatalog() {
     ])
     if ('AJW'.includes(reheat))
       issues.push('微气泡规格另需兼容热水器和配管。|マイクロバブルには別途対応給湯器・配管が必要です。')
-    if (double && 'HJ'.includes(reheat))
+    if (double && reheat === 'H')
       pick(13, 'extension', '追焚延长管|延長配管', [
         ['Z', '不延长|なし', jets ? null : 0],
         idx < 2 ? ['L', '2000 mm', 25] : ['E', '1500 mm', 25],
@@ -887,7 +892,7 @@ function rakuviaCatalog() {
       opt: optTotal,
       total,
       inc,
-      rmb: rate > 0 ? Math.round(inc * rate * 0.7) : null,
+      rmb: toCny(inc, rate, 70),
       model: 'RAKUVIA ' + sizeCode + ' · ' + region + ' / ' + pan + ' / ' + pos,
       typeLabel: plan?.id || 'RAKUVIA',
     }

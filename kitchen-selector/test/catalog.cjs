@@ -106,6 +106,24 @@ assert.equal(
 );
 assert.equal(sum({ plan: 's', tap: 'efine', heat: 'FSS', hood: 'wash' }), 1424000);
 assert.equal(sum({ tap: 'hands', heat: 'none' }), 1317000 + 153000 - 188000);
+// PDF 130. Check the auto trap in W750 even before loading the cabinet editor.
+for (const region of ['normal', 'cold']) {
+  for (const [layout, plan] of [['i', 'a'], ['i', 's'], ['l', 'a']]) {
+    const config = { layout, plan, width: '180', region };
+    const m = model({ ...config, tap: 'hands' });
+    assert.ok(find(m, 'tap').list.find((o) => o.id === 'hands').disabled);
+    assert.equal(total(m).ex, sum(config));
+    const wider = m.custom.floor.find((o) => o.img === 'sink' && o.width === 90);
+    const edited = model({ ...config, floor: [wider.id], tap: 'hands' });
+    assert.equal(find(edited, 'tap').chosen.id, 'hands');
+    const restored = model({ ...config, floor: [...m.schedule], tap: 'hands' });
+    assert.equal(find(restored, 'tap').chosen.id, find(m, 'tap').chosen.id);
+    assert.equal(find(model({ ...config, width: '195', tap: 'hands' }), 'tap').chosen.id, 'hands');
+  }
+  for (const overrides of [{ plan: 'c' }, { depth: '60' }]) {
+    assert.equal(find(model({ width: '180', region, ...overrides, tap: 'hands' }), 'tap').chosen.id, 'hands');
+  }
+}
 assert.equal(find(model({ layout: 'l', width: '225', dish: 'std' }), 'dish').chosen.id, 'none');
 assert.equal(find(model({ top: 'c', sink: 'AE' }), 'sink').chosen.id, 'SA');
 assert.equal(find(model({ width: '210' }), 'sink').chosen.id, 'SY');

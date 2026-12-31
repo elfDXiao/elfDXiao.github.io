@@ -8,8 +8,10 @@
   const bath = spage || lidea
   const rakuvia = document.currentScript.dataset.series === 'RAKUVIA'
   const cleanup = rakuvia || document.currentScript.dataset.series === 'SELEVIA'
-  const guided = fit || cleanup || bath || document.currentScript.dataset.series === 'NS/SP'
+  const ns = document.currentScript.dataset.series === 'NS/SP'
+  const guided = fit || cleanup || bath || ns
   const shower = guided || document.currentScript.dataset.series === 'Shower Room'
+  const regionalPlans = !shower || bath || fit || ns
   function activeCatalog() {
     if (rakuvia) return rakuviaCatalog()
     if (cleanup) return seleviaCatalog()
@@ -23,6 +25,14 @@
   const catalog = activeCatalog()
   const plans = catalog.plans || window.totoPlans
   const { brand = 'TOTO', edition = '2026.12', series, build, base } = catalog
+  // Some LIXIL plans have a faucet surcharge in addition to the cold-region base price.
+  const coldPrices = new Map()
+  function planPrice(plan) {
+    if (!cold) return plan.total
+    if (plan.cold != null) return plan.cold
+    if (!coldPrices.has(plan.id)) coldPrices.set(plan.id, build({ plan: plan.id, cold: true }).total)
+    return coldPrices.get(plan.id)
+  }
   let steps = catalog.steps
   const escape = (x) =>
     String(x ?? '').replace(
@@ -95,7 +105,19 @@
     q = build(planId ? { plan: planId, cold, ...planPosition } : state, extras, Number($('rate').value))
     steps = q.steps || catalog.steps
     step = Math.min(step, steps.length - 1)
-    if (!planId) state = q.sel
+    if (!planId) {
+      // Price the mandatory parts in q, but keep the user's previous choices as
+      // inputs so disabling the feature restores them, including paid upgrades.
+      const requested = state
+      state = q.sel
+      if (cleanup && (q.sel.jet === '2' || q.sel.jet === '4')) {
+        state = { ...state, reheat: requested.reheat, extension: requested.extension }
+      } else if (a && q.sel.pan === 'CXX01') {
+        state = { ...state, pan: requested.pan }
+        const fasten = q.groups.find((g) => g.key === 'fasten')
+        if (fasten?.options.some((o) => o.id === '-' && o.reason)) state.fasten = requested.fasten
+      }
+    }
     if (warranty) displayWarranty()
     if (bath) {
       if (planId) planPosition.campaign = q.sel.campaign
@@ -225,25 +247,23 @@
         '整套按手册合计计价，点击页码核对明细。切回自由选配可恢复此前选择。|カタログのセット価格です。自由選択の内容は保持されます。',
       ) +
       '</p>' +
-      (shower && !lidea && !fit
-        ? '<div class="modes"><button class="chip" data-mode="edit">' +
-          tr('以此方案继续选配|このプランを編集') +
-          '</button></div>'
-        : '<div class="modes">' +
+      (regionalPlans
+        ? '<div class="modes">' +
           [false, true]
             .map(
               (v) =>
                 '<button data-cold="' +
                 Number(v) +
-                '" class="chip ' +
+                '" aria-pressed="' + (v === cold) + '" class="chip ' +
                 (v === cold ? 'on' : '') +
                 '">' +
                 tr(v ? '寒冷地区|寒冷地' : '一般地区|一般地') +
                 '</button>',
             )
             .join('') +
-          '</div>') +
-      (lidea || fit ? '<div class="modes"><button class="chip" data-mode="edit">' +
+          '</div>'
+        : '') +
+      (shower ? '<div class="modes"><button class="chip" data-mode="edit">' +
           tr('以此方案继续选配|このプランを編集') + '</button></div>' : '') +
       (pick
         ? '<div class="current">' + pick.id + ' · ' + q.model + ' ' + pages([pick.page]) + '</div>'
@@ -257,7 +277,7 @@
             p.id,
             p.id + ' · ' + (p.family ? p.family + ' ' : '') + p.type + ' ' + p.size,
             'P.' + p.page,
-            yen(cold ? p.cold : p.total),
+            yen(planPrice(p)),
             p.id,
             pick?.id === p.id,
           ),
@@ -457,7 +477,9 @@
     scrollApp()
   }
   function choose(key, id) {
-    const old = q, previousExtras = extras
+    // Re-selecting the current door or tub must not clear its finish or headrest.
+    if (!planId && q.sel[key] === id) return
+    const old = q, previousState = state, previousExtras = extras
     const prior = !shower && !planId && key === 'ceiling' && old.sel.ceiling !== id
       ? { state: structuredClone(state), extras: structuredClone(extras) } : null
     state = { ...state }
@@ -471,7 +493,6 @@
       if (lidea && key === 'campaign') state = { ...state, campaign: id }
       if (bath && key === 'excluded') state = { ...state, excluded: id, campaign: 'off' }
     } else if (key === 'size' || key === 'type' || (guided && key === 'family') || (spage && key === 'install')) {
-      if (state[key] === id) return
       const next = lidea
         ? { size: state.size, type: state.type, region: state.region, excluded: state.excluded, campaign: state.campaign, [key]: id }
         : spage
@@ -498,6 +519,10 @@
       if (shower && !guided && key === 'climate' && old.sel.climate !== id && state.faucet !== 'SSA00')
         delete state.faucet
       if (key === 'door') delete state.finish
+      // SELEVIA P.123. Dual Fit includes both grips. Carrying the old default
+      // "none" into this tub otherwise silently applies a ¥16,000 deduction.
+      if (cleanup && !rakuvia && key === 'tub' &&
+          old.sel.grip === old.groups.find((g) => g.key === 'grip')?.standard) delete state.grip
       if (lidea && key === 'layout' && id !== '0' && old.sel.wall === 'LE301') state.wall = 'HN301'
       if (lidea && key === 'light') delete state.autoLight
       if (key === 'color' && !a) delete state.head
@@ -509,13 +534,13 @@
       if (dupes.length) {
         const parts = dupes.map((x) => x.code + ' ' + diff(x.price)).join('、')
         if (!confirm(parts + '\n' + word('选配已包含该品番。移除重复手填项并继续？取消将保留原配置。|同じ品番の追加明細を削除しますか？キャンセルで元の仕様を保持します。'))) {
-          state = old.sel
+          state = previousState
           return
         }
         extras = extras.filter((x) => !dupes.some((d) => partKey(x.code) === partKey(d.code)))
       }
       if (!positive(build(state, extras, Number($('rate').value)))) {
-        state = old.sel
+        state = previousState
         extras = previousExtras
         return tell(word('更改后合计不大于零，请先减少手填扣款|合計が0円以下です。値引きを見直してください'))
       }
@@ -577,13 +602,10 @@
       go(guided ? 0 : 1)
     } else if (m) {
       if (m !== mode) linkedUndo = null
-      if (fit && m === 'plans' && !planId) {
-        planPosition = {}
-        cold = state.region === 'C'
-      }
-      if (bath && m === 'plans' && !planId) {
-        planPosition = { excluded: state.excluded, campaign: lidea ? state.campaign : 'off' }
-        if (lidea) cold = state.region === 'C'
+      if (m === 'plans' && !planId) {
+        if (guided) planPosition = {}
+        if (bath) planPosition = { excluded: state.excluded, campaign: lidea ? state.campaign : 'off' }
+        if (bath || fit || ns) cold = state.region === 'C'
       }
       mode = m
       planId = m === 'plans' ? planId || (guided && plans.find((p) => p.family === state.family)?.id) || plans[0].id : ''
@@ -685,6 +707,7 @@
     ),
     ...(a ? [tr('本代 Sazana 日本发售日为 2027 年 2 月 1 日；实际交期请向经销商确认。|本世代サザナの日本発売日は2027年2月1日。納期は販売店にご確認ください。')] : []),
     ...q.issues.map((x) => tr(x)),
+    ...(planId && cold ? [tr('本报价按寒冷地区配置计价。附件为手册原页，请以报价明细和合计为准。|寒冷地仕様の見積です。添付はカタログ掲載例です。明細と合計をご確認ください。')] : []),
     ...(warranty && $('smileNote').checked ? [tr(
       '待核实 · Cleanup Retail 日本境内指定改造订单申请 Smile 会员后，可享免费 Light 计划。自使用起本体和适用原厂设备共 6 年维修保障，具体以官方审核为准。大陆订单不适用，报价金额不变。|要確認・日本国内のクリナップリテール対象工事でスマイル会員入会時にライトプラン無償。使用開始から本体・対象機器を6年間保証。適用条件は要審査。見積金額の変更なし。',
     )] : []),
@@ -759,7 +782,7 @@
   $('quoteDoc').onclick = (e) => {
     const b = e.target.closest('[data-edit]')
     if (b) {
-      step = guided && planId ? 0 : +b.dataset.edit
+      step = planId ? 0 : +b.dataset.edit
       tab('wizard')
     }
   }

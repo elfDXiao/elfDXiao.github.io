@@ -1,5 +1,6 @@
 // Printed pages from the November 2026 SPAGE lineup. Unit: pre-tax JPY.
 function spageCatalog() {
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js')
   const browser = typeof module === 'undefined'
   const { prices, factor, doorRows, patterns, options } = browser
     ? spageProducts
@@ -1102,7 +1103,7 @@ function spageCatalog() {
       offer,
       total,
       inc,
-      rmb: rate > 0 ? Math.round(inc * rate * factor) : null,
+      rmb: toCny(inc, rate, Math.round(100 * factor)),
       model,
       plan,
       dimensions: dims[size],

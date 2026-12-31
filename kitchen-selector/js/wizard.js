@@ -175,14 +175,7 @@
     const ref = m.standard.total;
     const sum = m.chosen.floor.reduce((n, o) => n + o.value, 0);
     const diff = m.lines.find((l) => l.title.startsWith('地柜替换'));
-    const load =
-      m.schedule.every(Boolean) &&
-      s.dish === 'none' &&
-      !(
-        s.tap === 'hands' &&
-        s.plan !== 'c' &&
-        m.schedule.some((id) => id.endsWith('75 cm') && id.startsWith('sink~'))
-      );
+    const load = m.schedule.every(Boolean) && s.dish === 'none';
     return `<div class="measure-row cabinet-cost">
     ${pair(t('套餐内原地柜参考价|標準下台の参考価格'), money(ref))}
     ${sum ? pair(t('自选地柜单价合计|選択下台合計'), money(sum)) : ''}
@@ -349,7 +342,7 @@
     return `<article class="report"><div class="toolbar">${go(lastPage, '← ' + t('返回选型|選定に戻る'))}
  <button class="btn btn-line" data-act="copy">${t('复制清单|コピー')}</button><button class="btn btn-line" data-act="csv">CSV ↓</button>
  <button class="btn btn-solid" data-act="print">${t('打印|印刷')} / PDF</button></div>
- <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" type="${id === 'rate' ? 'number' : 'text'}" value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
+ <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" ${id === 'rate' ? 'type="number" min="0" step="any" inputmode="decimal"' : 'type="text"'} value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
  <div class="paper survey-doc"><div class="pair"><h2>STEDIA · ${m.conflicts.length ? t('选型草案 · 存在冲突|仮見積・要修正') : t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
  <p>Cleanup 2026.10 · ${rows[4].join('　')} · ${t('P 为规划册页码|Pは計画用カタログのページ')}</p><div id="contact"></div>
  <table class="quote-table"><thead><tr>${rows[5].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
@@ -365,7 +358,7 @@
           .slice(1, 4)
           .filter((a) => a[1])
           .map((a) => a.join(' '))
-          .join('　·　') + (+form.rate > 0 ? '　1 JPY = ' + form.rate + ' CNY' : '');
+          .join('　·　') + (K.total(m, form.rate).cny !== null ? '　1 JPY = ' + form.rate + ' CNY' : '');
     $('stats').innerHTML = stats();
   }
   function render() {
@@ -415,6 +408,16 @@
       else fallback();
     }
   }
+  // Removing a custom sink can make the package's W750 cabinet effective again.
+  function replaceFloor(floor) {
+    const trial = { ...s, floor };
+    const next = K.configure(trial);
+    if (s.tap === 'hands' && trial.tap !== s.tap &&
+        !confirm(t('套餐的 75 cm 水槽柜不能配免触净水龙头，恢复标配龙头？|標準の75cmシンク台にはハンズフリー水栓を併設できません。標準水栓に戻しますか？'))) return false;
+    s = trial;
+    m = next;
+    return true;
+  }
   app.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
@@ -452,8 +455,7 @@
     const anchorY = anchor?.getBoundingClientRect().top;
     if (a.act === 'load-floor') {
       if (s.floor.length && !confirm(t('将当前地柜替换为套餐明细？|標準の下台に戻しますか？'))) return;
-      s.floor = [...m.schedule];
-      m = K.configure(s);
+      if (!replaceFloor([...m.schedule])) return;
       render();
       $('fit-floor').scrollIntoView({ block: 'start', behavior: 'instant' });
       return;
@@ -477,6 +479,8 @@
         }
         const dishLost = old.dish !== 'none' && trial.dish === 'none' && a.key !== 'dish';
         if (dishLost) removed.push(t('洗碗机|食洗機'));
+        if (old.tap === 'hands' && trial.tap !== old.tap && a.key !== 'tap')
+          removed.push(t('免触净水龙头|ハンズフリー水栓'));
         for (const k of ['gasBox', 'sinkBox', 'baseBox', 'firePanel']) {
           if (old[k] && old[k] !== 'none' && (!trial[k] || trial[k] === 'none') && a.key !== k) {
             const group = m.groups.find((g) => g.id === k);
@@ -511,14 +515,17 @@
         return toast(t('请先移除锅架，再加带抽拉盒的灶柜|ラックを外してから追加してください'));
       s[a.add].push(selected.id);
       toast(t('已加入清单|追加しました'));
-    } else if (a.remove) s[a.remove].splice(+a.index, 1);
-    else if (a.go !== undefined) {
+    } else if (a.remove) {
+      if (a.remove === 'floor') {
+        if (!replaceFloor(s.floor.filter((_, i) => i !== +a.index))) return;
+      } else s[a.remove].splice(+a.index, 1);
+    } else if (a.go !== undefined) {
       if (page !== 9) lastPage = page;
       page = +a.go;
       scroll = true;
       $('toast').hidden = true;
     }
-    if (!a.key) m = K.configure(s);
+    if (!a.key && a.remove !== 'floor') m = K.configure(s);
     const fresh = m.conflicts.find((n) => !previous.conflicts.some((p) => p.msg === n.msg));
     if (fresh) toast(t(fresh.msg, true));
     else if (a.add) {

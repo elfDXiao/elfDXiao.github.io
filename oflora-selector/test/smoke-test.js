@@ -13,6 +13,7 @@ function load(file) {
   vm.runInContext(fs.readFileSync(path.join(web, file), 'utf8'), ctx);
 }
 
+load('../js/selector-money.js');
 load('data/products.js');
 load('js/price.js');
 load('js/quote.js');
@@ -238,6 +239,14 @@ const csv = Q.toCSV();
 assert('CSV 含 BOM', csv.charCodeAt(0) === 0xFEFF);
 assert('CSV 含税込合計行', csv.indexOf('税込合計') >= 0);
 assert('CSV 含品番 BGF51', csv.indexOf('BGF51') >= 0);
+assert('CSV 基础价和总计在金额列', csv.includes(',,1273250\r\n') && csv.includes('税込合計,,1400575'));
+assert('CSV 无缺失金额', !csv.includes('undefined'));
+Q.setRate(0.05);
+Q.setQuoteHead('phone', '+86 123');
+Q.setQuoteHead('remark', '备注, "A"');
+const converted = Q.toCSV();
+assert('CSV 电话和备注', converted.includes("電話,'+86 123") && converted.includes('備考,"备注, ""A"""'));
+assert('CSV 包含汇率和人民币', converted.includes('JPY → CNY,,0.05') && converted.includes('CNY,,45519'));
 
 console.log('\n' + (fails === 0 ? '✅ 全部通过' : '❌ ' + fails + ' 项失败'));
 process.exit(fails === 0 ? 0 : 1);

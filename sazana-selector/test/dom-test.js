@@ -2,7 +2,12 @@
 // 覆盖：15 步条/尺寸 10/默认合计/壁柄联动/タイプ联动/multi/汇率 0.7/报价单/双语/无公式检查
 'use strict';
 const path = require('path');
-const { JSDOM } = require(path.join(__dirname, '..', '..', '..', 'rakuviac-bathroom', 'scripts', 'node_modules', 'jsdom'));
+// The current catalog uses the shared renderer. Keep the old checks for legacy HTML.
+if (require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('js/toto-selector.js')) {
+  require('../../js/selector-flow.test.cjs')('sazana');
+  return;
+}
+const { JSDOM } = require('jsdom');
 
 let fails = 0;
 function assert(name, cond, extra) {

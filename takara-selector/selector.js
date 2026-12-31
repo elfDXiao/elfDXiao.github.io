@@ -69,7 +69,11 @@
   const fmt = (n) => n.toLocaleString('en-US');
   const yen = (n) => '¥' + fmt(n);
   const around = (n) => t('约 |約', true) + yen(n);
-  const convert = (n) => (n > 0 && +rate > 0 && Number.isFinite(n * rate) ? 'CNY ' + fmt(Math.round(n * rate)) : '—');
+  const cny = (n) => n > 0 ? selectorCny(n, rate) : null;
+  const convert = (n) => {
+    const amount = cny(n);
+    return amount === null ? '—' : 'CNY ' + fmt(amount);
+  };
   const grade = (d) =>
     d.s === 2 ? t('统一价|共通') : t('第 ' + (d.group + 1) + ' 组|グループ ' + (d.group + 1), true);
   const label = (o) => t(o.name) + (o.code ? ' · ' + o.code : '');
@@ -716,7 +720,7 @@
      '',
    )}</tbody></table>${totals()}<p id="fx">${rateText()}</p><p>${t(m.warning)}</p><p>${t(disclaimer)}</p></article>`;
   }
-  const rateText = () => (+rate > 0 ? '1 JPY = ' + rate + ' CNY' : '');
+  const rateText = () => (cny(m.total) !== null ? '1 JPY = ' + rate + ' CNY' : '');
   function render() {
     m = model();
     document.documentElement.lang = lang === 'ja' ? 'ja' : 'zh-CN';
@@ -807,8 +811,7 @@
     else if (key === 'mag')
       x.mag = x.mag.includes(value) ? x.mag.filter((i) => i !== value) : [...x.mag, value];
     else if (key !== 's') {
-      if (key === 'scene') x.extra = 1;
-
+      if (key === 'scene' && value !== x.scene) x.extra = 1;
       x[key] = value;
     }
     render();

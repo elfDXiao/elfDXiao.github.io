@@ -596,6 +596,7 @@
       '<div class="doc-row big"><div class="doc-q">' + t('消费税（10%）', '消費税（10%）') + '</div><div class="doc-a">' + P.yen(r.tax) + '</div></div>' +
       '<div class="doc-row big"><div class="doc-q">' + t('日元合计（含税）', '税込合計') + '</div><div class="doc-a">' + P.yen(r.totalInc) + '</div></div>' +
       '<div class="doc-row big"><div class="doc-q">' + t('日元合计（大写）', '合計（漢数字）') + '</div><div class="doc-a">' + esc(Q.kanjiYen(r.totalInc)) + '</div></div>' +
+      (r.rmbAllIn != null ? '<div class="doc-row"><div class="doc-q">' + t('汇率', '為替') + '</div><div class="doc-a">1 JPY = ' + Q.getRate() + ' CNY</div></div>' : '') +
       '<div class="doc-row big accent"><div class="doc-q">' + t('大陆地区价格（人民币 · 已含安装人工费）', '中国本土価格（据付人工費込み）') + '</div>' +
       '<div class="doc-a">' + (r.rmbAllIn != null ? '¥' + Number(r.rmbAllIn).toLocaleString() : t('请输入汇率', '為替を入力してください')) + '</div></div>' +
       '</div>';
@@ -629,8 +630,9 @@
     lines.push('尺寸：' + r.size + ' ｜ 方案：' + r.plan + 'プラン');
     lines.push('—'.repeat(30));
     r.lines.forEach(function (l) {
-      lines.push((l.base ? '套装价  ' : '        ') + l.nameZh + (l.extra ? '（' + l.extra + '）' : '') + (l.base ? '' : '  ' + P.fmtDiff(l.diff)));
+      lines.push((l.base ? '套装价  ' : '        ') + l.nameZh + (l.extra ? '（' + l.extra + '）' : '') + '  ' + (l.base ? P.yen(r.basePrice) : P.fmtDiff(l.diff)));
     });
+    r.unknown.forEach(function (u) { lines.push('未计价 / 未計上　' + u.name); });
     lines.push('—'.repeat(30));
     lines.push('日元合计（税抜）：' + P.yen(r.totalEx));
     lines.push('日元合计（税込）：' + P.yen(r.totalInc));
@@ -655,7 +657,7 @@
   function exportCsv() {
     var csv = Q.toCSV();
     if (csv == null) return;
-    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'oflora-quote.csv';

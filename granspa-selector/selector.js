@@ -35,7 +35,11 @@
   }
   const fmt = (n) => n.toLocaleString('en-US');
   const yen = (n) => '¥' + fmt(n);
-  const convert = (n) => (+rate > 0 && Number.isFinite(n * rate) ? 'CNY ' + fmt(Math.round(n * rate)) : '—');
+  const cny = (n) => selectorCny(n, rate);
+  const convert = (n) => {
+    const amount = cny(n);
+    return amount === null ? '—' : 'CNY ' + fmt(amount);
+  };
   const label = (o) => t(o.name) + (o.code ? ' · ' + o.code : '');
   const page = (p) => (p ? 'P' + p : '');
   const join = (items) => items.filter(Boolean).join(' · ');
@@ -263,7 +267,7 @@
      '',
    )}</tbody></table>${totals()}<p id="fx">${rateText()}</p><p>${t(m.warning)}</p><p>${t(disclaimer)}</p></article>`;
   }
-  const rateText = () => (+rate > 0 ? '1 JPY = ' + rate + ' CNY' : '');
+  const rateText = () => (cny(m.total) !== null ? '1 JPY = ' + rate + ' CNY' : '');
   function render() {
     m = model();
     document.documentElement.lang = lang === 'ja' ? 'ja' : 'zh-CN';

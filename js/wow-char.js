@@ -11,6 +11,7 @@
     return a[a.length - 1];
   })();
   var BASE = me.src.replace(/js\/wow-char\.js.*$/, '');
+  var selectorNav = me.getAttribute('data-skill-links') === 'site';
 
   /* ---------- 技能表（图标 / 说明 / 跳转） ---------- */
   var G = {
@@ -68,7 +69,7 @@
   /* ---------- 样式表 ---------- */
   var link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = BASE + 'css/wow-char.css';
+  link.href = BASE + 'css/wow-char.css' + (selectorNav ? '?v=261231-label' : '');
   document.head.appendChild(link);
 
   function el(html) {
@@ -101,7 +102,9 @@
       var glyph = '<svg viewBox="0 0 24 24"><path d="' + G[s.id] + '"/></svg>';
       var tag = s.href ? 'a' : 'div';
       // Published nested selectors opt in to site-root skill links.
-      var href = s.href && me.getAttribute('data-skill-links') === 'site' ? BASE + s.href : s.href;
+      var href = s.href && selectorNav ? BASE + s.href : s.href;
+      var tab = me.getAttribute('data-selector-tab');
+      if (s.id === 'kt' && (tab === 'kitchen' || tab === 'vanity')) href += '#' + tab;
       var attr = href ? ' href="' + href + '"' : ' tabindex="0"';
       var tip = '<span class="wtip"><h4>' + s.n + '</h4><span class="meta">' + s.m + '</span>' +
         '<p>' + s.d + '</p><span class="cd">' + s.cd + '</span>' +
@@ -126,7 +129,7 @@
           '</div>' +
         '</div>' +
         '<div class="wskills-head"><span>SKILLS · 技能</span></div>' +
-        '<div class="wskills">' + skillsHTML() + '</div>' +
+        '<div class="wskills' + (selectorNav ? ' wskills-selector' : '') + '">' + skillsHTML() + '</div>' +
       '</div>'
     );
   }

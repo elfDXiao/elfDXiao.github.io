@@ -1,6 +1,6 @@
 // Run from repo root: node js/toto-selector.dom-test.cjs
 const fs = require('fs'), vm = require('vm'), assert = require('assert/strict')
-const source = fs.readFileSync('js/toto-selector.js', 'utf8')
+const source = fs.readFileSync('js/toto-selector.js', 'utf8').replace(/\r\n/g, '\n')
 // Test-only VM exposure. The shipping script remains unchanged.
 const src = source.replace(/  render\(\)\n\}\)\(\)\s*$/, "  render()\n  window.audit={choose,rows,notes,get:()=>({q,linkedUndo,state,extras}),set:(s,e=[])=>{state=s; extras=e;render()}}\n})()")
 assert.notEqual(src, source)
@@ -19,7 +19,7 @@ function setup(series, files) {
     addEventListener(t,f){if(t==='click')click=f},
   }
   function FormData(x){this.get=k=>x[k]}
-  vm.runInNewContext(files.map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+src,
+  vm.runInNewContext(['js/selector-money.js', ...files].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+src,
     {window,document,confirm:()=>ok,setTimeout:()=>0,clearTimeout(){},structuredClone,FormData})
   return {a:window.audit,confirm(v){ok=v},
     undo(){click({target:{closest(){return {dataset:{},hasAttribute(){return true}}}}})},
@@ -29,6 +29,16 @@ for (const sazana of [true,false]) {
   const dir=(sazana?'sazana':'toto-synla')+'-selector'
   const ui=setup(sazana?'Sazana':'Synla',['js/toto-catalog.js',dir+'/data/plans.js',dir+'/data/doors.js'])
   const a=ui.a, manual={code:'TEST-UNIQUE',label:'Synthetic',price:1000,title:'手填项目|追加明細',step:15,manual:true}
+  a.choose('finish',sazana?'HDRFP':'HDPLW')
+  assert.equal(a.get().q.total,sazana?1587100:3251900)
+  a.choose('door',a.get().q.sel.door)
+  assert.equal(a.get().q.sel.finish,sazana?'HDRFP':'HDPLW')
+  assert.equal(a.get().q.total,sazana?1587100:3251900)
+  if (!sazana) {
+    a.choose('head','YDM1N')
+    a.choose('color',a.get().q.sel.color)
+    assert.equal(a.get().q.sel.head,'YDM1N')
+  }
   a.set(sazana?{type:'T',size:'1620'}:{type:'D',size:'1616',light:'KSDA4',fan:'IKJN9'},[manual])
   const old=JSON.stringify(a.get().q.lines),total=a.get().q.total
   a.choose('ceiling','ISJ64')

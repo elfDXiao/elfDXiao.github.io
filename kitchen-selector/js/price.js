@@ -495,9 +495,16 @@
       const noCold = '手册未列寒冷地区型号|寒冷地仕様の掲載なし';
       for (const o of faucets) if (['efine', 'gracia'].includes(o.id)) o.disabled = noCold;
     }
-    if (!style && !shallow && chosen.floor.some((o) => o.img === 'sink' && o.width === 75))
+    // STEDIA PDF 130. Use the package cabinet until a main sink unit is specified.
+    // The 150 mm knife rack is a separate unit.
+    const standard = A.reference(s);
+    const sinkUnits = chosen.floor.filter((o) => o.img === 'sink' && o.width > 15);
+    const narrowSink = sinkUnits.length
+      ? sinkUnits.some((o) => o.width === 75)
+      : standard.codes.some((code) => /^s\d+-75$/.test(code));
+    if (!style && !shallow && narrowSink)
       faucets.find((o) => o.id === 'hands').disabled =
-        '自动清洁排水器与此龙头无法共用 75 cm 柜体|自動トラップ付75cmキャビネットは非対応';
+        '75 cm 水槽柜带自动清洁排水器，不能配此龙头（PDF 130）|間口75cmでかってにクリントラップとの併設不可（PDF 130）';
     if (!cold && !style && !shallow)
       faucets.at(-1).disabled = '与自动清洁排水器冲突|かってにクリントラップ併用不可';
     group(
@@ -792,7 +799,6 @@
         if (key === 'floor') lines.at(-1).reference = o.value;
       }
     }
-    const standard = A.reference(s);
     const schedule = standard.codes.map((key) => {
       const [code, width] = key.split('-');
       const img = { s: 'sink', c: 'cooktop', r: 'corner', b: 'base' }[code[0]];

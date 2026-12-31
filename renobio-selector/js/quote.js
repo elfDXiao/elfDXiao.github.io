@@ -231,7 +231,7 @@ function renobioFitCatalog() {
       opt = lines.reduce((sum, l) => sum + l.price, 0),
       total = basic + opt
     const inc = Math.round(total * 1.1),
-      rmb = Number.isFinite(rate) && rate > 0 ? Math.round(inc * rate * 0.8) : null
+      rmb = selectorCny(inc, rate, 80)
     if (plan && compare) {
       const sizes = products.size.map(({ id }) => {
         const amount =

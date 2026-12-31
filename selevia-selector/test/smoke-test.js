@@ -39,6 +39,23 @@ assert.equal(build({ ...sample.sel, towel: 'M' }).total, 2481000)
 assert.equal(build({ size: '1216', tub: 'R', lid: 'F', jet: '4' }).sel.tub, 'J')
 assert.equal(build({ tub: 'R', pan: 'D', jet: '4', bathTap: 'S' }).sel.extension, 'E')
 assert.equal(build({ tub: 'R', pan: 'D', jet: '4', bathTap: 'S' }).sel.bathTap, 'Z')
+// P.124 / 147. Jet option + H (20,000) + size-specific extension (33,000).
+for (const [tub, jet, price] of [['R', '4', 594000], ['J', '2', 306000], ['S', '2', 353000]]) {
+  for (const [size, length] of [['1616', 'E'], ['1618', 'L'], ['1620', 'L']]) {
+    const base = { pan: 'D', tub, size }
+    const q = build({ ...base, jet, reheat: 'J', extension: 'Z' })
+    assert.equal(q.sel.reheat, 'H')
+    assert.equal(q.sel.extension, length)
+    assert.equal(q.total - build(base).total, price + 20000 + 33000)
+    assert.equal(build(q.sel).total, q.total)
+    assert.ok(q.issues.some((s) => s.includes('仅限一层')))
+  }
+}
+assert.equal(build({ pan: 'D', reheat: 'Z', extension: 'E' }).sel.extension, undefined)
+assert.equal(build({ pan: 'D', reheat: 'H', extension: 'E' }).sel.extension, 'E')
+assert.equal(build({ pan: 'D', reheat: 'H' }).sel.extension, 'Z')
+assert.ok(build({ region: 'K', bathTap: 'S' }).issues.some((s) => s.includes('泄水栓')))
+assert.ok(!build({ region: 'K', bathTap: 'S', lid: 'Z' }).issues.some((s) => s.includes('泄水栓')))
 assert.equal(build({ counter: 'N', faucet: 'OH' }).sel.pipes, 'H')
 assert.equal(build({ counter: 'N', faucet: 'OH' }).sel.mirror, 'Z')
 assert.equal(build({ region: 'G' }).sel.pipes, 'W')

@@ -1,5 +1,6 @@
 // TOTO Shower Room 2026.12, P.9–20, 22–24, 31–37. All price differences in pre-tax JPY.
 function showerCatalog() {
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js')
   const prices = {
     '0816': { G: 1283000, X: 1027000 },
     '0812': { X: 924000, T: 701000, L: 528000 },
@@ -644,7 +645,7 @@ function showerCatalog() {
       inc,
       dimensions,
       plan,
-      rmb: rate > 0 && Number.isFinite(+rate) ? Math.round(inc * rate * 0.8) : null,
+      rmb: toCny(inc, rate, 80),
     }
   }
   return {

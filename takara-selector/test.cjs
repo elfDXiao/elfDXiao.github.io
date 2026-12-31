@@ -80,6 +80,33 @@ assert.deepEqual(
 );
 assert.deepEqual(C.dimensions(3, 0, 65, true).range, [[165, 270, 1]]);
 assert.equal(C.dimensions(2, 14, 90, false).range, false);
+
+// Re-selecting the same scene must not put the removed storage back on the bill.
+const vm = require('node:vm');
+const src = fs.readFileSync(path.join(__dirname, 'selector.js'), 'utf8').replace(/\r\n/g, '\n');
+const ui = { Takara: C, document: { getElementById: () => ({}) } };
+vm.runInNewContext(
+  src.slice(0, src.indexOf("  app.addEventListener('click'")) +
+    'render = () => { m = model(); }; globalThis.load = (s,scene) => { x = { ...defaults(s), mode: 1, scene }; render(); };' +
+    'globalThis.pick = update; globalThis.total = () => m.total; })();',
+  ui,
+);
+let removable = 0;
+for (const [s, scenes] of C.scenes.entries()) {
+  for (const scene of scenes) {
+    ui.load(s, scene.id);
+    assert.equal(ui.total(), scene.total);
+    if (!scene.extra) continue;
+    removable++;
+    ui.pick('extra', 0);
+    ui.pick('scene', scene.id);
+    assert.equal(ui.total(), scene.total - scene.extra);
+    const next = scenes.find((p) => p.id !== scene.id && p.extra);
+    ui.pick('scene', next.id);
+    assert.equal(ui.total(), next.total);
+  }
+}
+assert.equal(removable, 18);
 assert.deepEqual(C.dimensions(2, 10, 105, false).depths, [80]);
 assert.deepEqual(
   C.availableTops(3, 0, true).map((a) => a.code),

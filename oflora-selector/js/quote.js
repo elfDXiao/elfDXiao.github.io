@@ -354,7 +354,8 @@
     var totalInc = total + tax;
     // 大陆地区价格（人民币含安装费）= 日元税込 × 汇率 × rmbRate(0.65)；无有效汇率时为 null
     var rmbRate = (DATA.meta.rmbRate != null) ? DATA.meta.rmbRate : 0.65;
-    var rmbAllIn = (state.rate && state.rate > 0) ? Math.round(totalInc * state.rate * rmbRate) : null;
+    var rmbAllIn = selectorCny(totalInc, state.rate, Math.round(100 * rmbRate));
+    if (!Number.isSafeInteger(rmbAllIn)) rmbAllIn = null;
     return {
       base: base, basePrice: basePriceValue,
       lines: lines, unknown: unknown,
@@ -581,23 +582,31 @@
   /* ---------------- CSV ---------------- */
   function toCSV() {
     var r = computeQuote();
-    var rows = [['見積No', state.quoteHead.no], ['日付', state.quoteHead.date], ['有効期限', state.quoteHead.valid],
-      ['顧客名', state.quoteHead.customer], ['施工住所', state.quoteHead.address],
+    var rows = [['見積No', state.quoteHead.no], ['日付', state.quoteHead.date || new Date().toLocaleDateString('sv-SE')], ['有効期限', state.quoteHead.valid],
+      ['顧客名', state.quoteHead.customer], ['電話', state.quoteHead.phone], ['備考', state.quoteHead.remark], ['施工住所', state.quoteHead.address],
       ['販売店/担当', (state.quoteHead.dealer || '') + ' ' + (state.quoteHead.person || '')],
       ['本体品番', productNo()],
       ['サイズ', r.size], ['プラン', r.plan],
       ['', ''], ['区分', '品名（日）', '品名（中）', '記号', '型番', '仕様', '差額(税抜)', '金額']];
     r.lines.forEach(function (l) {
       rows.push([l.stepZh, l.nameJa, l.nameZh, l.code, l.model, l.extra,
-        l.base ? '' : l.diff, l.base ? String(l.basePrice) : String(l.diff)]);
+        l.base ? '' : l.diff, l.base ? r.basePrice : l.diff]);
     });
-    rows.push(['', '', '', '', '', '本体価格（税抜）', r.totalEx]);
-    rows.push(['', '', '', '', '', '消費税（10%）', r.tax]);
-    rows.push(['', '', '', '', '', '税込合計', r.totalInc]);
+    r.unknown.forEach(function (u) {
+      rows.push(['未计价 / 未計上', '', u.name, '', '', u.detail, '', '']);
+    });
+    rows.push(['', '', '', '', '', '税抜合計', '', r.totalEx]);
+    rows.push(['', '', '', '', '', '消費税（10%）', '', r.tax]);
+    rows.push(['', '', '', '', '', '税込合計', '', r.totalInc]);
+    if (r.rmbAllIn != null) {
+      rows.push(['', '', '', '', '', '汇率 / 為替 JPY → CNY', '', state.rate]);
+      rows.push(['', '', '', '', '', '大陆含安装参考价 / 中国本土・据付人工費込 CNY', '', r.rmbAllIn]);
+    }
     var csv = rows.map(function (row) {
       return row.map(function (v) {
+        if (typeof v === 'string' && /^\s*[=+@-]/.test(v)) v = "'" + v;
         v = String(v == null ? '' : v);
-        return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+        return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
       }).join(',');
     }).join('\r\n');
     return '\ufeff' + csv;

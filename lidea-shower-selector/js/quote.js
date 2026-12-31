@@ -1,5 +1,6 @@
 // Build the order in dependency order. Each group selects only an enabled row.
 function lixilShowerCatalog() {
+  const toCny = typeof module === 'undefined' ? selectorCny : require('../../js/selector-money.js')
   const { prices, plans, surrounds, walls } = (
     typeof module === 'undefined' ? lixilShowerProducts : require('../data/products.js')
   )()
@@ -182,7 +183,7 @@ function lixilShowerCatalog() {
       inc,
       dimensions: dims[size],
       typeLabel: sel.family + ' · ' + type,
-      rmb: rate > 0 && Number.isFinite(+rate) ? Math.round(inc * rate * 0.65) : null,
+      rmb: toCny(inc, rate, 65),
     }
     function spOptions() {
       const eh = type === 'SPB-EH'

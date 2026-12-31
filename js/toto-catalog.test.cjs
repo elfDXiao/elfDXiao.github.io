@@ -9,11 +9,44 @@ function random() {
 for (const a of [true, false]) {
   const dir = (a ? 'sazana' : 'toto-synla') + '-selector/'
   const ctx = vm.createContext({ window: {} })
-  for (let f of ['js/toto-catalog.js', dir + 'data/plans.js', dir + 'data/doors.js'])
+  for (let f of ['js/selector-money.js', 'js/toto-catalog.js', dir + 'data/plans.js', dir + 'data/doors.js'])
     vm.runInContext(fs.readFileSync(f, 'utf8'), ctx)
   const plans = ctx.window.totoPlans,
     c = ctx.totoCatalog(a, plans)
   if (a) {
+    // Printed P.105, 109–110, 120. H2000 only excludes the comfort rail on 1818
+    // or with an overhead shower. The quoted length changes with the mirror.
+    const pick = (s, key) => c.build(s).groups.find(g => g.key === key).pick
+    assert.match(pick({}, 'rail').label, /1095/)
+    assert.match(pick({ size: '1818' }, 'rail').label, /945/)
+    assert.match(pick({ over: 'SHA7S' }, 'rail').label, /945/)
+    assert.equal(pick({ over: 'SHA7S', ceiling: 'ISH32' }, 'rail').id, 'SBE5R')
+    for (const ceiling of ['ISH32', 'ISJ62']) {
+      assert.notEqual(pick({ size: '1818', ceiling, rail: 'SBRER' }, 'rail').id, 'SBRER')
+      assert.match(pick({ ceiling }, 'rail').label, /945/)
+      for (const mirror of ['KUWS1', 'KUWS2']) {
+        assert.match(pick({ ceiling, mirror }, 'rail').label, /1050/)
+        const metal = c.build({ ceiling, mirror, rail: 'SBS2R' })
+        assert.equal(metal.sel.rail, 'SBS1R')
+        assert.equal(metal.sel.mirror, mirror)
+        assert.equal(c.build({ ...metal.sel, mirror: 'KURS1' }).sel.rail, 'SBS2R')
+      }
+    }
+    // P.104–105, 112, 118. Included, optional, mandatory and incompatible fasteners.
+    assert.equal(pick({ tub: 'L', fasten: 'KGA13' }, 'fasten').price, 0)
+    assert.equal(pick({ tub: 'S', fasten: 'KGA13' }, 'fasten').price, 2300)
+    assert.equal(pick({ tub: 'W', drain: 'YFS32' }, 'fasten').id, 'KGA13')
+    assert.equal(pick({ tub: 'W', lid: 'YPH13', fasten: 'KGA13' }, 'fasten').id, '-')
+    assert.equal(c.build({ lid: 'YPN01' }).sel.fasten, undefined)
+    for (const tub of ['S', 'W']) {
+      const q = c.build({ tub, ceiling: 'ISJ62', fasten: 'KGA13', drain: 'YFS32' })
+      assert.equal(q.sel.ceiling, 'ISJ62')
+      assert.equal(q.sel.fasten, '-')
+      assert.equal(q.sel.drain, '-')
+    }
+    const half = { size: '1616', pos: 'A', slim: 'EUA01', tub: 'S', door: '7' }
+    assert.equal(c.build(half).sel.door, '7')
+    assert.notEqual(c.build({ ...half, fasten: 'KGA13' }).sel.door, '7')
     for (const [size, total] of [['1616', 1334200], ['1620', 1634200]]) {
       const r = c.build({ size, ceiling: 'ISJ64' })
       assert.equal(r.sel.slim, 'EUA01')

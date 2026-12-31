@@ -535,7 +535,7 @@ function totoCatalog(a, plans) {
         '斜顶 H2000|勾配 H2000',
         62700,
         'ceiling-slope',
-        (superWide || (!a && (big || premium)) || F || tub === 'S' || tub === 'W') && invalid,
+        (superWide || (!a && (big || premium))) && invalid,
       ],
     ])
     const slope = ceiling.startsWith('ISJ'),
@@ -619,7 +619,10 @@ function totoCatalog(a, plans) {
           ? '需更换台面|スマート不可'
           : null
     const washBlock = F || z === '1220' || material === 'N' || (a && tub === 'S')
-    const autoBlock = washBlock || (a && lid !== 'YPH12') || (small && joy)
+    // Sazana P.104–105, 112. H2000 sloped ceilings constrain the optional three-point
+    // fastener, not the tub itself. The wide auto-wash package needs this fastener.
+    const noThreePoint = a && ceiling === 'ISJ62' && inSize(1620, 1818, 1618, 1616) && 'RSW'.includes(tub)
+    const autoBlock = washBlock || (a && lid !== 'YPH12') || (small && joy) || (noThreePoint && tub === 'W')
     const clean = group(
       6,
       'clean',
@@ -662,9 +665,20 @@ function totoCatalog(a, plans) {
         ['YFE49', '自动排水|自動排水栓', a ? 38500 : 28000, null, washBlock && invalid],
       ])
     const wash = all || sel.drain === 'YFS32'
-    if (a && wash) {
+    if (a && wash)
       group(6, 'pan', '配套防水盘|専用パン', [['CXX01', '已计入洗缸价|洗浄価格に含む']])
-      if ('VW'.includes(tub)) group(6, 'fasten', '三点固定|3点留め', [['KGA13', '缸盖固定|ふた固定', 2300, lid === 'YPH13' ? 'lid-fasten-3' : 'lid-fasten-2']])
+    if (a && lid.startsWith('YPH')) {
+      const three = lid === 'YPH13'
+      const fixed = small || 'LK'.includes(tub)
+      const required = wash && 'VW'.includes(tub)
+      const image = three ? 'lid-fasten-3' : 'lid-fasten-2'
+      group(3, 'fasten', '缸盖固定方式|ふろふたフック', fixed
+        ? [['-', '标配三点固定|標準・3点留め', 0, image]]
+        : [
+            ['-', '单点固定|1点留め', 0, null, required && '自动洗缸须配三点固定|おそうじ浴槽は3点留め必須'],
+            ['KGA13', '三点固定|3点留め', 2300, image,
+              noThreePoint ? '与 H2000 斜顶冲突|勾配天井H2000と併用不可' : three && tub === 'W' && invalid],
+          ])
     }
     if (a && !wash) group(6, 'pan', '保温防水盘|断熱防水パン', [none, ['CXA01', '浴缸侧|浴槽側', 104500]])
     if (sel.drain === 'YFE49')
@@ -998,6 +1012,12 @@ function totoCatalog(a, plans) {
         (premium || (F && sel.pan === 'CXA01') || tap === 'SEH6S') && invalid,
       ],
     ])
+    // Sazana P.105, 109–110, 120. Use the actual rail length in both UI and quote.
+    const wideBlocked = over || z === '1818' || (is('PT') && sel.bathTap !== '-' && tub === 'L')
+    const wideSelected = a && !F && !wideBlocked && input.rail !== 'SBA00' &&
+      ['KUWS1', 'KUWS2'].includes(input.mirror)
+    const comfortLength = low && wideSelected ? 1050 : low || over || z === '1818' ? 945 : 1095
+    const metalRail = a && !over && ['SBS1R', 'SBS2R'].includes(input.rail)
     const rail = group(
       9,
       'rail',
@@ -1006,11 +1026,13 @@ function totoCatalog(a, plans) {
         ? [['-', 'L1000', 0, 'SBE4R']]
         : a
           ? [
-              ['SBRER', '扶手兼用 L1095|手すり L1095', N ? 54400 : 0, 'SBRER', low && z !== '1818' && invalid],
+              ['SBRER', '扶手兼用 L' + comfortLength + '|手すり L' + comfortLength, N ? 54400 : 0, 'SBRER',
+                low && (z === '1818' || over) && 'H2000 的 1818 或顶喷配置不适用|H2000の1818・オーバーヘッドは不可'],
               ['SBE4R', 'L1000', N ? 36400 : -18000, 'SBE4R', over && invalid],
               ['SBE5R', 'L800', N ? 33200 : -21200, 'SBE4R', !over && invalid],
-              ['SBS1R', '金属 L1094|メタル L1094', N ? 13400 : -41000, 'SBS2R', (over || low) && invalid],
-              ['SBS2R', '金属 L990|メタル L990', N ? 13400 : -41000, 'SBS2R', over && invalid],
+              ['SBS1R', '金属 L1094|メタル L1094', N ? 13400 : -41000, 'SBS2R',
+                !wideSelected && '第 11 步选宽镜或半宽镜后适用|ワイド・ハーフワイドミラー専用'],
+              ['SBS2R', '金属 L990|メタル L990', N ? 13400 : -41000, 'SBS2R', (over || wideSelected) && invalid],
               ['SBS3R', '金属 L800|メタル L800', N ? 13400 : -41000, 'SBS2R', !over && invalid],
               ['SBA00', '双挂钩|ハンガー2個', N ? 0 : -54400, 'SBA00'],
             ]
@@ -1024,7 +1046,7 @@ function totoCatalog(a, plans) {
                   ]),
               ['SBA00', '双挂钩|ハンガー2個', -36400, 'rail-hook'],
             ],
-      N ? 'SBA00' : a ? 'SBRER' : '-',
+      metalRail ? (wideSelected ? 'SBS1R' : 'SBS2R') : N ? 'SBA00' : a ? 'SBRER' : '-',
     )
     group(9, 'towel', '毛巾杆|タオル掛け', [
       a ? ['-', colors[0], 0, 'KTAWH'] : ['-', '金属方杆|角形メタル', 0, 'towel-metal'],
@@ -1041,11 +1063,7 @@ function totoCatalog(a, plans) {
     const short = low || wallLight
     const widePrice = superWide ? 42300 : inSize(1620, 1220) ? 19300 : z === '1618' ? 14400 : 13700
     const wideBlock =
-      (a &&
-        (over ||
-          ['SBA00', 'SBS2R'].includes(rail) ||
-          z === '1818' ||
-          (is('PT') && sel.bathTap !== '-' && tub === 'L'))) ||
+      (a && (wideBlocked || rail === 'SBA00')) ||
       (!a && rail !== 'SBE5R' && t !== 'C') ||
       (!a && rail !== '-' && t === 'C')
     const mirrors = []
@@ -1226,6 +1244,8 @@ function totoCatalog(a, plans) {
                 (!a && wide && [5, 6, 7].includes(i)) ||
                 (!a && low && [6, 7].includes(i))
               ? invalid
+              : a && i === 7 && z === '1616' && !side && tub === 'S' && sel.fasten === 'KGA13'
+                ? '方形浴缸须改为单点固定|スクエア浴槽の3点留め不可'
               : a && i === 7 && slim && sel.slim !== 'EUA01'
                 ? '需薄型结构|スリム構造必須'
                 : a && side && [6, 7].includes(i) && sel.storage.startsWith('ESH')
@@ -1478,7 +1498,7 @@ function totoCatalog(a, plans) {
       total,
       inc,
       issues: plan ? [] : issues,
-      rmb: rate > 0 && Number.isFinite(+rate) ? Math.round(inc * rate * (a ? 0.7 : 0.85)) : null,
+      rmb: selectorCny(inc, rate, a ? 70 : 85),
     }
   }
   return { series, steps, sizes, types, base, dims, build }

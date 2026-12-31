@@ -356,7 +356,7 @@
     return `<article class="report"><div class="toolbar">${go(lastPage, '← ' + t('返回选型|選定に戻る'))}
  <button class="btn btn-line" data-act="copy">${t('复制清单|コピー')}</button><button class="btn btn-line" data-act="csv">CSV ↓</button>
  <button class="btn btn-solid" data-act="print">${t('打印|印刷')} / PDF</button></div>
- <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" type="${id === 'rate' ? 'number' : 'text'}" value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
+ <div class="form customer-form">${['customer', 'phone', 'memo', 'rate'].map((id, i) => `<label>${[...rows.slice(1, 4).map((a) => a[0]), '1 JPY → CNY'][i]}<input id="${id}" ${id === 'rate' ? 'type="number" min="0" step="any" inputmode="decimal"' : 'type="text"'} value="${esc(form[id])}" placeholder="${t('选填|任意')}"></label>`).join('')}</div>
  <div class="paper survey-doc"><div class="pair"><h2>CENTRO · ${m.conflicts.length ? t('选型草案 · 存在冲突|仮見積・要修正') : t('选型报价单|見積書')}</h2><b>${rows[0][1]}</b></div>
  <p>Cleanup 2026.10 · ${rows[4].join('　')} · ${t('P 为规划册印刷页码，纯数字为商品手册 PDF 页码。|Pは計画用カタログの冊子頁、数字のみは商品カタログのPDF頁。')}</p><div id="contact"></div>
  <table class="quote-table"><thead><tr>${rows[5].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
@@ -372,7 +372,7 @@
           .slice(1, 4)
           .filter((a) => a[1])
           .map((a) => a.join(' '))
-          .join('　·　') + (+form.rate > 0 ? '　1 JPY = ' + form.rate + ' CNY' : '');
+          .join('　·　') + (K.total(m, form.rate).cny !== null ? '　1 JPY = ' + form.rate + ' CNY' : '');
     $('stats').innerHTML = stats();
   }
   function render() {
